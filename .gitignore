@@ -1,0 +1,7 @@
+# Ignore environment
+.venv/
+.env
+# Ignore Python cache
+__pycache__/
+*.pyc
+instance/
