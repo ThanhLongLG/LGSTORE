@@ -1,6 +1,7 @@
 # Ignore environment
 .venv/
 .env
+.agents/
 # Ignore Python cache
 __pycache__/
 *.pyc
