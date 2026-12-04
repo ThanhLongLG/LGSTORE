@@ -92,6 +92,6 @@ Dự án này ** làm phần kho**. Web bán hàng là một hệ thống riêng
 
 ### 6. Chi phí dự kiến
  
-Chi phí của dự án này gồm hai phần: **công sức** (chiếm gần hết) và **hạ tầng** (rất nhỏ). Các con số dưới đây là ước tính để lập kế hoạch, bạn nên điều chỉnh lại theo thực tế.
+Chi phí của dự án này gồm hai phần: **công sức** (chiếm gần hết) và **hạ tầng** (rất nhỏ). Các con số dưới đây là ước tính để lập kế hoạch.
  
 Tỷ giá tạm tính: 100đ/USD.
