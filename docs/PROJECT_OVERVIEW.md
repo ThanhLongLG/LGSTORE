@@ -54,3 +54,44 @@ flowchart LR
     ORD --> SO([Sales order])
     ORD --> PO([Purchase order])
 ```
+
+
+### 4. Phạm vi dự án
+ 
+Dự án này ** làm phần kho**. Web bán hàng là một hệ thống riêng; kho sẽ cung cấp API để web kết nối vào ở giai đoạn 2.
+
+#### 4.1. Trong phạm vi, chia theo giai đoạn
+ 
+| Giai đoạn | Nội dung | Kết quả đạt được |
+|---|---|---|
+| **1. Bản lõi (MVP)**(sản phẩm khả dụng tối thiểu) | Danh mục, sản phẩm, một kho, nhà cung cấp, đơn mua và nhập kho, đơn bán (tạo tay) và xuất kho, stock movement, báo cáo cơ bản, đăng nhập nhân viên (2 vai trò: admin, nhân viên) | Một người dùng nhập, xuất, xem tồn kho đúng, trọn vòng |
+| **2. Kết nối web bán hàng** | API xem tồn theo `sku`, API nhận đơn bán, API key bảo vệ, giữ chỗ hàng, webhook báo trạng thái | Web bán hàng gọi được vào kho, đơn từ web tự vào kho |
+| **3. Mở rộng (chỉ khi cần)** | Nhiều kho và vị trí kệ, quản lý theo lô và hạn dùng từng lô, kiểm kê, chuyển kho, trả hàng, phân quyền chi tiết | Kho dùng được cho quy mô lớn hơn |
+ 
+#### 4.2. Ngoài phạm vi
+- Thanh toán, kế toán, hóa đơn điện tử.
+- Tích hợp hãng vận chuyển (GHN, GHTK...).
+- Quản lý khách hàng đầy đủ (điểm thành viên, lịch sử mua): thuộc về web bán hàng. Kho chỉ lưu tên, số điện thoại, địa chỉ giao ngay trên đơn bán.
+- Quét mã vạch, ứng dụng điện thoại riêng.
+- Tính giá vốn theo FIFO hoặc bình quân gia quyền.
+- Đa tiền tệ, đa ngôn ngữ.
+- Xây dựng chính web bán hàng.
+
+### 5. Công nghệ sử dụng
+ 
+| Thành phần | Lựa chọn | Lý do |
+|---|---|---|
+| Backend | Python, Flask | Đã chọn; nhẹ, dễ học |
+| Cơ sở dữ liệu | PostgreSQL | PostgreSQL bền hơn khi chạy thật |
+| ORM và migration | Flask-SQLAlchemy, Flask-Migrate | Định nghĩa bảng bằng Python, nâng cấp cấu trúc bảng an toàn |
+| Đăng nhập | Flask-Login | Quản lý phiên đăng nhập của nhân viên |
+| Giao diện | Jinja2 (kế thừa template), HTML, CSS, JavaScript(react) | Đã có sẵn |
+| API (giai đoạn 2) | Flask Blueprint `api`, trả JSON, bảo vệ bằng API key | Tách khỏi các trang giao diện |
+| Kiểm thử | pytest, Postman | Kiểm thử logic tồn kho và thử API |
+| Quản lý mã nguồn | Git, GitHub | Lưu lịch sử, làm việc theo nhánh |
+
+### 6. Chi phí dự kiến
+ 
+Chi phí của dự án này gồm hai phần: **công sức** (chiếm gần hết) và **hạ tầng** (rất nhỏ). Các con số dưới đây là ước tính để lập kế hoạch, bạn nên điều chỉnh lại theo thực tế.
+ 
+Tỷ giá tạm tính: 100đ/USD.
