@@ -1,0 +1,413 @@
+{% extends "base.html" %}
+{% set active_page = 'dashboard' %}
+{% set page_title = 'Tổng quan' %}
+
+{% block title %}Tổng quan{% endblock %}
+
+{% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/index.desktop.css') }}" media="(min-width: 1024px)">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/index.tablet.css') }}" media="(min-width: 768px) and (max-width: 1023.98px)">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/index.mobile.css') }}" media="(max-width: 767.98px)">
+{% endblock %}
+
+{% block page_js %}
+  <script src="{{ url_for('static', filename='js/index.js') }}" defer></script>
+{% endblock %}
+
+{% block content %}
+{#
+  ===== DỮ LIỆU MẪU =====
+  Khi có backend: truyền các biến cùng tên từ route (render_template(..., zones=...)),
+  các khối `if ... is not defined` dưới đây sẽ tự bị bỏ qua.
+#}
+{% if low_stock is not defined %}{% set low_stock = [
+  {'sku': 'SKU-VS-0203', 'name': 'Khăn giấy rút 3 lớp', 'qty': 0,  'min': 30, 'unit': 'gói'},
+  {'sku': 'SKU-DG-0311', 'name': 'Nước rửa chén 750ml', 'qty': 9,  'min': 40, 'unit': 'chai'},
+  {'sku': 'SKU-TP-0142', 'name': 'Sữa tươi tiệt trùng 1L', 'qty': 12, 'min': 80, 'unit': 'thùng'},
+  {'sku': 'SKU-GV-0087', 'name': 'Gạo ST25 túi 5kg', 'qty': 18, 'min': 60, 'unit': 'túi'},
+  {'sku': 'SKU-BK-0056', 'name': 'Bánh quy bơ hộp 400g', 'qty': 22, 'min': 50, 'unit': 'hộp'}
+] %}{% endif %}
+{% if expiring is not defined %}{% set expiring = [
+  {'sku': 'SKU-TP-0215', 'name': 'Sữa chua uống 180ml', 'lot': 'L2411-07', 'exp': '08.12.2026', 'days': 3},
+  {'sku': 'SKU-TP-0198', 'name': 'Phô mai lát 200g', 'lot': 'L2410-22', 'exp': '12.12.2026', 'days': 7},
+  {'sku': 'SKU-TP-0077', 'name': 'Xúc xích tiệt trùng 500g', 'lot': 'L2409-15', 'exp': '19.12.2026', 'days': 14},
+  {'sku': 'SKU-DU-0019', 'name': 'Nước cam ép 1L', 'lot': 'L2410-30', 'exp': '02.01.2027', 'days': 28}
+] %}{% endif %}
+{% if movements is not defined %}{% set movements = [
+  {'code': 'SM-2612-0418', 'ref': 'PO-0091', 'type': 'in',  'product': 'Gạo ST25 túi 5kg', 'sku': 'SKU-GV-0087', 'loc': 'A-02', 'qty': 240, 'time': '05/12 20:41'},
+  {'code': 'SM-2612-0417', 'ref': 'SO-1520', 'type': 'out', 'product': 'Sữa tươi tiệt trùng 1L', 'sku': 'SKU-TP-0142', 'loc': 'B-01', 'qty': -36, 'time': '05/12 19:58'},
+  {'code': 'SM-2612-0416', 'ref': 'SO-1519', 'type': 'out', 'product': 'Nước rửa chén 750ml', 'sku': 'SKU-DG-0311', 'loc': 'C-04', 'qty': -24, 'time': '05/12 18:12'},
+  {'code': 'SM-2612-0415', 'ref': 'KK-0012', 'type': 'adj', 'product': 'Bánh quy bơ hộp 400g', 'sku': 'SKU-BK-0056', 'loc': 'A-07', 'qty': -3, 'time': '05/12 17:30'},
+  {'code': 'SM-2612-0414', 'ref': 'PO-0090', 'type': 'in',  'product': 'Phô mai lát 200g', 'sku': 'SKU-TP-0198', 'loc': 'B-03', 'qty': 120, 'time': '05/12 15:05'},
+  {'code': 'SM-2612-0413', 'ref': 'SO-1517', 'type': 'out', 'product': 'Khăn giấy rút 3 lớp', 'sku': 'SKU-VS-0203', 'loc': 'D-01', 'qty': -48, 'time': '05/12 11:47'},
+  {'code': 'SM-2612-0412', 'ref': 'PO-0089', 'type': 'in',  'product': 'Nước cam ép 1L', 'sku': 'SKU-DU-0019', 'loc': 'B-02', 'qty': 180, 'time': '05/12 09:20'},
+  {'code': 'SM-2612-0411', 'ref': 'KK-0011', 'type': 'adj', 'product': 'Xúc xích tiệt trùng 500g', 'sku': 'SKU-TP-0077', 'loc': 'B-04', 'qty': 6, 'time': '04/12 21:55'}
+] %}{% endif %}
+{% if warehouse is not defined %}{% set warehouse = {'code': 'WH-01', 'name': 'Kho chính'} %}{% endif %}
+{% if zones is not defined %}{% set zones = [
+  {'code': 'A', 'name': 'Hàng khô', 'racks': 'A01–A08', 'used': 182, 'total': 240},
+  {'code': 'B', 'name': 'Kho mát 2–8°C', 'racks': 'B01–B04', 'used': 141, 'total': 160},
+  {'code': 'C', 'name': 'Hoá phẩm', 'racks': 'C01–C06', 'used': 96, 'total': 200},
+  {'code': 'D', 'name': 'Khu xuất hàng', 'racks': 'D01–D02', 'used': 38, 'total': 80},
+  {'code': 'E', 'name': 'Chờ kiểm (QC)', 'racks': 'E01–E03', 'used': 45, 'total': 120}
+] %}{% endif %}
+{% set mv_types = {
+  'in':  {'label': 'Nhập', 'icon': 'in'},
+  'out': {'label': 'Xuất', 'icon': 'out'},
+  'adj': {'label': 'Điều chỉnh', 'icon': 'adjust'}
+} %}
+{% set shortcuts = [
+  {'no': '01', 'href': '/categories', 'icon': 'tag', 'label': 'Danh mục', 'en': 'Category', 'meta': '18 nhóm hàng'},
+  {'no': '02', 'href': '/products', 'icon': 'box', 'label': 'Sản phẩm', 'en': 'Products', 'meta': '1.284 SKU'},
+  {'no': '03', 'href': '/stock-movements', 'icon': 'swap', 'label': 'Biến động kho', 'en': 'Stock Movement', 'meta': '26 phiếu hôm nay'},
+  {'no': '04', 'href': '/warehouses', 'icon': 'warehouse', 'label': 'Kho hàng', 'en': 'Warehouse', 'meta': '5 khu · 800 PL'},
+  {'no': '05', 'href': '/suppliers', 'icon': 'truck', 'label': 'Nhà cung cấp', 'en': 'Supplier', 'meta': '42 đối tác'},
+  {'no': '06', 'href': '/orders', 'icon': 'clipboard', 'label': 'Đơn hàng', 'en': 'Orders · PO / SO', 'meta': '37 đang xử lý', 'hot': true},
+  {'no': '07', 'href': '/reports', 'icon': 'chart', 'label': 'Báo cáo', 'en': 'Report', 'meta': 'Tuần 49 / 2026'}
+] %}
+{% set cap_used = zones|sum(attribute='used') %}
+{% set cap_total = zones|sum(attribute='total') %}
+{% set cap_pct = (cap_used / cap_total * 100)|round|int %}
+
+<div class="dash">
+
+  <!-- ===== §00 HEADER: tiêu đề + nhãn vận đơn ===== -->
+  <header class="dash-head reveal">
+    <div class="dash-head__main">
+      <p class="eyebrow"><span class="eyebrow__code">§00</span> Tổng quan vận hành · Giai đoạn 1</p>
+      <h1 class="dash-head__title">Bảng điều khiển <span class="hl">kho</span></h1>
+      <p class="dash-head__meta mono">Cập nhật 05.12.2026 · 21:00 — dữ liệu mẫu</p>
+      <div class="dash-head__actions">
+        <a class="btn btn--primary" href="/reports">
+          <span>Xem báo cáo</span>
+          <svg class="icon btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+        <a class="btn btn--ghost" href="/stock-movements">
+          <span>Nhật ký biến động</span>
+          <svg class="icon btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <div class="waybill" aria-label="Nhãn phiên làm việc">
+      <span class="stamp" aria-hidden="true">Kho chính<b>Vận hành</b></span>
+      <dl class="waybill__grid">
+        <div><dt>Kho</dt><dd class="mono">{{ warehouse.code }}</dd></div>
+        <div><dt>Ca</dt><dd class="mono">02 · Tối</dd></div>
+        <div><dt>Ngày</dt><dd class="mono">05.12.26</dd></div>
+        <div><dt>Phiên</dt><dd class="mono">#339</dd></div>
+      </dl>
+      <div class="barcode" aria-hidden="true"></div>
+      <p class="waybill__code mono" aria-hidden="true">*IMS-WH01-20261205-339*</p>
+    </div>
+  </header>
+
+  <!-- ===== §01 KPI ===== -->
+  <section class="kpis" aria-label="Chỉ số chính">
+    <article class="kpi tilt reveal" data-tilt="5">
+      <header class="kpi__head">
+        <span class="kpi__code mono">K-01</span>
+        <h2 class="kpi__label">Tổng sản phẩm</h2>
+      </header>
+      <p class="kpi__value mono"><span data-count="1284">1.284</span><small>SKU</small></p>
+      <p class="kpi__foot"><b class="mono">18</b> danh mục · <b class="mono">+36</b> SKU / 30 ngày</p>
+    </article>
+
+    <article class="kpi kpi--hero tilt reveal" data-tilt="4">
+      <header class="kpi__head">
+        <span class="kpi__code mono">K-02</span>
+        <h2 class="kpi__label">Tổng tồn kho</h2>
+      </header>
+      <div class="kpi__hero-row">
+        <p class="kpi__value mono"><span data-count="48215">48.215</span><small>đơn vị</small></p>
+        <div class="mini-bars" aria-hidden="true">
+          {% for h in [58, 61, 57, 64, 69, 66, 71, 70, 67, 74, 77, 72, 79, 82] %}<span style="--h: {{ h }}%"></span>{% endfor %}
+        </div>
+      </div>
+      <p class="kpi__foot">
+        <span class="delta"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg>3,2%</span>
+        so với tuần trước
+      </p>
+      <ul class="kpi__specs mono" aria-label="Quy đổi">
+        <li><b>≈ {{ cap_used }}</b> pallet</li>
+        <li><b>{{ zones|length }}</b> khu lưu trữ</li>
+        <li><b>1</b> kho vận hành</li>
+      </ul>
+      <div class="barcode barcode--strip" aria-hidden="true"></div>
+    </article>
+
+    <article class="kpi tilt reveal" data-tilt="5">
+      <header class="kpi__head">
+        <span class="kpi__code mono">K-03</span>
+        <h2 class="kpi__label">Đơn đang xử lý</h2>
+      </header>
+      <p class="kpi__value mono"><span data-count="37">37</span><small>đơn</small></p>
+      <div class="split" aria-hidden="true">
+        <span class="split__seg split__seg--po" style="--w: 32.4%"></span>
+        <span class="split__seg split__seg--so" style="--w: 67.6%"></span>
+      </div>
+      <dl class="split-legend">
+        <div><dt><i class="sw sw--po" aria-hidden="true"></i>PO · mua</dt><dd class="mono">12</dd></div>
+        <div><dt><i class="sw sw--so" aria-hidden="true"></i>SO · bán</dt><dd class="mono">25</dd></div>
+      </dl>
+    </article>
+
+    <article class="kpi kpi--alert tilt reveal" data-tilt="5">
+      <span class="kpi__flag mono">Cảnh báo</span>
+      <header class="kpi__head">
+        <span class="kpi__code mono">K-04</span>
+        <h2 class="kpi__label">Hàng sắp hết</h2>
+      </header>
+      <p class="kpi__value mono"><span data-count="14">14</span><small>SKU</small></p>
+      <p class="kpi__foot"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>Dưới mức tối thiểu · <b class="mono">3</b> đã hết</p>
+    </article>
+
+    <article class="kpi kpi--hazard tilt reveal" data-tilt="5">
+      <header class="kpi__head">
+        <span class="kpi__code mono">K-05</span>
+        <h2 class="kpi__label">Sắp hết hạn</h2>
+      </header>
+      <p class="kpi__value mono"><span data-count="9">9</span><small>SKU</small></p>
+      <p class="kpi__foot"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-hourglass"/></svg>Trong 30 ngày · <b class="mono">2</b> lô ≤ 7 ngày</p>
+      <div class="hazard" aria-hidden="true"></div>
+    </article>
+  </section>
+
+  <!-- ===== BENTO ===== -->
+  <div class="bento">
+
+    <!-- §02 Biểu đồ nhập / xuất -->
+    <section class="card card--chart reveal" aria-labelledby="chart-title" data-io-chart>
+      <header class="card__head">
+        <div>
+          <p class="card__code">§02 · Inbound / Outbound</p>
+          <h2 class="card__title" id="chart-title">Nhập / xuất theo thời gian</h2>
+        </div>
+        <div class="seg" role="group" aria-label="Khoảng thời gian">
+          <button class="seg__btn" type="button" data-range="7" aria-pressed="true">7 ngày</button>
+          <button class="seg__btn" type="button" data-range="14" aria-pressed="false">14 ngày</button>
+        </div>
+      </header>
+
+      <ul class="chart-legend" aria-hidden="true">
+        <li class="legend__item"><i class="legend__swatch legend__swatch--in"></i>Nhập kho · nét liền</li>
+        <li class="legend__item"><i class="legend__swatch legend__swatch--out"></i>Xuất kho · nét đứt</li>
+        <li class="legend__item legend__unit">Đơn vị: sản phẩm</li>
+      </ul>
+
+      <div class="chart" data-chart tabindex="0" role="img"
+           aria-label="Biểu đồ đường số lượng nhập và xuất kho theo ngày. Dùng phím mũi tên trái phải để xem từng ngày."
+           aria-describedby="chart-live">
+        <div class="chart__tip" hidden></div>
+      </div>
+
+      <dl class="chart-sum">
+        <div><dt>Tổng nhập</dt><dd class="mono" data-sum="in">—</dd></div>
+        <div><dt>Tổng xuất</dt><dd class="mono" data-sum="out">—</dd></div>
+        <div><dt>Chênh lệch</dt><dd class="mono" data-sum="net">—</dd></div>
+      </dl>
+      <p class="sr-only" id="chart-live" aria-live="polite" data-chart-live></p>
+      <table class="sr-only" data-chart-table></table>
+    </section>
+
+    <!-- §03 Cảnh báo kho -->
+    <section class="card card--alerts reveal" aria-labelledby="alerts-title">
+      <header class="card__head">
+        <div>
+          <p class="card__code">§03 · Stock alerts</p>
+          <h2 class="card__title" id="alerts-title">Cảnh báo kho</h2>
+        </div>
+        <svg class="icon card__icon" aria-hidden="true"><use href="#i-alert"/></svg>
+      </header>
+
+      <div class="tabs" role="tablist" aria-label="Loại cảnh báo" data-tabs data-active="0">
+        <button class="tab" type="button" role="tab" id="tab-low" aria-controls="panel-low" aria-selected="true">
+          Sắp hết hàng <span class="tab__count mono">14</span>
+        </button>
+        <button class="tab" type="button" role="tab" id="tab-exp" aria-controls="panel-exp" aria-selected="false" tabindex="-1">
+          Sắp hết hạn <span class="tab__count mono">9</span>
+        </button>
+        <span class="tabs__ink" aria-hidden="true"></span>
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="panel-low" aria-labelledby="tab-low" tabindex="0">
+        <ul class="alert-list">
+          {% for it in low_stock %}
+            {% set ratio = (it.qty / it.min) if it.min else 0 %}
+            <li class="alert{% if it.qty == 0 %} is-out{% elif ratio < 0.25 %} is-critical{% endif %}" style="--p: {{ '%.3f'|format(ratio if ratio < 1 else 1) }}">
+              <div class="alert__info">
+                <span class="alert__sku mono">{{ it.sku }}</span>
+                <span class="alert__name">{{ it.name }}</span>
+              </div>
+              <div class="alert__qty mono">
+                {% if it.qty == 0 %}<span class="tag tag--accent">Hết hàng</span>{% else %}{{ it.qty }}<small> / {{ it.min }} {{ it.unit }}</small>{% endif %}
+              </div>
+              <div class="alert__meter" aria-hidden="true"><span></span></div>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="panel-exp" aria-labelledby="tab-exp" tabindex="0" hidden>
+        <ul class="alert-list">
+          {% for it in expiring %}
+            <li class="alert alert--exp{% if it.days <= 7 %} is-critical{% endif %}">
+              <div class="alert__info">
+                <span class="alert__sku mono">{{ it.sku }} · Lô {{ it.lot }}</span>
+                <span class="alert__name">{{ it.name }}</span>
+                <span class="alert__exp mono">HSD {{ it.exp }}</span>
+              </div>
+              <div class="alert__days mono" aria-label="Còn {{ it.days }} ngày">
+                <b>D-{{ '%02d'|format(it.days) }}</b><small>còn {{ it.days }} ngày</small>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <a class="link-arrow" href="/products">
+        <span>Xem toàn bộ sản phẩm</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+      </a>
+    </section>
+
+    <!-- §04 Giao dịch kho gần đây -->
+    <section class="card card--moves reveal" aria-labelledby="moves-title">
+      <header class="card__head">
+        <div>
+          <p class="card__code">§04 · Stock movement</p>
+          <h2 class="card__title" id="moves-title">Giao dịch kho gần đây</h2>
+        </div>
+        <a class="link-arrow" href="/stock-movements">
+          <span>Tất cả phiếu</span>
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+        </a>
+      </header>
+
+      <p class="scroll-hint mono" aria-hidden="true">← Vuốt ngang để xem đủ cột →</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="moves-title">
+        <table class="table">
+          <caption class="sr-only">8 phiếu biến động kho gần nhất</caption>
+          <thead>
+            <tr>
+              <th scope="col">Mã phiếu</th>
+              <th scope="col">Loại</th>
+              <th scope="col">Sản phẩm / SKU</th>
+              <th scope="col">Kho · Khu</th>
+              <th scope="col" class="num">Số lượng</th>
+              <th scope="col" class="num">Thời gian</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in movements %}
+              {% set t = mv_types[m.type] %}
+              <tr>
+                <td class="code mono">{{ m.code }}<small>{{ m.ref }}</small></td>
+                <td><span class="mv mv--{{ m.type }}"><svg class="icon" aria-hidden="true"><use href="#i-{{ t.icon }}"/></svg>{{ t.label }}</span></td>
+                <td class="prod"><b>{{ m.product }}</b><span class="mono">{{ m.sku }}</span></td>
+                <td class="loc mono">{{ warehouse.code }} · <b>{{ m.loc }}</b></td>
+                <td class="num qty mono{% if m.type == 'adj' %} qty--adj{% endif %}">{% if m.qty > 0 %}+{{ m.qty }}{% else %}−{{ m.qty|abs }}{% endif %}</td>
+                <td class="num time mono">{{ m.time }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- §05 Công suất kho -->
+    <section class="card card--capacity reveal" aria-labelledby="cap-title" data-warehouse="{{ warehouse.code }}">
+      <header class="card__head">
+        <div>
+          <p class="card__code">§05 · Warehouse capacity</p>
+          <h2 class="card__title" id="cap-title">Công suất kho</h2>
+        </div>
+        <ul class="wh-switch" aria-label="Danh sách kho">
+          <li><span class="wh-pill is-active" aria-current="true">{{ warehouse.code }}</span></li>
+          <li><span class="wh-pill is-planned" title="Mở rộng nhiều kho ở giai đoạn 3">WH-02 · GĐ3</span></li>
+        </ul>
+      </header>
+
+      <div class="cap">
+        <div class="cap__summary">
+          <!-- Pallet 3D isometric (CSS thuần) -->
+          <div class="iso" aria-hidden="true">
+            <div class="iso__float">
+              <div class="iso__scene">
+                <div class="bx bx--pallet" style="--x:0px;--y:0px;--w:112px;--d:112px;--h:10px;--z:0px"><i class="bx__t"></i><i class="bx__f"></i><i class="bx__r"></i></div>
+                <div class="bx" style="--x:0px;--y:0px;--w:52px;--d:52px;--h:38px;--z:10px"><i class="bx__t"></i><i class="bx__f"></i><i class="bx__r"></i></div>
+                <div class="bx" style="--x:60px;--y:0px;--w:52px;--d:52px;--h:38px;--z:10px"><i class="bx__t"></i><i class="bx__f"></i><i class="bx__r"></i></div>
+                <div class="bx" style="--x:0px;--y:60px;--w:52px;--d:52px;--h:38px;--z:10px"><i class="bx__t"></i><i class="bx__f"></i><i class="bx__r"></i></div>
+                <div class="bx bx--tape" style="--x:60px;--y:60px;--w:52px;--d:52px;--h:38px;--z:10px"><i class="bx__t"></i><i class="bx__f"><em>A-02</em></i><i class="bx__r"></i></div>
+                <div class="bx bx--top" style="--x:0px;--y:0px;--w:52px;--d:52px;--h:32px;--z:48px"><i class="bx__t"></i><i class="bx__f"></i><i class="bx__r"></i></div>
+                <div class="bx bx--top" style="--x:60px;--y:0px;--w:52px;--d:52px;--h:32px;--z:48px"><i class="bx__t"></i><i class="bx__f"></i><i class="bx__r"></i></div>
+                <div class="bx bx--top" style="--x:0px;--y:60px;--w:52px;--d:52px;--h:32px;--z:48px"><i class="bx__t"></i><i class="bx__f"></i><i class="bx__r"></i></div>
+              </div>
+            </div>
+            <span class="iso__shadow"></span>
+          </div>
+
+          <div class="cap__total">
+            <p class="cap__label">Tổng lấp đầy · {{ warehouse.name }}</p>
+            <p class="cap__pct mono"><span data-count="{{ cap_pct }}">{{ cap_pct }}</span><small>%</small></p>
+            <p class="cap__pallets mono"><b>{{ cap_used }}</b> / {{ cap_total }} pallet</p>
+            <div class="slots" aria-hidden="true">
+              {% set filled = (cap_pct / 5)|round|int %}
+              {% for i in range(20) %}<span{% if i < filled %} class="is-on"{% endif %}></span>{% endfor %}
+            </div>
+            <p class="cap__note">Còn trống <b class="mono">{{ cap_total - cap_used }}</b> vị trí pallet</p>
+          </div>
+        </div>
+
+        <ul class="zones" aria-label="Công suất theo khu vực">
+          {% for z in zones %}
+            {% set pct = (z.used / z.total * 100)|round|int %}
+            <li class="zone{% if pct >= 85 %} is-high{% endif %}" style="--p: {{ '%.3f'|format(z.used / z.total) }}; --row: {{ loop.index0 }}">
+              <div class="zone__head">
+                <span class="zone__code mono">{{ z.code }}</span>
+                <span class="zone__name">{{ z.name }}</span>
+                {% if pct >= 85 %}<span class="tag tag--accent">Gần đầy</span>{% endif %}
+                <span class="zone__pct mono">{{ pct }}%</span>
+              </div>
+              <div class="zone__bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ z.total }}" aria-valuenow="{{ z.used }}" aria-label="Khu {{ z.code }} {{ z.name }}: {{ z.used }} trên {{ z.total }} pallet">
+                <span class="zone__fill"></span>
+              </div>
+              <div class="zone__meta mono"><span>Kệ {{ z.racks }}</span><span>{{ z.used }}/{{ z.total }} PL</span></div>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+
+    <!-- §06 Lối tắt phân hệ -->
+    <nav class="card card--shortcuts reveal" aria-labelledby="sc-title">
+      <div class="shortcuts">
+        <div class="shortcuts__intro">
+          <p class="card__code">§06 · Modules</p>
+          <h2 class="card__title" id="sc-title">Lối tắt phân hệ</h2>
+          <p class="shortcuts__desc">7 phân hệ nghiệp vụ của kho. Chọn một ô để chuyển trang.</p>
+          <div class="barcode barcode--sm" aria-hidden="true"></div>
+        </div>
+        {% for s in shortcuts %}
+          <a class="tile tilt{% if s.hot %} tile--hot{% endif %}" href="{{ s.href }}" data-tilt="4">
+            <span class="tile__top">
+              <span class="tile__no mono">{{ s.no }}</span>
+              <svg class="icon tile__icon" aria-hidden="true"><use href="#i-{{ s.icon }}"/></svg>
+            </span>
+            <span class="tile__body">
+              <span class="tile__name">{{ s.label }}</span>
+              <span class="tile__en mono">{{ s.en }}</span>
+            </span>
+            <span class="tile__foot">
+              <span class="tile__meta mono">{{ s.meta }}</span>
+              <svg class="icon tile__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+            </span>
+          </a>
+        {% endfor %}
+      </div>
+    </nav>
+
+  </div>
+</div>
+{% endblock %}

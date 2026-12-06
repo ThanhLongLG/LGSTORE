@@ -1,0 +1,55 @@
+/* =====================================================================
+   index.desktop.css — Desktop (>= 1024px)
+   Nạp bằng <link media="(min-width: 1024px)">.
+   Lưới bento 12 cột bất đối xứng; tinh chỉnh thêm ở 1280px / 1440px.
+   ===================================================================== */
+
+.dash { gap: 26px; --chart-h: 280px; }
+
+.dash-head { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); }
+
+/* KPI 1024–1279: 6 cột → [K1][ HERO ] / [K3][K4][K5] */
+.kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.kpi { grid-column: span 2; }
+.kpi--hero { grid-column: span 4; }
+
+/* Bento 12 cột */
+.bento { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; }
+.card--chart     { grid-column: span 7; }
+.card--alerts    { grid-column: span 5; }
+.card--moves     { grid-column: 1 / -1; }
+.card--capacity  { grid-column: 1 / -1; }
+.card--shortcuts { grid-column: 1 / -1; }
+
+/* Công suất kho trải ngang: tổng quan | danh sách khu */
+.cap { grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); align-items: center; gap: 28px; }
+.cap__summary { padding-bottom: 0; border-bottom: 0; padding-right: 24px; border-right: 1px dashed var(--line-soft); }
+
+/* Lối tắt: ô giới thiệu + 7 ô = lưới 4×2 */
+.shortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+
+/* Hover nâng nút cơ học (chỉ desktop có chuột) */
+@media (hover: hover) {
+  .tile:hover { --tx: -2px; --ty: -2px; box-shadow: 7px 7px 0 0 var(--shadow); }
+  .tile:hover .tile__no { background: var(--ink); color: var(--bg); }
+  .tile--hot:hover .tile__no { background: var(--accent); color: var(--on-accent); }
+  .tile:hover .tile__arrow { transform: translateX(5px); }
+  .tile:active { --tx: 5px; --ty: 5px; box-shadow: 0 0 0 0 var(--shadow); }
+}
+
+/* >= 1280px: KPI 12 cột [K1][ HERO ][K3][K4][K5] */
+@media (min-width: 1280px) {
+  .kpis { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .kpi { grid-column: span 2; }
+  .kpi--hero { grid-column: span 4; }
+  .card--chart  { grid-column: span 8; }
+  .card--alerts { grid-column: span 4; }
+}
+
+/* >= 1440px: giao dịch 7 cột | công suất 5 cột */
+@media (min-width: 1440px) {
+  .card--moves    { grid-column: span 7; }
+  .card--capacity { grid-column: span 5; }
+  .cap { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .cap__summary { padding-right: 0; border-right: 0; padding-bottom: 16px; border-bottom: 1px dashed var(--line-soft); }
+}

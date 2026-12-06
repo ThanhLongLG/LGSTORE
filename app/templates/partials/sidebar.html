@@ -1,0 +1,67 @@
+{#
+  Sidebar dùng chung. Mục đang mở được xác định bởi biến `active_page` (truyền từ route).
+  Khi các blueprint được tạo, thay `href` bằng url_for('<endpoint>').
+#}
+{% set nav_active = active_page|default('dashboard') %}
+{% set nav_groups = [
+  {'title': 'Giám sát', 'links': [
+    {'key': 'dashboard', 'href': '/', 'icon': 'grid', 'label': 'Tổng quan', 'code': '00'}
+  ]},
+  {'title': 'Danh mục', 'links': [
+    {'key': 'category', 'href': '/categories', 'icon': 'tag', 'label': 'Danh mục', 'code': '01'},
+    {'key': 'products', 'href': '/products', 'icon': 'box', 'label': 'Sản phẩm', 'code': '02'}
+  ]},
+  {'title': 'Vận hành', 'links': [
+    {'key': 'stock_movement', 'href': '/stock-movements', 'icon': 'swap', 'label': 'Biến động kho', 'code': '03'},
+    {'key': 'warehouse', 'href': '/warehouses', 'icon': 'warehouse', 'label': 'Kho hàng', 'code': '04'},
+    {'key': 'orders', 'href': '/orders', 'icon': 'clipboard', 'label': 'Đơn hàng', 'code': '06', 'badge': '37'}
+  ]},
+  {'title': 'Đối tác · Phân tích', 'links': [
+    {'key': 'supplier', 'href': '/suppliers', 'icon': 'truck', 'label': 'Nhà cung cấp', 'code': '05'},
+    {'key': 'report', 'href': '/reports', 'icon': 'chart', 'label': 'Báo cáo', 'code': '07'}
+  ]}
+] %}
+<aside class="sidebar" id="app-sidebar" aria-label="Điều hướng chính">
+  <div class="sidebar__brand">
+    <a class="brand" href="/" aria-label="KHO.CTRL — về trang tổng quan">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <rect class="bm-bg" x="0" y="0" width="32" height="32"/>
+        <path class="bm-top" d="M16 6l9 5-9 5-9-5z"/>
+        <path class="bm-side" d="M7 11v10l9 5V16zM25 11v10l-9 5V16z"/>
+      </svg>
+      <span class="brand__text">
+        <span class="brand__name">KHO<span>.</span>CTRL</span>
+        <span class="brand__sub">Inventory Control</span>
+      </span>
+    </a>
+    <button class="icon-btn sidebar__close" type="button" data-sidebar-close aria-label="Đóng menu điều hướng">
+      <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+  </div>
+
+  <nav class="nav" aria-label="Phân hệ">
+    {% for group in nav_groups %}
+      <p class="nav__group">{{ group.title }}</p>
+      <ul class="nav__list">
+        {% for item in group.links %}
+          {% set is_active = item.key == nav_active %}
+          <li>
+            <a class="nav__link{% if is_active %} is-active{% endif %}" href="{{ item.href }}" title="{{ item.label }}"{% if is_active %} aria-current="page"{% endif %}>
+              <svg class="icon nav__icon" aria-hidden="true"><use href="#i-{{ item.icon }}"/></svg>
+              <span class="nav__text">{{ item.label }}</span>
+              {% if item.badge %}<span class="nav__badge" aria-label="{{ item.badge }} đơn đang xử lý">{{ item.badge }}</span>{% endif %}
+              <span class="nav__code" aria-hidden="true">{{ item.code }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endfor %}
+  </nav>
+
+  <div class="sidebar__foot">
+    <div class="wh-chip" title="Kho đang vận hành">
+      <span class="wh-chip__led" aria-hidden="true"></span>
+      <span class="nav__text"><b>WH-01</b> · Kho chính<br><small>1/1 kho · MVP</small></span>
+    </div>
+  </div>
+</aside>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{{ page_title|default('Tổng quan') }}{% endblock %} · KHO.CTRL</title>
+
+  <!-- Fonts: Chakra Petch (tiêu đề góc cạnh) · IBM Plex Sans (nội dung) · JetBrains Mono (số liệu/SKU) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  {% block page_css %}{% endblock %}
+
+  <!-- base.js nạp đồng bộ trong <head> để áp theme trước khi vẽ trang (tránh nháy màu) -->
+  <script src="{{ url_for('static', filename='js/base.js') }}"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua tới nội dung chính</a>
+  {% include 'partials/icons.html' %}
+
+  <div class="app">
+    {% include 'partials/sidebar.html' %}
+    <div class="sidebar-scrim" data-sidebar-close hidden></div>
+
+    <div class="app-body">
+      {% include 'partials/topbar.html' %}
+      <main id="main" class="app-main" tabindex="-1">
+        {% block content %}{% endblock %}
+      </main>
+      {% include 'partials/footer.html' %}
+    </div>
+  </div>
+
+  {% block page_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,65 @@
+/* =====================================================================
+   index.mobile.css — Điện thoại (<= 767px)
+   Nạp bằng <link media="(max-width: 767.98px)">.
+   Lưới 1 cột, bảng cuộn ngang trong khung riêng, không tràn trang.
+   ===================================================================== */
+
+.dash { gap: 18px; --chart-h: 220px; }
+
+/* Header */
+.dash-head { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-bottom: 20px; }
+.dash-head__title { font-size: clamp(28px, 9vw, 38px); }
+.dash-head__actions { gap: 12px; }
+.dash-head__actions .btn { flex: 1 1 100%; }
+.waybill { justify-self: stretch; max-width: none; padding: 14px 12px 10px; }
+.waybill__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 0; padding-left: 14px; }
+.waybill__grid > div:nth-child(3) { border-left: 0; padding-left: 0; }
+.stamp { right: 6px; top: -14px; }
+
+/* KPI: hero full, 4 KPI nhỏ dạng tem 2 cột */
+.kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.kpi { padding: 14px 12px 12px; }
+.kpi--alert { padding-top: 26px; }
+.kpi--hazard { padding-bottom: 22px; }
+.kpi--hero { grid-column: 1 / -1; order: -1; }
+.kpi__value { font-size: 28px; }
+.kpi--hero .kpi__value { font-size: 44px; }
+.kpi__label { font-size: 11px; }
+.kpi__flag { right: 28px; }
+.mini-bars { height: 36px; }
+.mini-bars span { width: 5px; }
+
+/* Bento 1 cột */
+.bento { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.card { padding: 16px 14px; }
+.card__title { font-size: 17px; }
+
+/* Biểu đồ */
+.legend__unit { margin-left: 0; }
+.chart-sum dd { font-size: 17px; }
+.chart-sum > div { padding: 10px 8px 0; }
+.seg__btn { min-height: 44px; }
+
+/* Cảnh báo */
+.tab { min-height: 48px; font-size: 11px; gap: 6px; }
+
+/* Bảng giao dịch: cuộn ngang mượt trong khung */
+.scroll-hint { display: block; }
+.table-wrap { margin: 0 -14px; padding: 0 14px; scroll-snap-type: x proximity; }
+.table { min-width: 640px; }
+.table td:first-child { scroll-snap-align: start; }
+
+/* Công suất kho */
+.cap__summary { justify-content: center; }
+.iso { width: 156px; height: 164px; transform: scale(.84); margin: -10px -8px; }
+.cap__pct { font-size: 46px; }
+.wh-pill { min-height: 36px; }
+
+/* Lối tắt: 2 cột, ô cuối chiếm trọn hàng */
+.shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.shortcuts__intro { grid-column: 1 / -1; }
+.tile { min-height: 124px; padding: 12px; box-shadow: 4px 4px 0 0 var(--shadow); }
+.tile:last-child { grid-column: 1 / -1; min-height: 96px; }
+.tile:active { --tx: 4px; --ty: 4px; }
+.tile__name { font-size: 15px; }
+.link-arrow { min-height: 44px; }

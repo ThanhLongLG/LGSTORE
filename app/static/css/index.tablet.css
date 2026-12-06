@@ -1,0 +1,45 @@
+/* =====================================================================
+   index.tablet.css — iPad (768px – 1023px)
+   Nạp bằng <link media="(min-width: 768px) and (max-width: 1023.98px)">.
+   Lưới 2 cột, vùng bấm tối thiểu 44px.
+   ===================================================================== */
+
+.dash { gap: 20px; --chart-h: 250px; }
+
+.dash-head { grid-template-columns: minmax(0, 1fr); }
+.waybill { justify-self: start; max-width: 460px; }
+
+/* KPI: hero full hàng, 4 KPI còn lại 2×2 */
+.kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kpi--hero { grid-column: 1 / -1; order: -1; }
+
+/* Bento 2 cột */
+.bento {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    "chart  chart"
+    "alerts cap"
+    "moves  moves"
+    "short  short";
+  gap: 16px;
+}
+.card--chart     { grid-area: chart; }
+.card--alerts    { grid-area: alerts; }
+.card--capacity  { grid-area: cap; }
+.card--moves     { grid-area: moves; }
+.card--shortcuts { grid-area: short; }
+
+/* Công suất kho trong nửa cột: pallet thu nhỏ */
+.cap__summary { justify-content: center; }
+.iso { width: 156px; height: 164px; transform: scale(.86); margin: -8px -6px; }
+
+/* Vùng bấm >= 44px */
+.seg__btn { min-height: 44px; padding: 0 14px; }
+.tab { min-height: 48px; }
+.link-arrow { min-height: 44px; }
+.wh-pill { min-height: 36px; }
+
+/* Lối tắt: ô giới thiệu chiếm 2 + 7 ô = lưới 3×3 */
+.shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.shortcuts__intro { grid-column: span 2; }
+.tile { min-height: 132px; }

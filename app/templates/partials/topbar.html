@@ -1,0 +1,28 @@
+<header class="topbar">
+  <button class="icon-btn topbar__menu" type="button" data-sidebar-open aria-controls="app-sidebar" aria-expanded="false" aria-label="Mở menu điều hướng">
+    <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+  </button>
+
+  <div class="topbar__crumb">
+    <span class="topbar__path" aria-hidden="true">WH-01 /</span>
+    <span class="topbar__page">{{ page_title|default('Tổng quan') }}</span>
+  </div>
+
+  <div class="topbar__spacer"></div>
+
+  <span class="topbar__clock" aria-label="Thứ Bảy, ngày 05 tháng 12 năm 2026">T7 · 05.12.2026</span>
+
+  <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Chuyển sang giao diện tối">
+    <span class="theme-toggle__flip" aria-hidden="true">
+      <span class="theme-toggle__face theme-toggle__face--sun"><svg class="icon"><use href="#i-sun"/></svg></span>
+      <span class="theme-toggle__face theme-toggle__face--moon"><svg class="icon"><use href="#i-moon"/></svg></span>
+    </span>
+  </button>
+
+  {# Badge vai trò tĩnh — chưa có logic đăng nhập #}
+  <div class="role-badge" title="Nhân viên đang thao tác (dữ liệu mẫu)">
+    <span class="role-badge__op">OP-01</span>
+    <span class="sr-only"> · </span>
+    <span class="role-badge__role">ADMIN</span>
+  </div>
+</header>
