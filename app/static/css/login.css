@@ -1,0 +1,590 @@
+/* =====================================================================
+   login.css — Cổng xác thực KHO.CTRL · Tactile Industrial
+   Tái sử dụng biến CSS & primitives từ base.css (.card, .btn, .icon-btn,
+   .theme-toggle, .brand, .wh-chip, .seg, .tag, .link-arrow, .footer).
+   Chỉ định nghĩa bố cục căn giữa & kiểu ô nhập (form controls) còn thiếu.
+   ===================================================================== */
+
+/* ---------- 1. Khung trang xác thực ---------- */
+.auth-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.auth-topbar {
+  justify-content: flex-start;
+}
+
+.auth-main {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 4vh, 44px) var(--page-pad);
+  outline: none;
+}
+
+.auth-wrap {
+  width: 100%;
+  max-width: 472px;
+  margin: 0 auto;
+  display: grid;
+  gap: 16px;
+}
+
+/* ---------- 2. Thẻ xác thực (.card + .auth-card) ---------- */
+.auth-card {
+  padding: 24px;
+  border-color: var(--ink);
+  box-shadow: 6px 6px 0 0 var(--shadow);
+}
+
+.auth-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font: 500 11px/1.2 var(--font-mono);
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.eyebrow__code {
+  padding: 4px 6px;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+/* ---------- 3. Thanh chuyển nhanh Đăng nhập / Đăng ký ---------- */
+.auth-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 20px;
+  background: var(--surface-2);
+  border: var(--bw) solid var(--ink);
+}
+
+.auth-tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 6px 12px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font: 700 12.5px/1.1 var(--font-head);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  transition: color .25s ease;
+}
+
+.auth-tab .mono {
+  font-size: 11px;
+  opacity: .75;
+}
+
+.auth-tab[aria-pressed="true"] {
+  color: var(--bg);
+}
+
+.auth-tabs__ink {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 50%;
+  background: var(--ink);
+  transition: transform .36s var(--ease-out);
+}
+
+.auth-tabs[data-active="1"] .auth-tabs__ink {
+  transform: translateX(100%);
+}
+
+/* ---------- 4. Phần đầu mỗi màn hình form ---------- */
+.auth-panel.is-entering {
+  animation: auth-panel-in .35s var(--ease-out);
+}
+
+@keyframes auth-panel-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+.auth-head {
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed var(--line-soft);
+}
+
+.auth-head__step {
+  margin-bottom: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+
+.auth-head__title {
+  font: 700 clamp(24px, 3vw, 30px)/1.05 var(--font-head);
+  letter-spacing: -.01em;
+  text-transform: uppercase;
+}
+
+.auth-head__title .hl {
+  box-shadow: inset 0 -.26em 0 var(--accent);
+  padding: 0 .06em;
+}
+
+.auth-head__desc {
+  margin-top: 8px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+/* ---------- 5. Biểu mẫu & ô nhập kỹ thuật ---------- */
+.auth-form {
+  display: grid;
+  gap: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.field__label {
+  font: 700 12px/1.25 var(--font-head);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.field__req {
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+}
+
+.field__code {
+  font-size: 10px;
+  letter-spacing: .12em;
+  color: var(--ink-3);
+}
+
+.field__control {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-height: 48px;
+  background: var(--surface-2);
+  border: var(--bw) solid var(--line);
+  border-radius: var(--radius);
+  transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.field__control:focus-within {
+  background: var(--surface);
+  border-color: var(--ink);
+  box-shadow: 3px 3px 0 0 var(--accent);
+}
+
+.field__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  flex: none;
+  color: var(--ink-3);
+  border-right: 1px dashed var(--line-soft);
+  transition: color .18s ease, border-color .18s ease;
+}
+
+.field__control:focus-within .field__icon {
+  color: var(--ink);
+  border-right-color: var(--line);
+}
+
+.field__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 500 16px/1.4 var(--font-body);
+  outline: none;
+}
+
+.field__input::placeholder {
+  color: var(--ink-3);
+  opacity: .85;
+}
+
+/* Nút ẩn / hiện mật khẩu */
+.field__toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  min-height: 46px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-left: var(--bw) solid var(--line-soft);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color .18s ease, color .18s ease;
+}
+
+.field__toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.field__toggle .field__eye--hide {
+  display: none;
+}
+
+.field__toggle[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.field__toggle[aria-pressed="true"] .field__eye--show {
+  display: none;
+}
+
+.field__toggle[aria-pressed="true"] .field__eye--hide {
+  display: block;
+}
+
+/* ---------- 6. Vùng thông báo lỗi / thành công dưới mỗi ô nhập ---------- */
+.field__status {
+  min-height: 0;
+}
+
+.field__msg {
+  display: none;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 6px 9px;
+  font: 500 12px/1.4 var(--font-mono);
+  border-radius: var(--radius);
+}
+
+.field__msg .icon {
+  margin-top: 1px;
+  stroke-width: 2;
+}
+
+.field__msg--error {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-left-width: 3.5px;
+}
+
+.field__msg--success {
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-left: 3.5px solid var(--ink);
+}
+
+/* Kích hoạt theo từng trường (.field--error / .field--success)
+   hoặc theo thanh xem thử giao diện ([data-preview="error" | "success"]) */
+.field--error .field__msg--error,
+.auth-card[data-preview="error"] .field__msg--error {
+  display: flex;
+}
+
+.field--success .field__msg--success,
+.auth-card[data-preview="success"] .field__msg--success {
+  display: flex;
+}
+
+.field--error .field__control,
+.auth-card[data-preview="error"] .field__control {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.field--error .field__icon,
+.auth-card[data-preview="error"] .field__icon {
+  color: var(--accent-text);
+  border-right-color: var(--accent);
+}
+
+.field--success .field__control,
+.auth-card[data-preview="success"] .field__control {
+  border-color: var(--ink);
+  background: var(--surface);
+}
+
+/* ---------- 7. Checkbox kỹ thuật & hàng tùy chọn ---------- */
+.auth-form__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.check--block {
+  align-items: flex-start;
+  padding: 8px 0 4px;
+}
+
+.check--block .check__box {
+  margin-top: 2px;
+}
+
+.check__box {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  background: var(--surface);
+  color: transparent;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--radius);
+  transition: background-color .16s ease, color .16s ease, box-shadow .16s ease;
+}
+
+.check__box .icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+
+.check__input:checked + .check__box {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 2px 2px 0 0 var(--shadow);
+}
+
+.check__input:focus-visible + .check__box {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.check__text {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.auth-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 600 12px/1 var(--font-mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+  border-bottom: var(--bw) dashed var(--ink-3);
+  transition: color .2s ease, border-color .2s ease;
+}
+
+.auth-form__submit {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 2px;
+}
+
+/* ---------- 8. Chân biểu mẫu & dải mã vạch ---------- */
+.auth-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line-soft);
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.auth-foot .link-arrow {
+  min-height: 44px;
+}
+
+.auth-card__strip {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: var(--bw) solid var(--line);
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: .24em;
+  color: var(--ink-3);
+}
+
+.auth-barcode {
+  height: 16px;
+  opacity: .85;
+  background-image:
+    repeating-linear-gradient(90deg,
+      var(--ink) 0 2px, transparent 2px 4px, var(--ink) 4px 5px, transparent 5px 8px,
+      var(--ink) 8px 11px, transparent 11px 12px, var(--ink) 12px 13px, transparent 13px 16px,
+      var(--ink) 16px 17px, transparent 17px 20px, var(--ink) 20px 22px, transparent 22px 23px,
+      var(--ink) 23px 24px, transparent 24px 27px);
+}
+
+/* ---------- 9. Thanh xem thử trạng thái (UI preview) ---------- */
+.auth-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: var(--bw) dashed var(--line-soft);
+  border-radius: var(--radius);
+}
+
+.auth-preview__label {
+  font-size: 10.5px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.auth-preview .seg__btn {
+  min-height: 36px;
+}
+
+/* Hover chỉ áp dụng trên thiết bị có chuột */
+@media (hover: hover) {
+  .auth-tab:not([aria-pressed="true"]):hover {
+    color: var(--ink);
+    background: var(--surface);
+  }
+  .field__toggle:hover {
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .field__toggle[aria-pressed="true"]:hover {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+  .auth-link:hover {
+    color: var(--accent-text);
+    border-bottom-style: solid;
+    border-color: var(--accent);
+  }
+  .auth-foot .link-arrow:hover .icon:first-child {
+    transform: translateX(-4px);
+  }
+}
+
+/* ---------- 10. Responsive: Máy tính / iPad / Điện thoại ---------- */
+/* Máy tính (>= 1024px) */
+@media (min-width: 1024px) {
+  .auth-card {
+    padding: 28px;
+  }
+  .field__input {
+    font-size: 15px;
+  }
+}
+
+/* iPad / Tablet (768px – 1023.98px) */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .auth-wrap {
+    max-width: 460px;
+  }
+  .auth-tab {
+    min-height: 48px;
+  }
+  .auth-preview .seg__btn {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+}
+
+/* Điện thoại (<= 767.98px) */
+@media (max-width: 767.98px) {
+  .auth-main {
+    padding: 18px var(--page-pad) 24px;
+  }
+  .auth-card {
+    padding: 18px 15px;
+    box-shadow: 4px 4px 0 0 var(--shadow);
+  }
+  .auth-tab {
+    min-height: 48px;
+    font-size: 12px;
+  }
+  .auth-head__title {
+    font-size: clamp(22px, 7vw, 26px);
+  }
+  .auth-preview {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .auth-preview .seg {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .auth-preview .seg__btn {
+    min-height: 44px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 519.98px) {
+  .auth-topbar__chip {
+    display: none;
+  }
+  .auth-foot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}

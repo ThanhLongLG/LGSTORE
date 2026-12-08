@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Đăng nhập · KHO.CTRL</title>
+
+  <!-- Fonts đồng bộ với base.html: Chakra Petch · IBM Plex Sans · JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+
+  <!-- Tái sử dụng hoàn toàn hệ thống biến & primitives từ base.css -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+
+  <!-- base.js nạp đồng bộ trong <head> để áp theme sáng/tối trước khi vẽ trang -->
+  <script src="{{ url_for('static', filename='js/base.js') }}"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua tới nội dung chính</a>
+  {% include 'partials/icons.html' %}
+
+  <!-- Bổ sung icon riêng cho biểu mẫu xác thực (cùng nét 1.75, góc vuông kỹ thuật) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-user" viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="8"/><path d="M4 20v-2l4-3h8l4 3v2"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14"/><path d="M3 7l9 6 9-6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><rect x="10" y="10" width="4" height="4"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.2A10.6 10.6 0 0 1 12 6c6 0 10 6 10 6a17.6 17.6 0 0 1-4.3 4.6"/><path d="M6.3 6.3C3.6 8.3 2 12 2 12s4 6 10 6c1.5 0 2.9-.4 4.1-1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7.5"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></symbol>
+  </svg>
+
+  <div class="auth-shell">
+    <!-- ===== TOPBAR: thương hiệu KHO.CTRL + trạng thái kho + nút đổi theme ===== -->
+    <header class="topbar auth-topbar">
+      <a class="brand" href="/" aria-label="KHO.CTRL — về trang tổng quan">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+          <rect class="bm-bg" x="0" y="0" width="32" height="32"/>
+          <path class="bm-top" d="M16 6l9 5-9 5-9-5z"/>
+          <path class="bm-side" d="M7 11v10l9 5V16zM25 11v10l-9 5V16z"/>
+        </svg>
+        <span class="brand__text">
+          <span class="brand__name">KHO<span>.</span>CTRL</span>
+          <span class="brand__sub">Inventory Control</span>
+        </span>
+      </a>
+
+      <div class="topbar__spacer"></div>
+
+      <div class="wh-chip auth-topbar__chip" title="Kho đang kết nối">
+        <span class="wh-chip__led" aria-hidden="true"></span>
+        <span><b>WH-01</b> · Cổng nhân sự</span>
+      </div>
+
+      <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Chuyển sang giao diện tối">
+        <span class="theme-toggle__flip" aria-hidden="true">
+          <span class="theme-toggle__face theme-toggle__face--sun"><svg class="icon"><use href="#i-sun"/></svg></span>
+          <span class="theme-toggle__face theme-toggle__face--moon"><svg class="icon"><use href="#i-moon"/></svg></span>
+        </span>
+      </button>
+    </header>
+
+    <!-- ===== NỘI DUNG CHÍNH: thẻ xác thực căn giữa ===== -->
+    <main id="main" class="auth-main" tabindex="-1">
+      <div class="auth-wrap">
+
+        <div class="card auth-card" data-auth-card data-preview="default">
+          <div class="auth-card__meta">
+            <p class="eyebrow">
+              <span class="eyebrow__code">§AUTH</span>
+              <span>Xác thực vận hành · WH-01</span>
+            </p>
+            <span class="tag mono">MVP · v0.1</span>
+          </div>
+
+          <!-- Thanh chuyển nhanh Đăng nhập / Đăng ký (ẩn khi ở màn Quên mật khẩu) -->
+          <div class="auth-tabs" data-auth-tabs data-active="0" role="group" aria-label="Chuyển biểu mẫu">
+            <button class="auth-tab" type="button" data-auth-goto="login" aria-pressed="true">
+              <span class="mono">01</span> Đăng nhập
+            </button>
+            <button class="auth-tab" type="button" data-auth-goto="register" aria-pressed="false">
+              <span class="mono">02</span> Đăng ký
+            </button>
+            <span class="auth-tabs__ink" aria-hidden="true"></span>
+          </div>
+
+          <!-- ==========================================================
+               1. MÀN HÌNH ĐĂNG NHẬP
+               ========================================================== -->
+          <section class="auth-panel" id="panel-login" data-auth-panel="login" aria-labelledby="title-login">
+            <header class="auth-head">
+              <h1 class="auth-head__title" id="title-login">Đăng nhập <span class="hl">kho</span></h1>
+              <p class="auth-head__desc">Sử dụng email hoặc mã nhân viên để truy cập hệ thống điều hành kho.</p>
+            </header>
+
+            <form class="auth-form" action="/login" method="post" novalidate data-auth-form>
+              <!-- Email / Tên đăng nhập -->
+              <div class="field">
+                <div class="field__top">
+                  <label class="field__label" for="login-identity">Email / Tên đăng nhập <span class="field__req" aria-hidden="true">*</span></label>
+                  <span class="field__code mono">ID-01</span>
+                </div>
+                <div class="field__control">
+                  <span class="field__icon" aria-hidden="true">
+                    <svg class="icon"><use href="#i-user"/></svg>
+                  </span>
+                  <input
+                    class="field__input"
+                    id="login-identity"
+                    name="identity"
+                    type="text"
+                    autocomplete="username"
+                    placeholder="vd: nv.kho01 hoặc kho@congty.vn"
+                    aria-describedby="login-identity-msg"
+                    required>
+                </div>
+                <div class="field__status" id="login-identity-msg" aria-live="polite">
+                  <p class="field__msg field__msg--error">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>
+                    <span>Vui lòng nhập email hoặc tên đăng nhập hợp lệ.</span>
+                  </p>
+                  <p class="field__msg field__msg--success">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
+                    <span>Định dạng tài khoản hợp lệ.</span>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Mật khẩu -->
+              <div class="field">
+                <div class="field__top">
+                  <label class="field__label" for="login-password">Mật khẩu <span class="field__req" aria-hidden="true">*</span></label>
+                  <span class="field__code mono">PW-02</span>
+                </div>
+                <div class="field__control">
+                  <span class="field__icon" aria-hidden="true">
+                    <svg class="icon"><use href="#i-lock"/></svg>
+                  </span>
+                  <input
+                    class="field__input"
+                    id="login-password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    placeholder="Nhập mật khẩu của bạn"
+                    aria-describedby="login-password-msg"
+                    required>
+                  <button
+                    class="field__toggle"
+                    type="button"
+                    data-pw-toggle
+                    aria-controls="login-password"
+                    aria-pressed="false"
+                    aria-label="Hiện mật khẩu">
+                    <svg class="icon field__eye field__eye--show" aria-hidden="true"><use href="#i-eye"/></svg>
+                    <svg class="icon field__eye field__eye--hide" aria-hidden="true"><use href="#i-eye-off"/></svg>
+                  </button>
+                </div>
+                <div class="field__status" id="login-password-msg" aria-live="polite">
+                  <p class="field__msg field__msg--error">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>
+                    <span>Mật khẩu không được để trống (tối thiểu 8 ký tự).</span>
+                  </p>
+                  <p class="field__msg field__msg--success">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
+                    <span>Đã nhập mật khẩu đúng quy cách.</span>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Ghi nhớ đăng nhập & Quên mật khẩu -->
+              <div class="auth-form__row">
+                <label class="check" for="login-remember">
+                  <input class="check__input sr-only" id="login-remember" name="remember" type="checkbox">
+                  <span class="check__box" aria-hidden="true">
+                    <svg class="icon icon--sm"><use href="#i-check"/></svg>
+                  </span>
+                  <span class="check__text">Ghi nhớ đăng nhập</span>
+                </label>
+
+                <a class="auth-link" href="#forgot" data-auth-goto="forgot">Quên mật khẩu?</a>
+              </div>
+
+              <button class="btn btn--primary auth-form__submit" type="submit">
+                <span>Đăng nhập</span>
+                <svg class="icon btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+              </button>
+            </form>
+
+            <footer class="auth-foot">
+              <span>Chưa có tài khoản nhân viên?</span>
+              <a class="link-arrow" href="#register" data-auth-goto="register">
+                <span>Đăng ký ngay</span>
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+              </a>
+            </footer>
+          </section>
+
+          <!-- ==========================================================
+               2. MÀN HÌNH ĐĂNG KÝ
+               ========================================================== -->
+          <section class="auth-panel" id="panel-register" data-auth-panel="register" aria-labelledby="title-register" hidden>
+            <header class="auth-head">
+              <h1 class="auth-head__title" id="title-register">Đăng ký <span class="hl">tài khoản</span></h1>
+              <p class="auth-head__desc">Khởi tạo thông tin nhân sự mới để phân quyền thao tác nhập — xuất kho.</p>
+            </header>
+
+            <form class="auth-form" action="/login" method="post" novalidate data-auth-form>
+              <!-- Họ tên -->
+              <div class="field">
+                <div class="field__top">
+                  <label class="field__label" for="reg-fullname">Họ và tên <span class="field__req" aria-hidden="true">*</span></label>
+                  <span class="field__code mono">RG-01</span>
+                </div>
+                <div class="field__control">
+                  <span class="field__icon" aria-hidden="true">
+                    <svg class="icon"><use href="#i-user"/></svg>
+                  </span>
+                  <input
+                    class="field__input"
+                    id="reg-fullname"
+                    name="fullname"
+                    type="text"
+                    autocomplete="name"
+                    placeholder="vd: Nguyễn Văn An"
+                    aria-describedby="reg-fullname-msg"
+                    required>
+                </div>
+                <div class="field__status" id="reg-fullname-msg" aria-live="polite">
+                  <p class="field__msg field__msg--error">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>
+                    <span>Vui lòng nhập đầy đủ họ và tên nhân viên.</span>
+                  </p>
+                  <p class="field__msg field__msg--success">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
+                    <span>Họ và tên hợp lệ.</span>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Email -->
+              <div class="field">
+                <div class="field__top">
+                  <label class="field__label" for="reg-email">Email công việc <span class="field__req" aria-hidden="true">*</span></label>
+                  <span class="field__code mono">RG-02</span>
+                </div>
+                <div class="field__control">
+                  <span class="field__icon" aria-hidden="true">
+                    <svg class="icon"><use href="#i-mail"/></svg>
+                  </span>
+                  <input
+                    class="field__input"
+                    id="reg-email"
+                    name="email"
+                    type="email"
+                    autocomplete="email"
+                    placeholder="vd: an.nguyen@khoctrl.vn"
+                    aria-describedby="reg-email-msg"
+                    required>
+                </div>
+                <div class="field__status" id="reg-email-msg" aria-live="polite">
+                  <p class="field__msg field__msg--error">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>
+                    <span>Địa chỉ email không đúng định dạng (vd: ten@congty.vn).</span>
+                  </p>
+                  <p class="field__msg field__msg--success">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
+                    <span>Email hợp lệ, có thể dùng để kích hoạt tài khoản.</span>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Mật khẩu -->
+              <div class="field">
+                <div class="field__top">
+                  <label class="field__label" for="reg-password">Mật khẩu <span class="field__req" aria-hidden="true">*</span></label>
+                  <span class="field__code mono">RG-03</span>
+                </div>
+                <div class="field__control">
+                  <span class="field__icon" aria-hidden="true">
+                    <svg class="icon"><use href="#i-lock"/></svg>
+                  </span>
+                  <input
+                    class="field__input"
+                    id="reg-password"
+                    name="password"
+                    type="password"
+                    autocomplete="new-password"
+                    placeholder="Tối thiểu 8 ký tự, gồm chữ và số"
+                    aria-describedby="reg-password-msg"
+                    required>
+                  <button
+                    class="field__toggle"
+                    type="button"
+                    data-pw-toggle
+                    aria-controls="reg-password"
+                    aria-pressed="false"
+                    aria-label="Hiện mật khẩu">
+                    <svg class="icon field__eye field__eye--show" aria-hidden="true"><use href="#i-eye"/></svg>
+                    <svg class="icon field__eye field__eye--hide" aria-hidden="true"><use href="#i-eye-off"/></svg>
+                  </button>
+                </div>
+                <div class="field__status" id="reg-password-msg" aria-live="polite">
+                  <p class="field__msg field__msg--error">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>
+                    <span>Mật khẩu quá ngắn — cần tối thiểu 8 ký tự gồm chữ và số.</span>
+                  </p>
+                  <p class="field__msg field__msg--success">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
+                    <span>Độ mạnh mật khẩu đạt yêu cầu bảo mật.</span>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Nhập lại mật khẩu -->
+              <div class="field">
+                <div class="field__top">
+                  <label class="field__label" for="reg-confirm">Nhập lại mật khẩu <span class="field__req" aria-hidden="true">*</span></label>
+                  <span class="field__code mono">RG-04</span>
+                </div>
+                <div class="field__control">
+                  <span class="field__icon" aria-hidden="true">
+                    <svg class="icon"><use href="#i-lock"/></svg>
+                  </span>
+                  <input
+                    class="field__input"
+                    id="reg-confirm"
+                    name="password_confirm"
+                    type="password"
+                    autocomplete="new-password"
+                    placeholder="Nhập lại khớp mật khẩu phía trên"
+                    aria-describedby="reg-confirm-msg"
+                    required>
+                  <button
+                    class="field__toggle"
+                    type="button"
+                    data-pw-toggle
+                    aria-controls="reg-confirm"
+                    aria-pressed="false"
+                    aria-label="Hiện mật khẩu nhập lại">
+                    <svg class="icon field__eye field__eye--show" aria-hidden="true"><use href="#i-eye"/></svg>
+                    <svg class="icon field__eye field__eye--hide" aria-hidden="true"><use href="#i-eye-off"/></svg>
+                  </button>
+                </div>
+                <div class="field__status" id="reg-confirm-msg" aria-live="polite">
+                  <p class="field__msg field__msg--error">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>
+                    <span>Mật khẩu xác nhận chưa trùng khớp.</span>
+                  </p>
+                  <p class="field__msg field__msg--success">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
+                    <span>Mật khẩu xác nhận trùng khớp.</span>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Đồng ý điều khoản -->
+              <div class="field">
+                <label class="check check--block" for="reg-terms">
+                  <input
+                    class="check__input sr-only"
+                    id="reg-terms"
+                    name="terms"
+                    type="checkbox"
+                    aria-describedby="reg-terms-msg"
+                    required>
+                  <span class="check__box" aria-hidden="true">
+                    <svg class="icon icon--sm"><use href="#i-check"/></svg>
+                  </span>
+                  <span class="check__text">Tôi đồng ý với điều khoản sử dụng và quy định bảo mật dữ liệu kho.</span>
+                </label>
+                <div class="field__status" id="reg-terms-msg" aria-live="polite">
+                  <p class="field__msg field__msg--error">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>
+                    <span>Bạn cần đồng ý điều khoản trước khi đăng ký tài khoản.</span>
+                  </p>
+                  <p class="field__msg field__msg--success">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
+                    <span>Đã xác nhận đồng ý điều khoản vận hành.</span>
+                  </p>
+                </div>
+              </div>
+
+              <button class="btn btn--primary auth-form__submit" type="submit">
+                <span>Đăng ký</span>
+                <svg class="icon btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+              </button>
+            </form>
+
+            <footer class="auth-foot">
+              <span>Đã có tài khoản?</span>
+              <a class="link-arrow" href="#login" data-auth-goto="login">
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+                <span>Quay lại đăng nhập</span>
+              </a>
+            </footer>
+          </section>
+
+          <!-- ==========================================================
+               3. MÀN HÌNH QUÊN MẬT KHẨU
+               ========================================================== -->
+          <section class="auth-panel" id="panel-forgot" data-auth-panel="forgot" aria-labelledby="title-forgot" hidden>
+            <header class="auth-head">
+              <p class="auth-head__step mono">03 · KHÔI PHỤC QUYỀN TRUY CẬP</p>
+              <h1 class="auth-head__title" id="title-forgot">Quên <span class="hl">mật khẩu</span></h1>
+              <p class="auth-head__desc">Nhập địa chỉ email đã đăng ký để nhận liên kết đặt lại mật khẩu mới.</p>
+            </header>
+
+            <form class="auth-form" action="/login" method="post" novalidate data-auth-form>
+              <!-- Ô nhập Email -->
+              <div class="field">
+                <div class="field__top">
+                  <label class="field__label" for="forgot-email">Email khôi phục <span class="field__req" aria-hidden="true">*</span></label>
+                  <span class="field__code mono">RS-01</span>
+                </div>
+                <div class="field__control">
+                  <span class="field__icon" aria-hidden="true">
+                    <svg class="icon"><use href="#i-mail"/></svg>
+                  </span>
+                  <input
+                    class="field__input"
+                    id="forgot-email"
+                    name="email"
+                    type="email"
+                    autocomplete="email"
+                    placeholder="vd: an.nguyen@khoctrl.vn"
+                    aria-describedby="forgot-email-msg"
+                    required>
+                </div>
+                <div class="field__status" id="forgot-email-msg" aria-live="polite">
+                  <p class="field__msg field__msg--error">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-alert"/></svg>
+                    <span>Vui lòng nhập đúng địa chỉ email đã đăng ký trong hệ thống.</span>
+                  </p>
+                  <p class="field__msg field__msg--success">
+                    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>
+                    <span>Liên kết đặt lại mật khẩu đã sẵn sàng gửi tới email này.</span>
+                  </p>
+                </div>
+              </div>
+
+              <button class="btn btn--primary auth-form__submit" type="submit">
+                <span>Gửi liên kết đặt lại</span>
+                <svg class="icon btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+              </button>
+            </form>
+
+            <footer class="auth-foot">
+              <span>Đã nhớ mật khẩu?</span>
+              <a class="link-arrow" href="#login" data-auth-goto="login">
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+                <span>Quay lại đăng nhập</span>
+              </a>
+            </footer>
+          </section>
+
+          <!-- Dải mã vạch kỹ thuật đồng bộ với nhãn vận đơn trang Tổng quan -->
+          <div class="auth-card__strip" aria-hidden="true">
+            <div class="auth-barcode"></div>
+            <span class="mono">*IMS-AUTH-WH01-PASS*</span>
+          </div>
+        </div>
+
+        <!-- Thanh chuyển chế độ xem thử vùng thông báo lỗi / thành công (chỉ phục vụ xem UI) -->
+        <div class="auth-preview" aria-label="Xem thử trạng thái thông báo dưới ô nhập">
+          <span class="auth-preview__label mono">Xem thử trạng thái ô nhập:</span>
+          <div class="seg" role="group" aria-label="Trạng thái hiển thị mẫu">
+            <button class="seg__btn" type="button" data-preview-btn="default" aria-pressed="true">Mặc định</button>
+            <button class="seg__btn" type="button" data-preview-btn="error" aria-pressed="false">Báo lỗi</button>
+            <button class="seg__btn" type="button" data-preview-btn="success" aria-pressed="false">Thành công</button>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    {% include 'partials/footer.html' %}
+  </div>
+
+  <script src="{{ url_for('static', filename='js/login.js') }}" defer></script>
+</body>
+</html>
