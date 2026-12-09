@@ -82,13 +82,23 @@ Dự án này ** làm phần kho**. Web bán hàng là một hệ thống riêng
 | Thành phần | Lựa chọn | Lý do |
 |---|---|---|
 | Backend | Python, Flask | Đã chọn; nhẹ, dễ học |
-| Cơ sở dữ liệu | PostgreSQL | PostgreSQL bền hơn khi chạy thật |
+| Cơ sở dữ liệu | PostgreSQL | Bền khi chạy thật; có transaction và khóa dòng (`SELECT ... FOR UPDATE`) giúp tồn kho không bị âm khi nhiều người xuất cùng lúc |
 | ORM và migration | Flask-SQLAlchemy, Flask-Migrate | Định nghĩa bảng bằng Python, nâng cấp cấu trúc bảng an toàn |
 | Đăng nhập | Flask-Login | Quản lý phiên đăng nhập của nhân viên |
-| Giao diện | Jinja2 (kế thừa template), HTML, CSS, JavaScript(react) | Đã có sẵn |
-| API (giai đoạn 2) | Flask Blueprint `api`, trả JSON, bảo vệ bằng API key | Tách khỏi các trang giao diện |
+| Form và bảo mật form | Flask-WTF | Có CSRF token và kiểm tra dữ liệu cho mọi form POST |
+| Cấu hình | python-dotenv (file `.env`) | Tách `SECRET_KEY`, chuỗi kết nối DB ra khỏi mã nguồn |
+| Giao diện | Jinja2 (kế thừa template), HTML, CSS, JavaScript thuần | Đã có sẵn; render phía server, không cần bước build. Có thể thêm HTMX hoặc Alpine.js khi cần tương tác nhiều |
+| API (giai đoạn 2) | Flask Blueprint `api`, trả JSON, bảo vệ bằng API key (lưu dạng hash), Flask-Limiter, ký webhook bằng HMAC | Tách khỏi các trang giao diện; giới hạn số lần gọi và giúp web bán hàng xác thực webhook |
+| Chạy thật (deploy) | Gunicorn (Linux) hoặc Waitress (Windows) | `flask run` chỉ dùng khi phát triển |
+| Môi trường DB (tùy chọn) | Docker cho PostgreSQL | Cả nhóm dùng cùng phiên bản DB, cài bằng một lệnh |
 | Kiểm thử | pytest, Postman | Kiểm thử logic tồn kho và thử API |
+| Chất lượng mã | Ruff (lint và format) | Giữ code đồng nhất khi làm nhóm |
 | Quản lý mã nguồn | Git, GitHub | Lưu lịch sử, làm việc theo nhánh |
+
+**Lưu ý kỹ thuật:**
+- Giá tiền dùng kiểu `Numeric(12, 2)`, không dùng `Float`, để tránh sai số.
+- Mỗi lần nhập hoặc xuất kho, cập nhật số lượng và ghi stock movement trong **cùng một transaction**.
+- Mật khẩu và API key chỉ lưu dạng hash.
 
 ### 6. Chi phí dự kiến
  
