@@ -6,6 +6,7 @@ load_dotenv()  # đọc các biến trong file .env vào môi trường
 
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY")
+    PASSWORD_PEPPER = os.environ.get("PASSWORD_PEPPER") 
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL")
     SQLALCHEMY_TRACK_MODIFICATIONS = False  # tắt tính năng theo dõi không cần thiết, đỡ tốn bộ nhớ
 

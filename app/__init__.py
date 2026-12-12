@@ -7,6 +7,8 @@ from app.extensions import db, migrate, login_manager, csrf
 def Create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
+    if not app.config.get("PASSWORD_PEPPER"):
+        raise RuntimeError("Thiếu PASSWORD_PEPPER trong file .env")
 
     db.init_app(app)
     migrate.init_app(app, db)
