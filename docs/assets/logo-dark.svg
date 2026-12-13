@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="64" viewBox="0 0 320 64" role="img" aria-label="KHO.CTRL Inventory Control">
+  <g transform="translate(2 2) scale(2)">
+    <path fill="#749CE8" d="M1 29V1h4v28zM25 29V1h4v28zM5 12.5h20v2H5zM5 25h20v2H5z"/>
+    <path fill="#DF8A5B" d="M7 5h7v7H7zM7 17.5h7v7H7zM16 17.5h7v7h-7z"/>
+  </g>
+  <text x="80" y="34" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="32" font-weight="700" letter-spacing="-0.5" fill="#E2E6EE">KHO<tspan fill="#749CE8">.</tspan>CTRL</text>
+  <text x="81" y="56" font-family="ui-monospace, 'Cascadia Mono', Consolas, monospace" font-size="13" font-weight="500" letter-spacing="1.5" fill="#8791A3">INVENTORY CONTROL</text>
+</svg>

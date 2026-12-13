@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img alt="KHO.CTRL" src="docs/assets/logo-light.svg" width="320">
+  </picture>
+</p>
+
 # KHO.CTRL: Hệ thống quản lý kho
 
 [English](README.md) | Tiếng Việt
