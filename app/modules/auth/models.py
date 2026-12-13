@@ -2,6 +2,14 @@ from datetime import datetime
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.extensions import db, login_manager
+from flask import current_app
+import hashlib
+import hmac
+
+def _apply_pepper(raw_password):
+    """Trộn mật khẩu với PASSWORD_PEPPER bằng HMAC-SHA256 trước khi băm."""
+    key = current_app.config["PASSWORD_PEPPER"].encode()
+    return hmac.new(key, raw_password.encode(), hashlib.sha256).hexdigest()
 
 class User(UserMixin, db.Model):
     __tablename__ = "users"
@@ -16,11 +24,11 @@ class User(UserMixin, db.Model):
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
     
     def set_password(self, raw_password):
-        self.password_hash = generate_password_hash(raw_password)
+        self.password_hash = generate_password_hash(_apply_pepper(raw_password))
 
     def check_password(self, raw_password):
-        return check_password_hash(self.password_hash, raw_password)
-
+        return check_password_hash(self.password_hash, _apply_pepper(raw_password))
+    
     @property
     def is_active(self):
         # Flask-Login gọi hàm này: tài khoản bị khóa sẽ không đăng nhập được
