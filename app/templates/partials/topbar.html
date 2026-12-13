@@ -12,17 +12,28 @@
 
   <span class="topbar__clock" aria-label="Thứ Bảy, ngày 05 tháng 12 năm 2026">T7 · 05.12.2026</span>
 
-  <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Chuyển sang giao diện tối">
-    <span class="theme-toggle__flip" aria-hidden="true">
-      <span class="theme-toggle__face theme-toggle__face--sun"><svg class="icon"><use href="#i-sun"/></svg></span>
-      <span class="theme-toggle__face theme-toggle__face--moon"><svg class="icon"><use href="#i-moon"/></svg></span>
-    </span>
-  </button>
+  {% include 'partials/theme_toggle.html' %}
 
-  {# Badge vai trò tĩnh — chưa có logic đăng nhập #}
-  <div class="role-badge" title="Nhân viên đang thao tác (dữ liệu mẫu)">
-    <span class="role-badge__op">OP-01</span>
-    <span class="sr-only"> · </span>
-    <span class="role-badge__role">ADMIN</span>
-  </div>
+  {% if current_user.is_authenticated %}
+  {% set initials = current_user.full_name.split()|map('first')|list %}
+  <span class="user" title="{{ current_user.full_name }}">
+    <span class="user__pic" aria-hidden="true">{{ ((initials[0] ~ initials[-1]) if initials|length > 1 else current_user.username[:2])|upper }}</span>
+    <span class="user__info">
+      <span class="user__name">{{ current_user.username }}</span>
+      <span class="user__role">{{ current_user.role|upper }}</span>
+    </span>
+  </span>
+  {# Đăng xuất bắt buộc POST (route chỉ nhận POST) nên cần form kèm CSRF #}
+  <form action="{{ url_for('auth.logout') }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="icon-btn" type="submit" aria-label="Đăng xuất" title="Đăng xuất">
+      <svg class="icon" aria-hidden="true"><use href="#i-log-out"/></svg>
+    </button>
+  </form>
+  {% else %}
+  <a class="user" href="{{ url_for('auth.login') }}" title="Tới trang đăng nhập">
+    <span class="user__pic" aria-hidden="true"><svg class="icon icon--sm"><use href="#i-log-in"/></svg></span>
+    <span class="user__info"><span class="user__name">Đăng nhập</span></span>
+  </a>
+  {% endif %}
 </header>

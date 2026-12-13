@@ -1,100 +1,155 @@
 /* =====================================================================
-   index.js — CHỈ dành cho trang Tổng quan.
-   1. Hiệu ứng xuất hiện (stagger) khi cuộn tới
-   2. Đếm số KPI
-   3. Biểu đồ nhập/xuất SVG thuần (tooltip, bàn phím, 7/14 ngày)
-   4. Tab cảnh báo kho
-   5. 3D tilt + ánh sáng viền (chỉ desktop có chuột)
-   Tôn trọng prefers-reduced-motion.
+   index.js · Trang tổng quan KHO.CTRL
+   1. Lọc bảng phiếu nhập xuất theo khu kệ & nghiệp vụ
+   2. Biểu đồ đường vùng SVG (Monotone Cubic Spline) + Tooltip + 7/14 ngày
+   3. Tab Mặt hàng cần xử lý
    ===================================================================== */
 (function () {
   'use strict';
 
-  var reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var tiltMQ = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1024px)');
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var fmt = new Intl.NumberFormat('vi-VN');
-  function reduced() { return reduceMQ.matches; }
-  function onMQChange(mq, fn) {
-    if (mq.addEventListener) mq.addEventListener('change', fn);
-    else if (mq.addListener) mq.addListener(fn);
-  }
+  var reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  /* ------------------------------------------------------------------
-     DỮ LIỆU MẪU — 14 ngày gần nhất (22/11 → 05/12/2026)
-     ------------------------------------------------------------------ */
-  var DATA = {
-    labels: ['22/11', '23/11', '24/11', '25/11', '26/11', '27/11', '28/11',
-             '29/11', '30/11', '01/12', '02/12', '03/12', '04/12', '05/12'],
-    days:   ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7',
-             'CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
-    inbound:  [110, 420, 380, 510, 460, 530, 300, 95, 480, 610, 520, 560, 590, 340],
-    outbound: [150, 360, 410, 450, 500, 470, 390, 140, 520, 540, 600, 580, 610, 420]
-  };
+  /* ---------- 1. Bảng giao dịch: lọc theo khu kệ và theo loại ---------- */
+  var moves = $('[data-moves]'), racks = $('.racks'), note = $('[data-zone-note]'), clear = $('[data-zone-clear]');
+  if (moves && racks && note && clear) {
+    var rackBtns = $$('.rack'), typeBtns = $$('button[data-type]', moves), rows = $$('tbody tr', moves);
+    var defaultNote = note.textContent, zone = null, type = 'all';
 
-  /* ------------------------------------------------------------------
-     1. ĐẾM SỐ
-     ------------------------------------------------------------------ */
-  function countUp(el) {
-    if (el.getAttribute('data-counted')) return;
-    el.setAttribute('data-counted', '1');
-    var target = parseFloat(el.getAttribute('data-count')) || 0;
-    var finalText = fmt.format(target);
-    el.style.minWidth = finalText.length + 'ch';      // tránh xô lệch bố cục khi đếm
-    if (reduced()) { el.textContent = finalText; return; }
-
-    var duration = 1300, start = null;
-    el.textContent = fmt.format(0);
-    function frame(now) {
-      if (start === null) start = now;
-      var p = Math.min((now - start) / duration, 1);
-      var eased = 1 - Math.pow(1 - p, 4);
-      el.textContent = p < 1 ? fmt.format(Math.round(target * eased)) : finalText;
-      if (p < 1) requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
-  }
-
-  /* ------------------------------------------------------------------
-     3. BIỂU ĐỒ NHẬP / XUẤT (SVG)
-     ------------------------------------------------------------------ */
-  function createChart(root) {
-    var NS = 'http://www.w3.org/2000/svg';
-    var box = root.querySelector('[data-chart]');
-    var tip = box.querySelector('.chart__tip');
-    var live = root.querySelector('[data-chart-live]');
-    var table = root.querySelector('[data-chart-table]');
-    var sums = {
-      inb: root.querySelector('[data-sum="in"]'),
-      outb: root.querySelector('[data-sum="out"]'),
-      net: root.querySelector('[data-sum="net"]')
+    var applyFilter = function () {
+      var shown = 0, inZone = 0, info = defaultNote;
+      rows.forEach(function (r) {
+        var z = !zone || r.dataset.zone === zone;
+        var ok = z && (type === 'all' || r.dataset.type === type);
+        r.hidden = !ok;
+        if (z) inZone++;
+        if (ok) shown++;
+      });
+      rackBtns.forEach(function (b) {
+        var on = b.dataset.zone === zone;
+        b.setAttribute('aria-pressed', String(on));
+        if (on) info = b.dataset.info + (inZone ? ' Có ' + inZone + ' giao dịch gần đây, xem ở bảng bên dưới.' : ' Chưa có giao dịch gần đây.');
+      });
+      racks.classList.toggle('has-pick', !!zone);
+      note.textContent = info;
+      clear.hidden = !zone;
+      $('[data-moves-zone]').textContent = zone ? ' · Khu ' + zone : '';
+      $('[data-moves-empty]').hidden = shown > 0;
     };
-    var rangeBtns = root.querySelectorAll('[data-range]');
-    var state = { range: 7, started: false, active: -1, geo: null, w: 0, h: 0 };
+
+    rackBtns.forEach(function (b) {
+      b.addEventListener('click', function () { zone = zone === b.dataset.zone ? null : b.dataset.zone; applyFilter(); });
+    });
+    clear.addEventListener('click', function () { zone = null; applyFilter(); if (rackBtns[0]) rackBtns[0].focus(); });
+    typeBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        type = b.dataset.type;
+        typeBtns.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        applyFilter();
+      });
+    });
+  }
+
+  /* ---------- 2. Biểu đồ đường vùng SVG mượt (Spline Area Chart) ---------- */
+  function initSplineChart() {
+    var root = $('[data-flow]');
+    if (!root) return;
+    var box = $('[data-chart]', root);
+    var tip = $('[data-flow-tip]', root);
+    var dataEl = $('[data-flow-json]', root);
+    if (!box || !tip || !dataEl) return;
+
+    var rawData = [];
+    try { rawData = JSON.parse(dataEl.textContent || '[]'); } catch (e) { return; }
+    if (!rawData.length) return;
+
+    var NS = 'http://www.w3.org/2000/svg';
+    var rangeBtns = $$('[data-range]', root);
+    var sumInEl = $('[data-sum-in]', root);
+    var sumOutEl = $('[data-sum-out]', root);
+    var sumNetEl = $('[data-sum-net]', root);
+
+    var initRange = 14;
+    rangeBtns.forEach(function (b) {
+      if (b.getAttribute('aria-pressed') === 'true') initRange = +b.dataset.range || 14;
+    });
+
+    var state = { range: initRange, active: -1, geo: null, w: 0, h: 0 };
 
     var svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', 'chart__svg');
+    svg.setAttribute('class', 'chart-svg');
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
     box.insertBefore(svg, box.firstChild);
 
     function el(name, attrs, parent) {
       var node = document.createElementNS(NS, name);
-      for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) node.setAttribute(k, attrs[k]);
+      for (var k in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, k)) node.setAttribute(k, attrs[k]);
+      }
       if (parent) parent.appendChild(node);
       return node;
     }
+
+    function monotoneSpline(pts) {
+      var n = pts.length;
+      if (!n) return '';
+      if (n === 1) return 'M' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
+      if (n === 2) return 'M' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1) + ' L' + pts[1].x.toFixed(1) + ' ' + pts[1].y.toFixed(1);
+
+      var dx = [], dy = [], m = [], c1 = [];
+      for (var i = 0; i < n - 1; i++) {
+        dx[i] = pts[i + 1].x - pts[i].x;
+        dy[i] = pts[i + 1].y - pts[i].y;
+        m[i] = dy[i] / (dx[i] || 1);
+      }
+      c1[0] = m[0];
+      for (var j = 1; j < n - 1; j++) {
+        if (m[j - 1] * m[j] <= 0) {
+          c1[j] = 0;
+        } else {
+          var common = dx[j - 1] + dx[j];
+          c1[j] = (3 * common) / ((common + dx[j]) / m[j - 1] + (common + dx[j - 1]) / m[j]);
+        }
+      }
+      c1[n - 1] = m[n - 2];
+
+      var d = 'M' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
+      for (var k = 0; k < n - 1; k++) {
+        var step = dx[k] / 3;
+        var cp1x = pts[k].x + step;
+        var cp1y = pts[k].y + c1[k] * step;
+        var cp2x = pts[k + 1].x - step;
+        var cp2y = pts[k + 1].y - c1[k + 1] * step;
+        d += ' C' + cp1x.toFixed(1) + ' ' + cp1y.toFixed(1) + ', ' +
+             cp2x.toFixed(1) + ' ' + cp2y.toFixed(1) + ', ' +
+             pts[k + 1].x.toFixed(1) + ' ' + pts[k + 1].y.toFixed(1);
+      }
+      return d;
+    }
+
     function niceStep(raw) {
-      var pow = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+      var pow = Math.pow(10, Math.floor(Math.log(raw || 1) / Math.LN10));
       var n = raw / pow;
       return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * pow;
     }
-    function signed(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + fmt.format(Math.abs(n)); }
-    function slice() {
-      var s = DATA.labels.length - state.range;
-      return {
-        labels: DATA.labels.slice(s), days: DATA.days.slice(s),
-        inb: DATA.inbound.slice(s), outb: DATA.outbound.slice(s)
-      };
+
+    function getSlice() {
+      return rawData.slice(Math.max(0, rawData.length - state.range));
+    }
+
+    function updateTotals(items) {
+      var sumIn = 0, sumOut = 0;
+      items.forEach(function (it) { sumIn += +it.in; sumOut += +it.out; });
+      var net = sumIn - sumOut;
+      if (sumInEl) sumInEl.textContent = '+' + fmt.format(sumIn);
+      if (sumOutEl) sumOutEl.textContent = '−' + fmt.format(sumOut);
+      if (sumNetEl) {
+        sumNetEl.textContent = (net > 0 ? '+' : net < 0 ? '−' : '') + fmt.format(Math.abs(net));
+        sumNetEl.classList.toggle('is-neg', net < 0);
+      }
     }
 
     function render(animate) {
@@ -102,140 +157,151 @@
       if (!w || !h) return;
       state.w = w; state.h = h;
 
-      var d = slice(), n = d.labels.length;
-      var pad = { t: 14, r: 14, b: 30, l: 44 };
-      var max = Math.max.apply(null, d.inb.concat(d.outb));
-      var step = niceStep(max / 4);
-      var yMax = Math.ceil((max * 1.06) / step) * step;
-      var iw = w - pad.l - pad.r, ih = h - pad.t - pad.b, base = pad.t + ih;
+      var items = getSlice(), n = items.length;
+      var pad = { t: 16, r: 18, b: 34, l: 44 };
+      var peak = 1;
+      items.forEach(function (it) { peak = Math.max(peak, +it.in, +it.out); });
+      var step = niceStep(peak / 4);
+      var yMax = Math.ceil((peak * 1.1) / step) * step;
+
+      var iw = Math.max(10, w - pad.l - pad.r);
+      var ih = Math.max(10, h - pad.t - pad.b);
+      var base = pad.t + ih;
+
       var X = function (i) { return pad.l + (n > 1 ? (i * iw) / (n - 1) : iw / 2); };
       var Y = function (v) { return pad.t + ih - (v / yMax) * ih; };
 
       svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
       while (svg.firstChild) svg.removeChild(svg.firstChild);
 
-      // defs: hatch fill + mask vẽ dần cho đường nét đứt
       var defs = el('defs', {}, svg);
-      var pat = el('pattern', { id: 'io-hatch', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
-      el('line', { x1: 0, y1: 0, x2: 0, y2: 6, 'class': 'chart__hatch' }, pat);
-      var mask = el('mask', { id: 'io-out-mask', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: w, height: h }, defs);
+      var gradIn = el('linearGradient', { id: 'flow-grad-in', x1: '0', y1: '0', x2: '0', y2: '1' }, defs);
+      el('stop', { offset: '0%', 'stop-color': 'var(--series-in)', 'stop-opacity': '0.16' }, gradIn);
+      el('stop', { offset: '100%', 'stop-color': 'var(--series-in)', 'stop-opacity': '0.0' }, gradIn);
 
-      // lưới + trục
-      var grid = el('g', { 'class': 'chart__grid' }, svg);
-      var axis = el('g', { 'class': 'chart__axis' }, svg);
+      var gradOut = el('linearGradient', { id: 'flow-grad-out', x1: '0', y1: '0', x2: '0', y2: '1' }, defs);
+      el('stop', { offset: '0%', 'stop-color': 'var(--series-out)', 'stop-opacity': '0.11' }, gradOut);
+      el('stop', { offset: '100%', 'stop-color': 'var(--series-out)', 'stop-opacity': '0.0' }, gradOut);
+
+      var grid = el('g', { 'class': 'chart-grid' }, svg);
+      var axis = el('g', { 'class': 'chart-axis' }, svg);
       for (var v = 0; v <= yMax; v += step) {
         var gy = Math.round(Y(v)) + 0.5;
         el('line', { x1: pad.l, x2: w - pad.r, y1: gy, y2: gy, 'class': v === 0 ? 'is-base' : '' }, grid);
-        el('text', { x: pad.l - 8, y: gy + 3.5, 'text-anchor': 'end' }, axis).textContent = fmt.format(v);
+        el('text', { x: pad.l - 10, y: gy + 4, 'text-anchor': 'end' }, axis).textContent = fmt.format(v);
       }
-      var every = n > 1 && iw / (n - 1) < 46 ? 2 : 1;
+
+      var stepPx = n > 1 ? iw / (n - 1) : iw;
+      var showDay = n <= 7 && iw >= 340;
+      var minGap = showDay ? 58 : 46;
+      var every = n > 1 ? Math.max(1, Math.ceil(minGap / Math.max(1, stepPx))) : 1;
+      var xLabels = [];
       for (var i = 0; i < n; i++) {
-        if ((n - 1 - i) % every !== 0) continue;
-        var tx = Math.round(X(i)) + 0.5;
-        el('line', { x1: tx, x2: tx, y1: base, y2: base + 5, 'class': 'is-tick' }, grid);
-        var anchor = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
-        el('text', { x: X(i) + (i === 0 ? -4 : i === n - 1 ? 4 : 0), y: h - 8, 'text-anchor': anchor }, axis).textContent = d.labels[i];
+        if ((n - 1 - i) % every !== 0) { xLabels.push(null); continue; }
+        var txt = el('text', { x: X(i).toFixed(1), y: base + 22, 'text-anchor': 'middle' }, axis);
+        txt.textContent = (showDay ? items[i].day + ' ' : '') + items[i].date;
+        xLabels.push(txt);
       }
 
-      // đường dữ liệu
-      function pathOf(arr) {
-        return arr.map(function (val, k) { return (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(val).toFixed(1); }).join(' ');
-      }
-      var inD = pathOf(d.inb), outD = pathOf(d.outb);
-      var area = el('path', { d: inD + ' L' + X(n - 1).toFixed(1) + ' ' + base + ' L' + X(0).toFixed(1) + ' ' + base + ' Z', fill: 'url(#io-hatch)', 'class': 'chart__area' }, svg);
-      var maskPath = el('path', { d: outD, fill: 'none', stroke: '#fff', 'stroke-width': 10, 'stroke-linejoin': 'round', 'stroke-linecap': 'square' }, mask);
-      el('path', { d: outD, 'class': 'chart__line chart__line--out', mask: 'url(#io-out-mask)' }, svg);
-      var inLine = el('path', { d: inD, 'class': 'chart__line chart__line--in' }, svg);
-
-      // điểm: Nhập = vuông, Xuất = thoi (không phân biệt chỉ bằng màu)
-      var pts = el('g', { 'class': 'chart__pts' }, svg);
+      var ptsIn = [], ptsOut = [];
       for (var j = 0; j < n; j++) {
-        var px = X(j), pyi = Y(d.inb[j]), pyo = Y(d.outb[j]);
-        el('rect', { x: px - 3, y: pyi - 3, width: 6, height: 6, 'class': 'chart__pt--in' }, pts);
-        el('rect', { x: px - 3, y: pyo - 3, width: 6, height: 6, transform: 'rotate(45 ' + px + ' ' + pyo + ')', 'class': 'chart__pt--out' }, pts);
+        ptsIn.push({ x: X(j), y: Y(+items[j].in) });
+        ptsOut.push({ x: X(j), y: Y(+items[j].out) });
+      }
+      var dIn = monotoneSpline(ptsIn);
+      var dOut = monotoneSpline(ptsOut);
+      var closeArea = ' L' + X(n - 1).toFixed(1) + ' ' + base.toFixed(1) + ' L' + X(0).toFixed(1) + ' ' + base.toFixed(1) + ' Z';
+
+      var areaOut = el('path', { d: dOut + closeArea, fill: 'url(#flow-grad-out)', 'class': 'chart-area' }, svg);
+      var areaIn = el('path', { d: dIn + closeArea, fill: 'url(#flow-grad-in)', 'class': 'chart-area' }, svg);
+      var lineOut = el('path', { d: dOut, 'class': 'chart-line chart-line--out' }, svg);
+      var lineIn = el('path', { d: dIn, 'class': 'chart-line chart-line--in' }, svg);
+
+      var dotsGroup = el('g', {}, svg);
+      for (var m = 0; m < n; m++) {
+        el('circle', { cx: ptsOut[m].x.toFixed(1), cy: ptsOut[m].y.toFixed(1), r: '3.2', 'class': 'chart-dot chart-dot--out' }, dotsGroup);
+        el('circle', { cx: ptsIn[m].x.toFixed(1), cy: ptsIn[m].y.toFixed(1), r: '3.4', 'class': 'chart-dot chart-dot--in' }, dotsGroup);
       }
 
-      // lớp hover
-      var hov = el('g', { 'class': 'chart__hover' }, svg);
-      var guide = el('line', { y1: pad.t, y2: base, 'class': 'chart__guide' }, hov);
-      var hIn = el('rect', { width: 10, height: 10, 'class': 'chart__pt--in chart__pt--focus' }, hov);
-      var hOut = el('rect', { width: 10, height: 10, 'class': 'chart__pt--out chart__pt--focus' }, hov);
-      var hit = el('rect', { x: pad.l - 12, y: 0, width: iw + 24, height: base, 'class': 'chart__hit' }, svg);
+      var hov = el('g', { 'class': 'chart-hover' }, svg);
+      var guide = el('line', { y1: pad.t, y2: base, 'class': 'chart-guide' }, hov);
+      var haloOut = el('circle', { r: '9', 'class': 'chart-halo--out' }, hov);
+      var haloIn = el('circle', { r: '9', 'class': 'chart-halo--in' }, hov);
+      var focOut = el('circle', { r: '4.8', 'class': 'chart-focus--out' }, hov);
+      var focIn = el('circle', { r: '4.8', 'class': 'chart-focus--in' }, hov);
 
-      state.geo = { X: X, Y: Y, n: n, d: d, pad: pad, iw: iw, guide: guide, hIn: hIn, hOut: hOut };
+      var hit = el('rect', { x: pad.l - 14, y: 0, width: iw + 28, height: base + 10, 'class': 'chart-hit' }, svg);
+
+      state.geo = {
+        X: X, Y: Y, n: n, items: items, pad: pad, iw: iw,
+        ptsIn: ptsIn, ptsOut: ptsOut, xLabels: xLabels,
+        guide: guide, haloIn: haloIn, haloOut: haloOut, focIn: focIn, focOut: focOut
+      };
+
       hit.addEventListener('pointermove', onPointer);
       hit.addEventListener('pointerdown', onPointer);
-      hit.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
+      hit.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hideTip(); });
 
-      if (state.active >= n) state.active = n - 1;
-      if (box.classList.contains('is-hover') && state.active >= 0) show(state.active, false);
+      updateTotals(items);
 
-      updateSums(d);
-      updateTable(d);
-      if (animate && !reduced()) play(inLine, maskPath, area, pts);
+      /* Khi chuyển tab 7/14 ngày: cập nhật mượt trong 420ms, không tự chạy vô tận */
+      if (animate && !reduceMQ.matches) {
+        [areaIn, areaOut, lineIn, lineOut, dotsGroup].forEach(function (g) {
+          g.style.opacity = '0';
+          g.style.transition = 'none';
+          void g.getBoundingClientRect();
+          g.style.transition = 'opacity 360ms cubic-bezier(.2, .8, .2, 1)';
+          g.style.opacity = '1';
+        });
+      }
     }
 
-    // Vẽ dần theo path (stroke-dashoffset); đường nét đứt được lộ ra qua mask.
-    function play(line, maskPath, area, pts) {
-      [line, maskPath].forEach(function (p) {
-        var L = p.getTotalLength();
-        p.style.transition = 'none';
-        p.style.strokeDasharray = L + ' ' + L;
-        p.style.strokeDashoffset = String(L);
-      });
-      area.style.opacity = '0';
-      pts.style.opacity = '0';
-      svg.getBoundingClientRect(); // reflow
-      requestAnimationFrame(function () {
-        line.style.transition = 'stroke-dashoffset 1.15s cubic-bezier(.65,0,.35,1)';
-        maskPath.style.transition = 'stroke-dashoffset 1.15s cubic-bezier(.65,0,.35,1) .18s';
-        line.style.strokeDashoffset = '0';
-        maskPath.style.strokeDashoffset = '0';
-        area.style.transition = 'opacity .6s ease .7s';
-        area.style.opacity = '';
-        pts.style.transition = 'opacity .4s ease 1s';
-        pts.style.opacity = '';
-      });
-    }
-
-    function row(label, value, neg) {
-      return '<span class="chart__tip-row"><span>' + label + '</span><b' + (neg ? ' class="is-neg"' : '') + '>' + value + '</b></span>';
-    }
-
-    function show(i, announce) {
+    function showTip(idx) {
       var g = state.geo;
-      if (!g) return;
-      state.active = i;
-      var x = g.X(i), inb = g.d.inb[i], outb = g.d.outb[i];
-      var yi = g.Y(inb), yo = g.Y(outb), net = inb - outb;
+      if (!g || idx < 0 || idx >= g.n) return;
+      state.active = idx;
+
+      var it = g.items[idx];
+      var x = g.X(idx), yi = g.ptsIn[idx].y, yo = g.ptsOut[idx].y;
+      var inVal = +it.in, outVal = +it.out, net = inVal - outVal;
 
       g.guide.setAttribute('x1', x); g.guide.setAttribute('x2', x);
-      g.hIn.setAttribute('x', x - 5); g.hIn.setAttribute('y', yi - 5);
-      g.hOut.setAttribute('x', x - 5); g.hOut.setAttribute('y', yo - 5);
-      g.hOut.setAttribute('transform', 'rotate(45 ' + x + ' ' + yo + ')');
+      g.haloIn.setAttribute('cx', x); g.haloIn.setAttribute('cy', yi);
+      g.focIn.setAttribute('cx', x); g.focIn.setAttribute('cy', yi);
+      g.haloOut.setAttribute('cx', x); g.haloOut.setAttribute('cy', yo);
+      g.focOut.setAttribute('cx', x); g.focOut.setAttribute('cy', yo);
+
+      g.xLabels.forEach(function (lbl, k) {
+        if (lbl) lbl.classList.toggle('is-active', k === idx);
+      });
+
       box.classList.add('is-hover');
 
+      var netCls = net > 0 ? 'is-pos' : net < 0 ? 'is-neg' : '';
+      var netStr = (net > 0 ? '+' : net < 0 ? '−' : '') + fmt.format(Math.abs(net));
+
       tip.innerHTML =
-        '<span class="chart__tip-date">' + g.d.days[i] + ' · ' + g.d.labels[i] + '</span>' +
-        row('Nhập', fmt.format(inb)) + row('Xuất', fmt.format(outb)) + row('Chênh lệch', signed(net), net < 0);
+        '<span class="flow__tip-head">' + it.day + ' · ' + it.date + '</span>' +
+        '<span class="flow__tip-row"><span class="flow__tip-label"><i class="flow__tip-dot flow__tip-dot--in"></i>Nhập kho</span><b>+' + fmt.format(inVal) + '</b></span>' +
+        '<span class="flow__tip-row"><span class="flow__tip-label"><i class="flow__tip-dot flow__tip-dot--out"></i>Xuất kho</span><b>−' + fmt.format(outVal) + '</b></span>' +
+        '<span class="flow__tip-row flow__tip-net"><span class="flow__tip-label">Chênh lệch</span><b class="' + netCls + '">' + netStr + '</b></span>';
       tip.hidden = false;
 
       var tw = tip.offsetWidth, th = tip.offsetHeight;
-      var left = Math.min(Math.max(x, tw / 2 + 2), state.w - tw / 2 - 2);
-      var top = Math.min(yi, yo);
-      var below = top - th - 16 < 0;
+      var left = Math.min(Math.max(x, tw / 2 + 8), state.w - tw / 2 - 8);
+      var topY = Math.min(yi, yo);
+      var below = topY - th - 14 < 0;
       tip.classList.toggle('is-below', below);
       tip.style.left = left + 'px';
-      tip.style.top = (below ? Math.max(yi, yo) : top) + 'px';
-
-      if (announce && live) {
-        live.textContent = g.d.labels[i] + ': nhập ' + fmt.format(inb) + ', xuất ' + fmt.format(outb) + ', chênh lệch ' + signed(net) + '.';
-      }
+      tip.style.top = (below ? Math.max(yi, yo) : topY) + 'px';
     }
 
-    function hide() {
+    function hideTip() {
       box.classList.remove('is-hover');
       tip.hidden = true;
+      if (state.geo) {
+        state.geo.xLabels.forEach(function (lbl) { if (lbl) lbl.classList.remove('is-active'); });
+      }
     }
 
     function onPointer(e) {
@@ -245,219 +311,80 @@
       var x = e.clientX - rect.left;
       var i = g.n > 1 ? Math.round(((x - g.pad.l) / g.iw) * (g.n - 1)) : 0;
       i = Math.max(0, Math.min(g.n - 1, i));
-      if (i !== state.active || !box.classList.contains('is-hover')) show(i, false);
+      if (i !== state.active || !box.classList.contains('is-hover')) showTip(i);
     }
 
-    function updateSums(d) {
-      var tIn = d.inb.reduce(function (a, b) { return a + b; }, 0);
-      var tOut = d.outb.reduce(function (a, b) { return a + b; }, 0);
-      if (sums.inb) sums.inb.textContent = fmt.format(tIn);
-      if (sums.outb) sums.outb.textContent = fmt.format(tOut);
-      if (sums.net) {
-        sums.net.textContent = signed(tIn - tOut);
-        sums.net.classList.toggle('is-neg', tIn - tOut < 0);
-      }
-    }
-
-    // Bảng dữ liệu ẩn cho trình đọc màn hình
-    function updateTable(d) {
-      if (!table) return;
-      var html = '<caption>Số lượng nhập và xuất kho ' + state.range + ' ngày gần nhất</caption>' +
-        '<thead><tr><th scope="col">Ngày</th><th scope="col">Nhập</th><th scope="col">Xuất</th></tr></thead><tbody>';
-      for (var i = 0; i < d.labels.length; i++) {
-        html += '<tr><th scope="row">' + d.labels[i] + '</th><td>' + d.inb[i] + '</td><td>' + d.outb[i] + '</td></tr>';
-      }
-      table.innerHTML = html + '</tbody>';
-    }
-
-    // Bàn phím
     box.addEventListener('keydown', function (e) {
       var g = state.geo;
       if (!g) return;
       var i = state.active < 0 ? g.n - 1 : state.active;
-      switch (e.key) {
-        case 'ArrowRight': i = Math.min(g.n - 1, i + 1); break;
-        case 'ArrowLeft': i = Math.max(0, i - 1); break;
-        case 'Home': i = 0; break;
-        case 'End': i = g.n - 1; break;
-        case 'Escape': hide(); return;
-        default: return;
-      }
+      if (e.key === 'ArrowRight') i = Math.min(g.n - 1, i + 1);
+      else if (e.key === 'ArrowLeft') i = Math.max(0, i - 1);
+      else if (e.key === 'Home') i = 0;
+      else if (e.key === 'End') i = g.n - 1;
+      else if (e.key === 'Escape') { hideTip(); return; }
+      else return;
       e.preventDefault();
-      show(i, true);
+      showTip(i);
     });
     box.addEventListener('focus', function () {
-      if (state.geo) show(state.active < 0 ? state.geo.n - 1 : state.active, true);
+      if (state.geo) showTip(state.active < 0 ? state.geo.n - 1 : state.active);
     });
-    box.addEventListener('blur', hide);
-    document.addEventListener('pointerdown', function (e) {
-      if (!box.contains(e.target)) hide();
-    });
+    box.addEventListener('blur', hideTip);
 
-    // Chuyển nhanh 7 / 14 ngày
     rangeBtns.forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var r = parseInt(btn.getAttribute('data-range'), 10);
-        if (r === state.range) return;
+        var r = +btn.dataset.range;
+        if (!r || r === state.range) return;
         state.range = r;
         rangeBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
         state.active = -1;
-        hide();
-        state.started = true;
+        hideTip();
         render(true);
       });
     });
 
-    // Vẽ lại khi đổi kích thước (không animation)
-    var rafId = 0;
+    var raf = 0;
     function onResize() {
-      if (!state.started) return;
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(function () {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(function () {
         if (box.clientWidth !== state.w || box.clientHeight !== state.h) render(false);
       });
     }
     if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(box);
     else window.addEventListener('resize', onResize);
 
-    return {
-      root: root,
-      start: function () {
-        if (state.started) return;
-        state.started = true;
-        render(true);
-      }
-    };
+    /* Trạng thái đầu tiên hiển thị tĩnh tức thì (motion.md: A chart stays still) */
+    render(false);
   }
 
-  /* ------------------------------------------------------------------
-     4. TABS CẢNH BÁO
-     ------------------------------------------------------------------ */
-  function initTabs() {
-    document.querySelectorAll('[data-tabs]').forEach(function (list) {
-      var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
-
-      function select(idx, focus) {
-        tabs.forEach(function (t, i) {
-          var on = i === idx;
-          t.setAttribute('aria-selected', String(on));
-          t.tabIndex = on ? 0 : -1;
-          var panel = document.getElementById(t.getAttribute('aria-controls'));
-          if (!panel) return;
-          panel.hidden = !on;
-          if (on && !reduced()) {
-            panel.classList.remove('is-entering');
-            void panel.offsetWidth;
-            panel.classList.add('is-entering');
-          }
-        });
-        list.setAttribute('data-active', String(idx));
-        if (focus) tabs[idx].focus();
+  /* ---------- 3. Tab "Mặt hàng cần xử lý" ---------- */
+  var tabs = $$('[data-tabs] [role="tab"]');
+  function selectTab(i) {
+    tabs.forEach(function (t, j) {
+      var on = i === j;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      var panel = document.getElementById(t.getAttribute('aria-controls'));
+      if (!panel) return;
+      panel.hidden = !on;
+      if (on && !reduceMQ.matches) {
+        panel.classList.remove('is-entering');
+        void panel.offsetWidth;
+        panel.classList.add('is-entering');
       }
-
-      tabs.forEach(function (t, i) {
-        t.addEventListener('click', function () { select(i, false); });
-        t.addEventListener('keydown', function (e) {
-          var n = tabs.length, j = null;
-          if (e.key === 'ArrowRight') j = (i + 1) % n;
-          else if (e.key === 'ArrowLeft') j = (i - 1 + n) % n;
-          else if (e.key === 'Home') j = 0;
-          else if (e.key === 'End') j = n - 1;
-          if (j !== null) { e.preventDefault(); select(j, true); }
-        });
-      });
     });
   }
-
-  /* ------------------------------------------------------------------
-     5. 3D TILT + ÁNH SÁNG VIỀN
-     ------------------------------------------------------------------ */
-  function initTilt() {
-    var items = Array.prototype.slice.call(document.querySelectorAll('.tilt'));
-
-    function reset(el) {
-      el.classList.remove('is-tilting');
-      el.style.setProperty('--rx', '0deg');
-      el.style.setProperty('--ry', '0deg');
-    }
-
-    items.forEach(function (el) {
-      var max = parseFloat(el.getAttribute('data-tilt')) || 5;
-      var rect = null, raf = 0, px = 0.5, py = 0.5;
-
-      ['tilt__sheen', 'tilt__rim'].forEach(function (cls) {
-        var s = document.createElement('span');
-        s.className = cls;
-        s.setAttribute('aria-hidden', 'true');
-        el.appendChild(s);
-      });
-
-      function apply() {
-        raf = 0;
-        el.style.setProperty('--rx', ((0.5 - py) * 2 * max).toFixed(2) + 'deg');
-        el.style.setProperty('--ry', ((px - 0.5) * 2 * max).toFixed(2) + 'deg');
-        el.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
-        el.style.setProperty('--my', (py * 100).toFixed(1) + '%');
-      }
-
-      el.addEventListener('pointerenter', function (e) {
-        if (e.pointerType !== 'mouse' || !tiltMQ.matches || reduced()) return;
-        rect = el.getBoundingClientRect();
-      });
-      el.addEventListener('pointermove', function (e) {
-        if (e.pointerType !== 'mouse' || !tiltMQ.matches || reduced()) return;
-        if (!rect) rect = el.getBoundingClientRect();
-        px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-        el.classList.add('is-tilting');
-        if (!raf) raf = requestAnimationFrame(apply);
-      });
-      el.addEventListener('pointerleave', function () {
-        if (raf) { cancelAnimationFrame(raf); raf = 0; }
-        rect = null;
-        reset(el);
-      });
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { selectTab(i); });
+    t.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      var next = 1 - i;
+      selectTab(next);
+      tabs[next].focus();
     });
+  });
 
-    var resetAll = function () { items.forEach(reset); };
-    onMQChange(tiltMQ, resetAll);
-    onMQChange(reduceMQ, resetAll);
-    window.addEventListener('scroll', function () { items.forEach(function (el) { if (el.classList.contains('is-tilting')) el.dispatchEvent(new PointerEvent('pointerleave')); }); }, { passive: true });
-  }
-
-  /* ------------------------------------------------------------------
-     1. XUẤT HIỆN LẦN LƯỢT (stagger) + kích hoạt dữ liệu
-     ------------------------------------------------------------------ */
-  var chartRoot = document.querySelector('[data-io-chart]');
-  var chart = chartRoot ? createChart(chartRoot) : null;
-
-  function onRevealed(el) {
-    if (el.hasAttribute('data-count')) countUp(el);
-    el.querySelectorAll('[data-count]').forEach(countUp);
-    if (chart && el === chart.root) chart.start();
-  }
-
-  function initReveal() {
-    var items = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
-    if (reduced() || !('IntersectionObserver' in window)) {
-      items.forEach(function (el) { el.classList.add('is-in'); onRevealed(el); });
-      return;
-    }
-    var io = new IntersectionObserver(function (entries) {
-      var k = 0;
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        var el = entry.target, delay = k++ * 80;
-        el.style.setProperty('--d', delay + 'ms');
-        el.classList.add('is-in');
-        io.unobserve(el);
-        setTimeout(function () { onRevealed(el); }, delay + 120);
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
-    items.forEach(function (el) { io.observe(el); });
-  }
-
-  initTabs();
-  initTilt();
-  initReveal();
+  initSplineChart();
 })();

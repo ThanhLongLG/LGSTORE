@@ -54,13 +54,13 @@ Người dùng đang học và tự viết code. Mặc định là **hướng d�
 
 **Đăng nhập:** ô `identity` nhận email (so khớp chữ thường) hoặc username, nên email phải lưu dạng chữ thường. Mật khẩu được trộn với `PASSWORD_PEPPER` bằng HMAC-SHA256 rồi mới băm (scrypt), nên luôn đi qua `User.set_password` / `check_password`, không gọi thẳng `generate_password_hash`. Có 2 vai trò: `admin` và `staff`. Khóa tài khoản bằng `is_active_account = False` thay vì xóa.
 
-**Template:** trang trong app kế thừa `base.html` (sidebar, topbar, footer) và truyền `active_page` để tô sáng mục trên sidebar (các `key` nằm trong `partials/sidebar.html`). Riêng `login.html` là trang độc lập, không kế thừa `base.html`. Dữ liệu mẫu trong `index.html` nằm trong khối `{% if x is not defined %}`: truyền biến cùng tên từ route là tự thay thế.
+**Template:** trang trong app kế thừa `base.html` (sidebar, topbar, footer; phần `<head>` dùng chung ở `partials/head.html`) và truyền `active_page` để tô sáng mục trên sidebar (các `key` nằm trong `partials/sidebar.html`). Riêng `login.html` là trang độc lập, không kế thừa `base.html` nhưng dùng chung `head.html`, `brand.html`, `theme_toggle.html`. Topbar đọc `current_user`; đăng xuất là form POST kèm CSRF. Dữ liệu mẫu trong `index.html` nằm trong khối `{% if x is not defined %}`: truyền biến cùng tên từ route là tự thay thế.
 
-**CSS/JS:** JavaScript thuần, không React, không bước build. Design token và component dùng chung ở `css/base.css`. CSS của trang chủ tách breakpoint ra file riêng (`index.desktop/tablet/mobile.css`, nạp qua thuộc tính `media`); `index.css` không chứa media query. `base.js` phải nạp đồng bộ trong `<head>` để tránh nháy màu theme.
+**CSS/JS:** JavaScript thuần, không React, không bước build. Design token và component dùng chung ở `css/base.css`; media query nằm luôn trong CSS của từng trang. Font tự host trong `static/fonts/` (đường dẫn preload trong `head.html` phải trùng y nguyên với `@font-face` trong `base.css`). Trang login dùng Three.js (`login3d.js` import `three.module.min.js`). `base.js` phải nạp đồng bộ trong `<head>` để tránh nháy màu theme. `url_for('static', ...)` tự thêm `?v=<mtime>` (khai báo trong `Create_app`) vì file tĩnh được cache 1 năm.
 
 ## Phần chưa hoàn thiện
 
-- `login.js` đang chặn submit của mọi form và `login.html` chưa có CSRF token, chưa hiển thị biến `error`, nên chưa đăng nhập được từ giao diện. Form đăng ký và quên mật khẩu đang tạm trỏ vào `/login`.
+- Form đăng ký và quên mật khẩu chưa có backend: `login.js` chặn gửi và chỉ hiện thông báo; `action` đang tạm trỏ vào `/login`.
 - Trang `/` chưa có `@login_required`.
 - `docs/README.md` liệt kê các file `01_` đến `12_` nhưng chúng chưa tồn tại; hiện chỉ có `docs/PROJECT_OVERVIEW.md` (phạm vi, giai đoạn, công nghệ).
 

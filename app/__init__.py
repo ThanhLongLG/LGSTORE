@@ -1,3 +1,5 @@
+import os
+
 from flask import Flask, render_template
 
 from app.config import Config
@@ -14,6 +16,17 @@ def Create_app(config_class=Config):
     migrate.init_app(app, db)
     login_manager.init_app(app)
     csrf.init_app(app)
+
+    # File tĩnh được trình duyệt giữ 1 năm; đường dẫn kèm ?v=<giờ sửa file>
+    # nên sửa CSS/JS là người dùng nhận bản mới ngay.
+    app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 60 * 60 * 24 * 365
+
+    @app.url_defaults
+    def add_static_version(endpoint, values):
+        if endpoint == "static" and values.get("filename"):
+            path = os.path.join(app.static_folder, values["filename"])
+            if os.path.isfile(path):
+                values.setdefault("v", int(os.path.getmtime(path)))
 
     from app.modules.auth import auth_bp
     app.register_blueprint(auth_bp)
