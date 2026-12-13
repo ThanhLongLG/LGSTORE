@@ -1,6 +1,8 @@
 {#
-  Sidebar dùng chung. Mục đang mở được xác định bởi biến `active_page` (truyền từ route).
-  Khi các blueprint được tạo, thay `href` bằng url_for('<endpoint>').
+  Sidebar bo góc nổi bên trái:
+  - Desktop (>= 1024px): thanh điều hướng 252px có phân nhóm & mã phân hệ 00–07.
+  - Tablet (768–1023px): thanh icon gọn 72px.
+  - Mobile (<= 767px): ngăn kéo trượt từ trái + lớp phủ.
 #}
 {% set nav_active = active_page|default('dashboard') %}
 {% set nav_groups = [
@@ -24,10 +26,10 @@
 <aside class="sidebar" id="app-sidebar" aria-label="Điều hướng chính">
   <div class="sidebar__brand">
     <a class="brand" href="/" aria-label="KHO.CTRL — về trang tổng quan">
-      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-        <rect class="bm-bg" x="0" y="0" width="32" height="32"/>
-        <path class="bm-top" d="M16 6l9 5-9 5-9-5z"/>
-        <path class="bm-side" d="M7 11v10l9 5V16zM25 11v10l-9 5V16z"/>
+      <svg class="brand__mark" viewBox="0 0 30 30" aria-hidden="true" focusable="false">
+        <path d="M1 29V1h4v28zM25 29V1h4v28z"/>
+        <path d="M5 12.5h20v2H5zM5 25h20v2H5z"/>
+        <path class="brand__box" d="M7 5h7v7H7zM7 17.5h7v7H7zM16 17.5h7v7h-7z"/>
       </svg>
       <span class="brand__text">
         <span class="brand__name">KHO<span>.</span>CTRL</span>
@@ -61,7 +63,7 @@
   <div class="sidebar__foot">
     <div class="wh-chip" title="Kho đang vận hành">
       <span class="wh-chip__led" aria-hidden="true"></span>
-      <span class="nav__text"><b>WH-01</b> · Kho chính<br><small>1/1 kho · MVP</small></span>
+      <span class="nav__text"><b>WH-01</b> · Kho chính<br><small>1/1 kho · Đang hoạt động</small></span>
     </div>
   </div>
 </aside>
