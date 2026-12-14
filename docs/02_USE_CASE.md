@@ -103,7 +103,7 @@ Manager -- UC09
 | UC-01.4 | Xem phiếu | User | | | GĐ1 |
 | UC-01.5 | In phiếu | – | `<<extend>>` UC-01.4 | | GĐ1 |
 | UC-01.6 | Sửa phiếu | User | | BR-01, BR-27 | GĐ1 |
-| UC-01.7 | Duyệt phiếu | Manager | | BR-03, BR-26 | GĐ1 |
+| UC-01.7 | Duyệt phiếu | Manager | | BR-03, BR-10, BR-26 | GĐ1 |
 | UC-01.8 | Hủy phiếu | Manager | | BR-04 | GĐ1 |
 | UC-01.9 | Chuyển kho | Manager | `<<include>>` UC-01.3 | BR-02 | GĐ3 |
 | UC-01.10 | Xem lịch sử biến động kho | User | | BR-26 | GĐ1 |
@@ -675,7 +675,7 @@ end note
 | BR-07 | Sản phẩm còn tồn kho không được ngừng kinh doanh. | UC-02.6 | GĐ1 |
 | BR-08 | Danh mục còn sản phẩm không được xóa. | UC-02.7 | GĐ1 |
 | BR-09 | Chỉ được sửa đơn hàng khi đơn đang "Chờ duyệt". | UC-03.7 | GĐ1 |
-| BR-10 | Đơn mua đã có phiếu nhập, đơn bán đã xuất kho thì không được hủy. | UC-03.9 | GĐ1 |
+| BR-10 | Đơn mua đã có phiếu nhập, đơn bán đã xuất kho thì không được hủy. Còn phiếu chờ duyệt theo đơn thì cũng không được hủy, và báo rõ mã phiếu (ví dụ "còn phiếu PX-005 chờ duyệt"). Khi duyệt phiếu theo đơn, hệ thống kiểm tra lại trong cùng transaction rằng đơn vẫn còn hiệu lực. | UC-03.9, UC-01.7 | GĐ1 |
 | BR-11 | Chênh lệch kiểm kê = Số lượng thực tế − Tồn hệ thống, do hệ thống tự tính. | UC-04.3 | GĐ3 |
 | BR-12 | Chỉ nhập số lượng thực tế khi phiếu kiểm kê chưa được duyệt. | UC-04.3 | GĐ3 |
 | BR-13 | Báo cáo chỉ tính số liệu từ phiếu đã duyệt. | UC-05.1 | GĐ1 |
@@ -689,7 +689,7 @@ end note
 | BR-21 | Nhật ký hoạt động chỉ được xem, không sửa hoặc xóa. | UC-08.7 | GĐ1 |
 | BR-22 | Kho/vị trí còn tồn hàng không được ngừng sử dụng. | UC-09.4, UC-09.5 | GĐ3 |
 | BR-23 | Mã vị trí là duy nhất trong cùng một kho. | UC-09.5 | GĐ3 |
-| BR-24 | Phiếu xuất bán chỉ lập theo đơn bán đã duyệt; số lượng xuất không vượt số lượng trên đơn. Phiếu xuất chuyển kho (GĐ3) lập từ UC-01.9. | UC-01.3 | GĐ1 |
+| BR-24 | Phiếu xuất bán lập theo đơn bán đã duyệt và xuất đủ số lượng trên đơn; mỗi đơn chỉ có một phiếu xuất được duyệt. Phiếu xuất chuyển kho (GĐ3) lập từ UC-01.9. | UC-01.3 | GĐ1 |
 | BR-25 | Đơn bán chỉ lưu tên, số điện thoại, địa chỉ giao của người nhận; không quản lý khách hàng. | UC-03.3 | GĐ1 |
 | BR-26 | Khi phiếu được duyệt, hệ thống ghi stock movement; lịch sử biến động chỉ được xem, không sửa hoặc xóa. | UC-01.7, UC-01.10, UC-04.6 | GĐ1 |
 | BR-27 | Chỉ Manager được lập và sửa phiếu điều chỉnh. Mỗi dòng bắt buộc ghi lý do; số lượng khác 0 (dương là tăng, âm là giảm). | UC-01.6, UC-01.11 | GĐ1 |
@@ -704,6 +704,6 @@ end note
 | NFR-02 | Kiểm tra quyền ở phía server cho mọi thao tác, không chỉ ẩn nút trên giao diện. |
 | NFR-03 | Các thao tác duyệt, hủy, điều chỉnh tồn kho được ghi vào nhật ký hoạt động. |
 | NFR-04 | Giao diện dùng được trên máy tính và máy tính bảng. |
-| NFR-05 | Cập nhật tồn kho và ghi stock movement trong cùng một transaction; khóa dòng (`SELECT ... FOR UPDATE`) khi xuất để tồn không bị âm. |
+| NFR-05 | Cập nhật tồn kho và ghi stock movement trong cùng một transaction; khóa dòng tồn kho (`SELECT ... FOR UPDATE`) khi duyệt mọi loại phiếu, để tồn không bị âm và `balance_after` không bị sai khi hai phiếu được duyệt cùng lúc. |
 | NFR-06 | Mọi form POST có CSRF token. |
 | NFR-07 | Giá tiền dùng kiểu `Numeric(12, 2)`, không dùng `Float`. |

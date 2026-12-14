@@ -80,7 +80,9 @@ Danh sách đầy đủ ở `docs/02_USE_CASE.md` (mục BR và NFR). Khi code m
 Các quy tắc bắt buộc cần nhớ khi code:
 - Giá tiền dùng `Numeric(12, 2)`, không dùng `Float` (NFR-07).
 - Tồn kho chỉ thay đổi khi phiếu được duyệt (BR-03). Lúc duyệt: cập nhật số lượng và ghi stock movement trong cùng một transaction (NFR-05, BR-26).
-- Tồn kho không được âm (BR-02): khóa dòng bằng `SELECT ... FOR UPDATE` khi xuất.
+- Tồn kho không được âm (BR-02): khóa dòng tồn kho bằng `SELECT ... FOR UPDATE` khi duyệt **mọi loại phiếu** (không chỉ phiếu xuất), để `balance_after` của stock movement không sai (NFR-05).
+- Duyệt phiếu theo đơn: kiểm tra lại đơn còn hiệu lực ngay trong transaction duyệt. Hủy đơn: chặn khi còn phiếu chờ duyệt và báo mã phiếu (BR-10).
+- Phiếu xuất bán xuất đủ số lượng trên đơn; mỗi đơn bán chỉ có một phiếu xuất được duyệt (BR-24).
 - Admin không tự khóa hoặc tự hạ quyền mình; luôn còn ít nhất một admin hoạt động (BR-19).
 - Dự án chỉ làm phần kho; web bán hàng là hệ thống riêng, kết nối qua API ở giai đoạn 2.
 
