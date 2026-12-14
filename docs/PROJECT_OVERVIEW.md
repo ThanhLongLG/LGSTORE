@@ -82,7 +82,7 @@ Dự án này **chỉ làm phần kho**. Web bán hàng là một hệ thống r
 | Thành phần | Lựa chọn | Lý do |
 |---|---|---|
 | Backend | Python, Flask | Đã chọn; nhẹ, dễ học |
-| Cơ sở dữ liệu | PostgreSQL | Bền khi chạy thật; có transaction và khóa dòng (`SELECT ... FOR UPDATE`) giúp tồn kho không bị âm khi nhiều người xuất cùng lúc |
+| Cơ sở dữ liệu | PostgreSQL | Bền khi chạy thật; có transaction và khóa dòng (`SELECT ... FOR UPDATE`) giúp tồn kho không bị âm và thẻ kho không sai khi nhiều phiếu được duyệt cùng lúc |
 | ORM và migration | Flask-SQLAlchemy, Flask-Migrate | Định nghĩa bảng bằng Python, nâng cấp cấu trúc bảng an toàn |
 | Đăng nhập | Flask-Login | Quản lý phiên đăng nhập của nhân viên |
 | Form và bảo mật form | Flask-WTF | Có CSRF token và kiểm tra dữ liệu cho mọi form POST |
