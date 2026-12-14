@@ -8,7 +8,7 @@ Xây dựng hệ thống quản lý kho hàng giúp theo dõi sản phẩm, tồ
 **2.1. Quản lý danh mục và sản phẩm (Category management)**
 - Quản lý các nhóm hàng (danh mục).
 - Mỗi danh mục chứa nhiều sản phẩm (Products).
-- Mỗi sản phẩm có thông tin hạn sử dụng (Expiration date).
+- Hạn sử dụng quản lý theo lô hàng (GĐ3).
 
 **2.2. Quản lý kho (Warehouse management)**
 - Quản lý thông tin các kho hàng.
@@ -30,7 +30,7 @@ Xây dựng hệ thống quản lý kho hàng giúp theo dõi sản phẩm, tồ
 
 ### 3. Luồng hoạt động tổng quát
 1. Tạo đơn mua gửi nhà cung cấp, hàng về thì nhập kho và ghi stock movement.
-2. Số lượng trong kho được cập nhật theo từng lần nhập, xuất.
+2. Số lượng được cập nhật khi phiếu nhập, xuất, điều chỉnh được duyệt.
 3. Khi có đơn bán (từ web bán hàng), hệ thống xuất kho và ghi stock movement.
 4. Báo cáo được tổng hợp từ dữ liệu tồn kho, đơn hàng và biến động kho.
 
@@ -47,7 +47,7 @@ flowchart LR
     INV --> REP([Report])
 
     CAT --> PRD([Products])
-    PRD --> EXP([Expiration date])
+    PRD --> EXP(["Expiration date (GĐ3, theo lô)"])
 
     WH --> QTY([Quantity])
 
@@ -58,15 +58,15 @@ flowchart LR
 
 ### 4. Phạm vi dự án
  
-Dự án này ** làm phần kho**. Web bán hàng là một hệ thống riêng; kho sẽ cung cấp API để web kết nối vào ở giai đoạn 2.
+Dự án này **chỉ làm phần kho**. Web bán hàng là một hệ thống riêng; kho sẽ cung cấp API để web kết nối vào ở giai đoạn 2.
 
 #### 4.1. Trong phạm vi, chia theo giai đoạn
  
 | Giai đoạn | Nội dung | Kết quả đạt được |
 |---|---|---|
-| **1. Bản lõi (MVP)**(sản phẩm khả dụng tối thiểu) | Danh mục, sản phẩm, một kho, nhà cung cấp, đơn mua và nhập kho, đơn bán (tạo tay) và xuất kho, stock movement, báo cáo cơ bản, đăng nhập nhân viên (2 vai trò: admin, nhân viên) | Một người dùng nhập, xuất, xem tồn kho đúng, trọn vòng |
+| **1. Bản lõi (MVP)**(sản phẩm khả dụng tối thiểu) | Danh mục, sản phẩm, một kho, nhà cung cấp, đơn mua và nhập kho, đơn bán (tạo tay) và xuất kho, phiếu điều chỉnh, duyệt phiếu và đơn, stock movement và lịch sử biến động kho, báo cáo cơ bản (xem, lọc), quản lý nhân viên và tài khoản, đăng nhập (2 vai trò: admin, nhân viên) | Một người dùng nhập, xuất, xem tồn kho đúng, trọn vòng |
 | **2. Kết nối web bán hàng** | API xem tồn theo `sku`, API nhận đơn bán, API key bảo vệ, giữ chỗ hàng, webhook báo trạng thái | Web bán hàng gọi được vào kho, đơn từ web tự vào kho |
-| **3. Mở rộng (chỉ khi cần)** | Nhiều kho và vị trí kệ, quản lý theo lô và hạn dùng từng lô, kiểm kê, chuyển kho, trả hàng, phân quyền chi tiết | Kho dùng được cho quy mô lớn hơn |
+| **3. Mở rộng (chỉ khi cần)** | Nhiều kho và vị trí kệ, quản lý theo lô và hạn dùng từng lô, kiểm kê, chuyển kho, trả hàng, phân quyền chi tiết, in và xuất file báo cáo, cấu hình hệ thống | Kho dùng được cho quy mô lớn hơn |
  
 #### 4.2. Ngoài phạm vi
 - Thanh toán, kế toán, hóa đơn điện tử.
@@ -97,11 +97,11 @@ Dự án này ** làm phần kho**. Web bán hàng là một hệ thống riêng
 
 **Lưu ý kỹ thuật:**
 - Giá tiền dùng kiểu `Numeric(12, 2)`, không dùng `Float`, để tránh sai số.
-- Mỗi lần nhập hoặc xuất kho, cập nhật số lượng và ghi stock movement trong **cùng một transaction**.
+- Khi phiếu nhập, xuất, điều chỉnh được duyệt, cập nhật số lượng và ghi stock movement trong **cùng một transaction**.
 - Mật khẩu và API key chỉ lưu dạng hash.
 
 ### 6. Chi phí dự kiến
  
 Chi phí của dự án này gồm hai phần: **công sức** (chiếm gần hết) và **hạ tầng** (rất nhỏ). Các con số dưới đây là ước tính để lập kế hoạch.
  
-Tỷ giá tạm tính: 100đ/USD.
+Tỷ giá tạm tính: 26.000đ/USD.

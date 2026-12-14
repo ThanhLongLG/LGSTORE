@@ -23,7 +23,7 @@ pytest                                 # chạy toàn bộ test (chưa có test 
 pytest tests/test_auth.py::test_name   # chạy một test
 ```
 
-Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database PostgreSQL. User trong `DATABASE_URL` phải là owner của database, nếu không `flask db upgrade` báo `permission denied for schema public`.  `PASSWORD_PEPPER` trong `.env` là bắt buộc (thiếu thì app không chạy) và không được đổi sau khi đã có user.
+Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database PostgreSQL. User trong `DATABASE_URL` phải là owner của database, nếu không `flask db upgrade` báo `permission denied for schema public`. `PASSWORD_PEPPER` trong `.env` là bắt buộc (thiếu thì app không chạy) và không được đổi sau khi đã có user.
 
 ## Cách hướng dẫn
 
@@ -41,6 +41,15 @@ Người dùng đang học và tự viết code. Mặc định là **hướng d�
 - Khi người dùng dán lỗi: nói ngắn gọn lỗi là gì và nguyên nhân, rồi đưa cách sửa. Nếu log có lộ mật khẩu hay khóa bí mật thì nhắc họ.
 - Trả lời bằng tiếng Việt. Mô tả PR viết bằng tiếng Anh theo mẫu Summary / Changes / Notes; PR có code thì thêm How to test và Screenshots.
 
+## Tài liệu
+
+- `docs/PROJECT_OVERVIEW.md`: mục tiêu, phạm vi, giai đoạn (GĐ1 bản lõi, GĐ2 kết nối web bán hàng, GĐ3 mở rộng), công nghệ.
+- `docs/02_USE_CASE.md`: actor, use case (`UC-xx.y`), quy tắc nghiệp vụ (`BR-xx`), yêu cầu phi chức năng (`NFR-xx`), có cột GĐ cho từng mục. **Chỉ code các mục GĐ1** trừ khi người dùng yêu cầu khác.
+- Đối chiếu vai trò: Manager trong tài liệu = `admin` trong code; Staff = `staff`.
+- Nhân viên và tài khoản là cùng một dòng trong bảng `users` (không có bảng nhân viên riêng). UC-07 lo hồ sơ (thêm nhân viên là tạo luôn tài khoản; cho nghỉ việc là ghi `resigned_at` và khóa, không mở lại được, BR-17); UC-08 lo quyền, khóa/mở, đặt lại mật khẩu. Cột `resigned_at` (và cột bắt đổi mật khẩu cho BR-20) chưa có trong model, sẽ thêm khi làm ERD.
+- GĐ1 có 3 loại phiếu: nhập (chọn đơn mua đã duyệt nếu có), xuất (theo đơn bán), điều chỉnh (UC-01.11, chỉ Manager lập và sửa, BR-27). Phiếu đã duyệt mà sai thì lập phiếu điều chỉnh, không sửa phiếu cũ.
+- GĐ1 không lưu hạn sử dụng; hạn dùng quản lý theo lô ở GĐ3. Không thêm cột hạn dùng vào `products`.
+
 ## Kiến trúc
 
 **App factory:** hàm tạo app là `Create_app` (chữ C viết hoa) trong `app/__init__.py`, được `wsgi.py` gọi. Extension (`db`, `migrate`, `login_manager`, `csrf`) khai báo ở `app/extensions.py` để tránh import vòng; model và route luôn import `db` từ đó.
@@ -52,7 +61,7 @@ Người dùng đang học và tự viết code. Mặc định là **hướng d�
 
 **CSRF bật toàn cục:** mọi form POST phải có `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">`, nếu không sẽ bị lỗi 400.
 
-**Đăng nhập:** ô `identity` nhận email (so khớp chữ thường) hoặc username, nên email phải lưu dạng chữ thường. Mật khẩu được trộn với `PASSWORD_PEPPER` bằng HMAC-SHA256 rồi mới băm (scrypt), nên luôn đi qua `User.set_password` / `check_password`, không gọi thẳng `generate_password_hash`. Có 2 vai trò: `admin` và `staff`. Khóa tài khoản bằng `is_active_account = False` thay vì xóa.
+**Đăng nhập:** ô `identity` nhận email (so khớp chữ thường) hoặc username, nên email phải lưu dạng chữ thường. Mật khẩu được trộn với `PASSWORD_PEPPER` bằng HMAC-SHA256 rồi mới băm (scrypt), nên luôn đi qua `User.set_password` / `check_password`, không gọi thẳng `generate_password_hash`. Có 2 vai trò: `admin` và `staff`. Khóa tài khoản bằng `is_active_account = False` thay vì xóa (BR-18).
 
 **Template:** trang trong app kế thừa `base.html` (sidebar, topbar, footer; phần `<head>` dùng chung ở `partials/head.html`) và truyền `active_page` để tô sáng mục trên sidebar (các `key` nằm trong `partials/sidebar.html`). Riêng `login.html` là trang độc lập, không kế thừa `base.html` nhưng dùng chung `head.html`, `brand.html`, `theme_toggle.html`. Topbar đọc `current_user`; đăng xuất là form POST kèm CSRF. Dữ liệu mẫu trong `index.html` nằm trong khối `{% if x is not defined %}`: truyền biến cùng tên từ route là tự thay thế.
 
@@ -60,14 +69,19 @@ Người dùng đang học và tự viết code. Mặc định là **hướng d�
 
 ## Phần chưa hoàn thiện
 
-- Form đăng ký và quên mật khẩu chưa có backend: `login.js` chặn gửi và chỉ hiện thông báo; `action` đang tạm trỏ vào `/login`.
-- Trang `/` chưa có `@login_required`.
-- `docs/README.md` liệt kê các file `01_` đến `12_` nhưng chúng chưa tồn tại; hiện chỉ có `docs/PROJECT_OVERVIEW.md` (phạm vi, giai đoạn, công nghệ).
+- Trang login còn form đăng ký và quên mật khẩu (`login.js` đang chặn gửi). Cần **gỡ bỏ**, không làm backend: tài khoản tạo khi admin thêm nhân viên (UC-07.3), mật khẩu do admin đặt lại (UC-08.5, BR-20).
+- Trang `/` chưa có `@login_required` (NFR-02).
+- `docs/README.md` liệt kê các file `01_` đến `12_` nhưng phần lớn chưa tồn tại; hiện có `docs/PROJECT_OVERVIEW.md` và `docs/02_USE_CASE.md`.
 
 ## Quy tắc nghiệp vụ
 
-- Giá tiền dùng `Numeric(12, 2)`, không dùng `Float`.
-- Mỗi lần nhập/xuất kho: cập nhật số lượng và ghi stock movement trong cùng một transaction.
+Danh sách đầy đủ ở `docs/02_USE_CASE.md` (mục BR và NFR). Khi code một quy tắc, ghi mã trong comment, ví dụ `# BR-02: Không xuất quá tồn kho`; test tương ứng đặt tên kèm mã `TC-xx`.
+
+Các quy tắc bắt buộc cần nhớ khi code:
+- Giá tiền dùng `Numeric(12, 2)`, không dùng `Float` (NFR-07).
+- Tồn kho chỉ thay đổi khi phiếu được duyệt (BR-03). Lúc duyệt: cập nhật số lượng và ghi stock movement trong cùng một transaction (NFR-05, BR-26).
+- Tồn kho không được âm (BR-02): khóa dòng bằng `SELECT ... FOR UPDATE` khi xuất.
+- Admin không tự khóa hoặc tự hạ quyền mình; luôn còn ít nhất một admin hoạt động (BR-19).
 - Dự án chỉ làm phần kho; web bán hàng là hệ thống riêng, kết nối qua API ở giai đoạn 2.
 
 ## Quy ước Git
