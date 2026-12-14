@@ -24,9 +24,10 @@ Currently in **phase 1 (MVP)**.
 | Staff login (email or username), two roles: `admin` / `staff` | ✅ Done |
 | Admin account creation via `flask auth create-admin` | ✅ Done |
 | UI: dashboard (sample data), login page, light/dark theme | ✅ Done |
-| Sign-up, forgot password | ⏳ UI only |
+| Remove sign-up and forgot-password forms from the login page (admins create accounts) | ⏳ Not started |
+| Staff and accounts: add staff (creates the account), roles, lock, password reset | ⏳ Not started |
 | Categories, products, warehouses, suppliers | ⏳ Not started |
-| Purchase orders / stock-in, sales orders / stock-out, stock movements | ⏳ Not started |
+| Purchase orders / stock-in, sales orders / stock-out, stock adjustments, stock movements | ⏳ Not started |
 | Reports | ⏳ Not started |
 | API for the online store (phase 2) | ⏳ Not started |
 
@@ -135,9 +136,12 @@ To add a module, create a folder in `app/modules/` following the `auth` pattern,
 
 ## Key business rules
 
+Full list (`BR-xx`, `NFR-xx`, in Vietnamese): [docs/02_USE_CASE.md](docs/02_USE_CASE.md).
+
 - Prices use `Numeric(12, 2)`, never `Float`.
-- Every stock-in or stock-out updates the quantity and records a stock movement in **the same transaction**.
-- Accounts are never deleted; they are locked with `is_active_account = False`.
+- Stock changes only when a stock-in, stock-out or adjustment slip is approved. Approval updates the quantity and records a stock movement in **the same transaction**.
+- Stock can never go negative. Approved slips cannot be edited; mistakes are fixed with an adjustment slip.
+- Accounts are never deleted; they are locked with `is_active_account = False`. Accounts of staff who have resigned cannot be unlocked.
 - Emails are stored in lowercase.
 - Every POST form must include a CSRF token.
 
@@ -146,6 +150,7 @@ To add a module, create a folder in `app/modules/` following the `auth` pattern,
 Project documents are written in Vietnamese:
 
 - [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md): goals, scope, phases, tech stack, cost
+- [docs/02_USE_CASE.md](docs/02_USE_CASE.md): actors, use cases, business rules, non-functional requirements
 - [docs/README.md](docs/README.md): index of design documents
 - [CONTRIBUTING.md](CONTRIBUTING.md): commit and branch conventions
 

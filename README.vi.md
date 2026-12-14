@@ -22,9 +22,10 @@ Dự án chỉ làm phần **kho**. Web bán hàng là hệ thống riêng, sẽ
 | Đăng nhập nhân viên (email hoặc username), 2 vai trò `admin` / `staff` | ✅ Xong |
 | Tạo tài khoản admin bằng lệnh `flask auth create-admin` | ✅ Xong |
 | Giao diện: trang tổng quan (dữ liệu mẫu), trang đăng nhập, sáng/tối | ✅ Xong |
-| Đăng ký, quên mật khẩu | ⏳ Mới có giao diện |
+| Gỡ form đăng ký, quên mật khẩu ở trang đăng nhập (tài khoản do admin tạo) | ⏳ Chưa làm |
+| Nhân viên và tài khoản: thêm nhân viên (tạo luôn tài khoản), phân quyền, khóa, đặt lại mật khẩu | ⏳ Chưa làm |
 | Danh mục, sản phẩm, kho, nhà cung cấp | ⏳ Chưa làm |
-| Đơn mua / nhập kho, đơn bán / xuất kho, biến động kho | ⏳ Chưa làm |
+| Đơn mua / phiếu nhập, đơn bán / phiếu xuất, phiếu điều chỉnh, biến động kho | ⏳ Chưa làm |
 | Báo cáo | ⏳ Chưa làm |
 | API cho web bán hàng (giai đoạn 2) | ⏳ Chưa làm |
 
@@ -133,15 +134,19 @@ Thêm module mới: tạo thư mục trong `app/modules/` theo mẫu của `auth
 
 ## Quy tắc nghiệp vụ chính
 
+Danh sách đầy đủ (mã `BR-xx`, `NFR-xx`): [docs/02_USE_CASE.md](docs/02_USE_CASE.md).
+
 - Giá tiền dùng `Numeric(12, 2)`, không dùng `Float`.
-- Mỗi lần nhập hoặc xuất kho, cập nhật số lượng và ghi biến động kho trong **cùng một transaction**.
-- Không xóa tài khoản; khóa bằng `is_active_account = False`.
+- Tồn kho chỉ thay đổi khi phiếu nhập, xuất hoặc điều chỉnh được duyệt. Lúc duyệt, cập nhật số lượng và ghi biến động kho trong **cùng một transaction**.
+- Tồn kho không được âm. Phiếu đã duyệt không sửa được; sai thì lập phiếu điều chỉnh.
+- Không xóa tài khoản; khóa bằng `is_active_account = False`. Nhân viên đã nghỉ việc thì tài khoản không mở lại được.
 - Email lưu dạng chữ thường.
 - Mọi form POST phải có CSRF token.
 
 ## Tài liệu
 
 - [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md): mục tiêu, phạm vi, giai đoạn, công nghệ, chi phí
+- [docs/02_USE_CASE.md](docs/02_USE_CASE.md): tác nhân, use case, quy tắc nghiệp vụ, yêu cầu phi chức năng
 - [docs/README.md](docs/README.md): danh mục tài liệu thiết kế
 - [CONTRIBUTING.md](CONTRIBUTING.md): quy ước commit và nhánh
 
