@@ -1,9 +1,7 @@
-{% macro field(id, name, label, type='text', auto='', hint='', rule='', forgot=false, meter=false, value='') %}
+{% macro field(id, name, label, type='text', auto='', hint='', rule='', value='') %}
 <div class="field" data-field="{{ rule }}">
   <div class="field__top">
     <label class="field__label" for="{{ id }}">{{ label }}</label>
-    {% if forgot %}<a class="link" href="#forgot" data-auth-goto="forgot">Quên mật khẩu?</a>{% endif %}
-    {% if meter %}<span class="pw-label" data-pw-label></span>{% endif %}
   </div>
   <div class="field__control">
     <input class="field__input" id="{{ id }}" name="{{ name }}" type="{{ type }}" autocomplete="{{ auto }}"{% if value %} value="{{ value }}"{% endif %}{% if hint %} placeholder="{{ hint }}"{% endif %} aria-describedby="{{ id }}-msg" required>
@@ -14,7 +12,6 @@
     </button>
     {% endif %}
   </div>
-  {% if meter %}<div class="pw-meter" data-pw-meter="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>{% endif %}
   <p class="field__msg" id="{{ id }}-msg" aria-live="polite"></p>
 </div>
 {% endmacro -%}
@@ -26,81 +23,62 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
   <script src="{{ url_for('static', filename='js/base.js') }}"></script>
 </head>
-<body>
+<body class="login-page">
   <a class="skip-link" href="#main">Bỏ qua tới biểu mẫu</a>
   {% include 'partials/icons.html' %}
 
-  {# Cảnh kho 3D isometric (Three.js) + lớp nhãn SKU hiện khi tia laser quét qua #}
+  {# Cảnh kho 3D isometric (Three.js) + lớp nhãn SKU #}
   <div class="scene" aria-hidden="true">
     <canvas id="scene"></canvas>
     <div class="sku-layer" id="sku-layer"></div>
+
     <div class="scene__caption">
       <span class="scene__badge"><i></i>WH-01 · Quét tồn kho tự động</span>
-      <p class="scene__line">Mỗi khối hàng<br><span>một chỗ của nó.</span></p>
+      <p class="scene__line">Mỗi khối hàng<br><span>một chỗ của nó<b class="scene__dot">.</b></span></p>
+    </div>
+
+    <div class="scene__hud mono">
+      <span class="scene__hud-item"><i class="scene__hud-dot"></i>4 dãy kệ · <b data-hud-count>--</b> kiện</span>
+      <span class="scene__hud-item">Mã vừa quét: <b data-hud-sku>SKU-BK-0576</b></span>
+      <span class="scene__hud-hint">Nhấn thùng hàng 3D để quét</span>
+      <span class="scene__hud-code"></span>
     </div>
   </div>
 
   <main id="main" class="gate" tabindex="-1">
     <div class="gate__laser" aria-hidden="true"></div>
+    <div class="gate__wave" aria-hidden="true"></div>
+
     <header class="gate__top">
       {% include 'partials/brand.html' %}
       {% include 'partials/theme_toggle.html' %}
     </header>
 
+    {# Chỉ có đăng nhập: tài khoản do admin tạo khi thêm nhân viên (UC-07.3),
+       mật khẩu do admin đặt lại (UC-08.5, BR-20). #}
     <div class="gate__body">
-      <section data-auth-panel="login" aria-labelledby="title-login">
+      <section aria-labelledby="title-login">
         <h1 id="title-login">Đăng nhập kho</h1>
         <p class="gate__lead">Dùng mã nhân viên hoặc email công việc.</p>
         <form class="form" action="{{ url_for('auth.login') }}" method="post" novalidate data-auth-form="login">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           {% if error %}<p class="form__status form__status--error" role="alert">{{ error }}</p>{% endif %}
           {{ field('login-identity', 'identity', 'Mã nhân viên hoặc email', auto='username', hint='nv.kho01', rule='identity', value=identity|default('')) }}
-          {{ field('login-password', 'password', 'Mật khẩu', type='password', auto='current-password', rule='required', forgot=true) }}
-          <label class="check"><input name="remember" type="checkbox" checked> Giữ đăng nhập trong 14 ngày</label>
-          <button class="btn btn--primary" type="submit">
-            <span>Đăng nhập</span>
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+          {{ field('login-password', 'password', 'Mật khẩu', type='password', auto='current-password', rule='required') }}
+          <label class="check login-check"><input name="remember" type="checkbox" checked> <span>Giữ đăng nhập trong 14 ngày</span></label>
+          <button class="btn login-submit" type="submit">
+            <span class="login-submit__sheen" aria-hidden="true"></span>
+            <span class="login-submit__label">Đăng nhập</span>
+            <svg class="icon icon--sm login-submit__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
           </button>
         </form>
-        <p class="gate__alt">Chưa có tài khoản? <a class="link" href="#register" data-auth-goto="register">Đăng ký</a></p>
+        <p class="gate__alt">Chưa có tài khoản hoặc quên mật khẩu? Liên hệ quản trị kho.</p>
       </section>
+    </div>
 
-      <section data-auth-panel="register" aria-labelledby="title-register" hidden>
-        <h1 id="title-register">Đăng ký tài khoản</h1>
-        <p class="gate__lead">Dành cho nhân viên mới của kho.</p>
-        <form class="form" action="{{ url_for('auth.login') }}" method="post" novalidate data-auth-form="register">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          {{ field('reg-fullname', 'fullname', 'Họ và tên', auto='name', hint='Nguyễn Văn An', rule='required') }}
-          {{ field('reg-email', 'email', 'Email công việc', type='email', auto='email', hint='an.nguyen@khoctrl.vn', rule='email') }}
-          {{ field('reg-password', 'password', 'Mật khẩu', type='password', auto='new-password', hint='Ít nhất 8 ký tự, có chữ và số', rule='password', meter=true) }}
-          {{ field('reg-confirm', 'password_confirm', 'Nhập lại mật khẩu', type='password', auto='new-password', rule='confirm') }}
-          <div class="field" data-field="terms">
-            <label class="check"><input id="reg-terms" name="terms" type="checkbox" aria-describedby="reg-terms-msg" required> Tôi đồng ý tuân thủ quy trình chứng từ và bảo mật dữ liệu kho.</label>
-            <p class="field__msg" id="reg-terms-msg" aria-live="polite"></p>
-          </div>
-          <p class="form__status" data-form-status role="status" hidden></p>
-          <button class="btn btn--primary" type="submit">
-            <span>Đăng ký</span>
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-right"/></svg>
-          </button>
-        </form>
-        <p class="gate__alt">Đã có tài khoản? <a class="link" href="#login" data-auth-goto="login">Đăng nhập</a></p>
-      </section>
-
-      <section data-auth-panel="forgot" aria-labelledby="title-forgot" hidden>
-        <h1 id="title-forgot">Quên mật khẩu</h1>
-        <p class="gate__lead">Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu.</p>
-        <form class="form" action="{{ url_for('auth.login') }}" method="post" novalidate data-auth-form="forgot">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          {{ field('forgot-email', 'email', 'Email công việc', type='email', auto='email', hint='an.nguyen@khoctrl.vn', rule='email') }}
-          <p class="form__status" data-form-status role="status" hidden></p>
-          <button class="btn btn--primary" type="submit">
-            <span>Gửi liên kết</span>
-            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-right"/></svg>
-          </button>
-        </form>
-        <p class="gate__alt"><a class="link" href="#login" data-auth-goto="login">Quay lại đăng nhập</a></p>
-      </section>
+    <div class="gate__mobile-hud mono" aria-hidden="true">
+      <span><i class="scene__hud-dot"></i>4 dãy kệ · <b data-hud-count-m>--</b> kiện</span>
+      <span>Quét: <b data-hud-sku-m>SKU-BK-0576</b></span>
     </div>
   </main>
 

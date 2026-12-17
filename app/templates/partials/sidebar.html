@@ -26,16 +26,19 @@
 <aside class="sidebar" id="app-sidebar" aria-label="Điều hướng chính">
   <div class="sidebar__brand">
     <a class="brand" href="/" aria-label="KHO.CTRL — về trang tổng quan">
-      <svg class="brand__mark" viewBox="0 0 30 30" aria-hidden="true" focusable="false">
-        <path d="M1 29V1h4v28zM25 29V1h4v28z"/>
-        <path d="M5 12.5h20v2H5zM5 25h20v2H5z"/>
-        <path class="brand__box" d="M7 5h7v7H7zM7 17.5h7v7H7zM16 17.5h7v7h-7z"/>
+      <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+        <rect x="2" y="2" width="9.5" height="24" rx="2.2"/>
+        <rect class="brand__box" x="15.5" y="2" width="10.5" height="9.5" rx="2.2"/>
+        <rect x="15.5" y="14.5" width="10.5" height="11.5" rx="2.2"/>
       </svg>
       <span class="brand__text">
         <span class="brand__name">KHO<span>.</span>CTRL</span>
         <span class="brand__sub">Inventory Control</span>
       </span>
     </a>
+    <button class="icon-btn sidebar__collapse" type="button" data-sidebar-collapse aria-pressed="false" aria-label="Thu gọn thanh điều hướng (phím [)" title="Thu gọn / Mở rộng thanh bên ([)">
+      <svg class="icon icon--sm" aria-hidden="true"><use href="#i-sidebar"/></svg>
+    </button>
     <button class="icon-btn sidebar__close" type="button" data-sidebar-close aria-label="Đóng menu điều hướng">
       <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
     </button>

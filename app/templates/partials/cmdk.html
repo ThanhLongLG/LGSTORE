@@ -1,0 +1,32 @@
+{# Bảng lệnh & tìm kiếm toàn cục (Ctrl+K / ⌘K) — lấy cảm hứng từ Mobbin & Linear SaaS #}
+<div class="cmdk-backdrop" id="cmdk" role="dialog" aria-modal="true" aria-labelledby="cmdk-label" hidden>
+  <div class="cmdk" data-cmdk-panel>
+    <header class="cmdk__head">
+      <label class="sr-only" id="cmdk-label" for="cmdk-input">Tìm nhanh SKU, phiếu giao dịch, khu kệ hoặc thao tác</label>
+      <svg class="icon cmdk__search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+      <input
+        class="cmdk__input"
+        id="cmdk-input"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Nhập mã SKU, mã phiếu (SM-…), khu kệ hoặc lệnh…"
+        aria-controls="cmdk-list"
+        aria-autocomplete="list">
+      <button class="cmdk__esc mono" type="button" data-cmdk-close aria-label="Đóng bảng lệnh">ESC</button>
+    </header>
+
+    <div class="cmdk__body" id="cmdk-list" role="listbox" aria-label="Kết quả gợi ý"></div>
+
+    <footer class="cmdk__foot">
+      <span class="cmdk__keys mono">
+        <span><kbd>↑</kbd><kbd>↓</kbd> di chuyển</span>
+        <span><kbd>↵</kbd> thực thi</span>
+        <span><kbd>esc</kbd> đóng</span>
+      </span>
+      <span class="cmdk__brand mono">WH-01 · QUICK.CTRL</span>
+    </footer>
+  </div>
+</div>
+
+<div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
