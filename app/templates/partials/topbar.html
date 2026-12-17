@@ -10,7 +10,57 @@
 
   <div class="topbar__spacer"></div>
 
-  <span class="topbar__clock" aria-label="Thứ Bảy, ngày 05 tháng 12 năm 2026">T7 · 05.12.2026</span>
+  <button class="cmdk-trigger" type="button" data-cmdk-open aria-label="Mở bảng lệnh và tìm kiếm nhanh (Ctrl+K)" aria-keyshortcuts="Control+K Meta+K">
+    <svg class="icon icon--sm cmdk-trigger__icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <span class="cmdk-trigger__text">Tìm SKU, mã phiếu, khu kệ…</span>
+    <span class="cmdk-trigger__kbd mono" aria-hidden="true">Ctrl K</span>
+  </button>
+
+  <span class="topbar__clock" data-live-clock aria-label="Thời gian hiện tại">
+    <span data-clock-text>T7 · 05.12.2026 · 08:56</span>
+  </span>
+
+  {# Chuông thông báo: GĐ1 chỉ cảnh báo hàng sắp hết (chưa có lô / hạn dùng, xem GĐ3).
+     Dữ liệu đang là mẫu, sau này truyền từ route. #}
+  <div class="notif-wrap" data-notif-wrap>
+    <button class="icon-btn notif-btn" type="button" data-notif-toggle aria-expanded="false" aria-controls="topbar-notif" aria-label="Cảnh báo tồn kho">
+      <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+      <span class="notif-btn__dot" data-notif-dot aria-hidden="true"></span>
+    </button>
+
+    <div class="notif-pop" id="topbar-notif" role="region" aria-label="Thông báo cảnh báo kho" hidden>
+      <div class="notif-pop__head">
+        <div>
+          <p class="card__code">WH-01 · Alerts</p>
+          <strong class="notif-pop__title">Hàng sắp hết</strong>
+        </div>
+        <span class="tag tag--danger mono" data-notif-count>2 khẩn</span>
+      </div>
+      <ul class="notif-pop__list" data-notif-list>
+        <li>
+          <a class="notif-item" href="#todo-h" data-notif-goto="low">
+            <span class="notif-item__dot notif-item__dot--danger"></span>
+            <span class="notif-item__body">
+              <b>Khăn giấy rút 3 lớp hết tồn</b>
+              <small class="mono">SKU-VS-0203 · Tối thiểu 30 gói</small>
+            </span>
+          </a>
+        </li>
+        <li>
+          <a class="notif-item" href="#todo-h" data-notif-goto="low">
+            <span class="notif-item__dot notif-item__dot--danger"></span>
+            <span class="notif-item__body">
+              <b>Nước rửa chén 750ml còn 9 chai</b>
+              <small class="mono">SKU-DG-0311 · Tối thiểu 40 chai</small>
+            </span>
+          </a>
+        </li>
+      </ul>
+      <div class="notif-pop__foot">
+        <button class="link" type="button" data-notif-mark-read>Đánh dấu đã xem</button>
+      </div>
+    </div>
+  </div>
 
   {% include 'partials/theme_toggle.html' %}
 

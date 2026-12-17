@@ -1,28 +1,40 @@
 /* =====================================================================
-   login.css · Trang đăng nhập KHO.CTRL
-   - Giữ trọn cảnh kho 3D isometric + tia laser cam + nhãn SKU nổi khi quét
-   - Thẻ đăng nhập (.gate) cân đối như thẻ xác thực ca trực có cuống tem mã vạch
-   - Bề mặt phẳng sắc nét, chữ phân cấp rõ, phản hồi quét xác thực nhanh gọn
+   login.css · Trang đăng nhập KHO.CTRL (Liquid Glass chuẩn hieuungnuoc1.webp)
+   - Đồng bộ bảng màu Monochrome + Cam Vermilion (#E5481A / #E05A32) với hệ thống
+   - Form kính mờ trong suốt có cụm giọt nước quang học nổi rõ ở cả Laptop, iPad & Điện thoại
+   - Nút Đăng nhập dạng viên nước Liquid Glass (3D meniscus rim + giọt sương bám mép
+     + vệt phản quang trượt êm + sóng nước khi bấm xác thực)
    ===================================================================== */
 html { overflow-x: clip; }
-body {
+body.login-page {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  background: var(--field);
+  background-color: var(--field);
+  background-image: none;
   min-height: 100vh;
   min-height: 100dvh;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
-.scene { position: fixed; inset: 0; overflow: hidden; }
+/* ---------- 1. Cảnh kho 3D & Giọt kính quang học ---------- */
+.scene {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--field);
+}
 .scene canvas {
-  display: block; width: 100%; height: 100%;
-  opacity: 0; transition: opacity .45s var(--ease);
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  opacity: 0;
+  transition: opacity .45s var(--ease);
 }
 .scene.is-ready canvas { opacity: 1; }
 
-/* Nhãn mã SKU nhỏ nổi lên ~1 giây khi tia laser quét qua thùng hàng */
+/* Nhãn mã SKU dạng pill Liquid Glass nổi lên khi tia laser quét qua */
 .sku-layer {
   position: absolute;
   inset: 0;
@@ -35,13 +47,15 @@ body {
   top: 0;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2.5px 7px;
-  border-radius: 5px;
-  background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--series-out) 65%, var(--line));
-  box-shadow: 0 4px 12px -3px rgb(0 0 0 / .12);
-  font: 600 11px/1.2 var(--font-mono);
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--signal) 42%, var(--glass-stroke));
+  box-shadow: var(--glass-rim), 0 6px 14px -4px rgb(0 0 0 / .14);
+  font: 650 11px/1.15 var(--font-mono);
   letter-spacing: .03em;
   color: var(--ink);
   white-space: nowrap;
@@ -50,102 +64,243 @@ body {
 }
 .sku-tag::before {
   content: "";
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--series-out);
+  background: var(--signal);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--signal) 22%, transparent);
   flex: none;
 }
 
+/* Tiêu đề góc trên trái cảnh 3D */
 .scene__caption {
   position: absolute;
-  left: clamp(24px, 3.8vw, 52px);
-  top: clamp(24px, 4vw, 48px);
-  max-width: calc(100vw - 516px);
+  left: clamp(24px, 3.6vw, 52px);
+  top: clamp(22px, 3.4vw, 44px);
+  max-width: calc(100vw - 500px);
   display: grid;
-  gap: 12px;
+  gap: 14px;
   justify-items: start;
   pointer-events: none;
+  transition: opacity .24s var(--ease);
 }
-/* Nhãn tem kho có vạch mã barcode mảnh ở đuôi tem */
 .scene__badge {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 6px 11px;
-  border-radius: 8px;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  box-shadow: var(--shadow-sm);
-  font: 600 11.5px/1.1 var(--font-mono);
-  letter-spacing: .04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-stroke);
+  box-shadow: var(--glass-rim), var(--shadow-sm);
+  font: 600 11.5px/1.15 var(--font-mono);
+  letter-spacing: .03em;
   color: var(--ink-2);
 }
 .scene__badge i {
-  width: 7px; height: 7px; border-radius: 50%;
-  background: var(--series-out);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--series-out) 20%, transparent);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 22%, transparent);
 }
 .scene__badge::after {
   content: "";
-  width: 26px;
+  width: 28px;
   height: 11px;
   margin-left: 4px;
   padding-left: 8px;
   border-left: 1px dashed var(--line-strong);
+  color: var(--ink-3);
   background: var(--barcode);
-  opacity: .38;
+  opacity: .42;
 }
 .scene__line {
-  font: 700 clamp(28px, 3.3vw, 46px)/1.08 var(--font-head);
-  letter-spacing: -.026em;
+  font: 700 clamp(30px, 3.4vw, 48px)/1.07 var(--font-head);
+  letter-spacing: -.028em;
   color: var(--ink);
 }
 .scene__line span { color: var(--ink-2); }
+.scene__dot {
+  color: var(--signal);
+  font-weight: 800;
+}
 
-/* Thẻ xác thực ca trực: gọn chắc, không bị kéo loãng trên màn hình cao */
+/* Thanh Telemetry HUD kính mờ ở đáy màn hình */
+.scene__hud {
+  position: absolute;
+  left: clamp(24px, 3.6vw, 52px);
+  right: clamp(24px, 3.6vw, 52px);
+  bottom: clamp(16px, 2.2vh, 26px);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-stroke);
+  box-shadow: var(--glass-rim), var(--shadow-sm);
+  font-size: 11.5px;
+  color: var(--ink-2);
+  pointer-events: none;
+  transition: opacity .24s var(--ease);
+}
+.scene__hud-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.scene__hud-item + .scene__hud-item,
+.scene__hud-hint {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+}
+.scene__hud-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+[data-theme="dark"] .scene__hud-dot {
+  background: var(--ink);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / .12);
+}
+.scene__hud b { color: var(--ink); font-weight: 700; }
+.scene__hud-hint { color: var(--ink-3); }
+.scene__hud-code {
+  margin-left: auto;
+  width: 44px;
+  height: 11px;
+  color: var(--ink-3);
+  background: var(--barcode);
+  opacity: .38;
+}
+
+/* ---------- 2. Thẻ xác thực Liquid Glass (.gate) ---------- */
 .gate {
-  position: relative; z-index: 1;
+  position: relative;
+  z-index: 2;
   overflow: hidden;
-  display: flex; flex-direction: column;
-  width: min(444px, calc(100% - 32px));
-  min-height: min(580px, calc(100dvh - 36px));
-  margin: 18px 20px 18px auto;
-  padding: 22px clamp(24px, 2.8vw, 36px) 34px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-shell);
-  box-shadow: var(--shadow-float);
-  transition: border-color .22s var(--ease), box-shadow .22s var(--ease);
+  display: flex;
+  flex-direction: column;
+  width: min(432px, calc(100% - 32px));
+  min-height: min(566px, calc(100dvh - 104px));
+  margin: 24px clamp(24px, 3.6vw, 52px) 74px auto;
+  padding: 22px clamp(24px, 2.6vw, 34px) 28px;
+  background:
+    linear-gradient(155deg, rgb(248 248 246 / .76) 0%, rgb(236 236 232 / .64) 54%, rgb(243 243 240 / .74) 100%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  backdrop-filter: blur(24px) saturate(145%);
+  border: 1px solid rgb(11 11 11 / .1);
+  border-radius: 26px;
+  box-shadow:
+    inset 0 1.5px 1px rgb(255 255 255 / .96),
+    inset 1.5px 0 1px rgb(255 255 255 / .68),
+    inset 0 -1.5px 2.5px rgb(0 0 0 / .06),
+    0 20px 44px -14px rgb(0 0 0 / .15),
+    0 2px 8px -2px rgb(0 0 0 / .05);
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  transition: border-color .22s var(--ease), box-shadow .22s var(--ease), transform .18s cubic-bezier(.22, 1, .36, 1);
+  will-change: transform;
+}
+/* Ánh gương kính trắng tinh khiết trượt theo con trỏ trên nền kính ngọc trai (rõ nét & sạch màu Monochrome) */
+.gate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(280px circle at var(--gx, 50%) var(--gy, 20%),
+      rgb(255 255 255 / .96) 0%,
+      rgb(255 255 255 / .46) 34%,
+      transparent 72%),
+    linear-gradient(120deg,
+      transparent 22%,
+      rgb(255 255 255 / .52) 48%,
+      transparent 72%);
+  transition: opacity 220ms var(--ease);
+}
+.gate.is-hovering::before {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .gate:hover {
+    border-color: rgb(11 11 11 / .18);
+    box-shadow:
+      inset 0 2px 1.5px rgb(255 255 255 / 1),
+      inset 1.5px 0 1px rgb(255 255 255 / .88),
+      inset 0 -1.5px 2.5px rgb(0 0 0 / .07),
+      0 26px 54px -14px rgb(0 0 0 / .2),
+      0 3px 10px -2px rgb(0 0 0 / .07);
+  }
 }
 [data-theme="dark"] .gate {
-  border-color: var(--line-strong);
-  box-shadow: var(--shadow-float), inset 0 1px 0 rgb(255 255 255 / .05);
+  background:
+    linear-gradient(155deg, rgb(32 33 32 / .82) 0%, rgb(21 22 21 / .76) 56%, rgb(17 18 17 / .84) 100%);
+  border-color: rgb(255 255 255 / .14);
+  box-shadow:
+    inset 0 1.5px 1px rgb(255 255 255 / .24),
+    inset 1.5px 0 1px rgb(255 255 255 / .09),
+    inset 0 -2px 3px rgb(0 0 0 / .48),
+    0 24px 52px -14px rgb(0 0 0 / .68);
 }
-/* Dải vạch mã vạch chìm ở chân thẻ xác thực */
+[data-theme="dark"] .gate::before {
+  background:
+    radial-gradient(280px circle at var(--gx, 50%) var(--gy, 20%),
+      rgb(255 255 255 / .17) 0%,
+      rgb(255 255 255 / .05) 38%,
+      transparent 72%),
+    linear-gradient(120deg,
+      transparent 24%,
+      rgb(255 255 255 / .06) 48%,
+      transparent 72%);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-theme="dark"] .gate:hover {
+    border-color: rgb(255 255 255 / .28);
+    box-shadow:
+      inset 0 1.5px 1px rgb(255 255 255 / .34),
+      inset 1.5px 0 1px rgb(255 255 255 / .14),
+      inset 0 -2px 3px rgb(0 0 0 / .48),
+      0 28px 58px -14px rgb(0 0 0 / .74);
+  }
+}
+
+/* Dải vạch mã chìm ở chân thẻ */
 .gate::after {
   content: "";
   position: absolute;
-  right: clamp(24px, 2.8vw, 36px);
+  right: clamp(24px, 2.6vw, 34px);
   bottom: 12px;
-  width: 70px;
-  height: 9px;
+  width: 64px;
+  height: 8px;
   color: var(--ink-3);
   background: var(--barcode);
   opacity: .22;
   pointer-events: none;
 }
 
-/* Tia laser màu cam quét dọc qua form khi bấm Đăng nhập (gọn 520ms) */
+/* Tia laser + Sóng kính quét dọc qua form khi bấm Đăng nhập */
 .gate__laser {
   position: absolute;
   left: 0;
   right: 0;
   top: 0;
   height: 2.5px;
-  z-index: 10;
-  background: var(--series-out);
+  z-index: 12;
+  background: var(--signal);
   box-shadow:
-    0 0 10px 1px color-mix(in srgb, var(--series-out) 60%, transparent),
-    0 -18px 22px 4px color-mix(in srgb, var(--series-out) 16%, transparent);
+    0 0 14px 2px color-mix(in srgb, var(--signal) 70%, transparent),
+    0 -18px 26px 4px color-mix(in srgb, var(--signal) 22%, transparent);
   opacity: 0;
   transform: translateY(-16px);
   pointer-events: none;
@@ -156,14 +311,29 @@ body {
   left: 0;
   right: 0;
   bottom: 2px;
-  height: 44px;
-  background: linear-gradient(to top, color-mix(in srgb, var(--series-out) 16%, transparent), transparent);
+  height: 52px;
+  background: linear-gradient(to top, color-mix(in srgb, var(--signal) 22%, transparent), transparent);
+}
+.gate__wave {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 82%, rgb(255 255 255 / .45) 0%, rgb(255 255 255 / .12) 38%, transparent 72%);
+  transform: scale(.45);
+}
+[data-theme="dark"] .gate__wave {
+  background: radial-gradient(circle at 50% 82%, rgb(255 255 255 / .22) 0%, rgb(255 255 255 / .06) 40%, transparent 72%);
 }
 .gate.is-scanning {
-  border-color: color-mix(in srgb, var(--series-out) 55%, var(--line));
+  border-color: color-mix(in srgb, var(--signal) 55%, var(--glass-stroke));
 }
 .gate.is-scanning .gate__laser {
-  animation: gate-laser-sweep .52s cubic-bezier(.32, .08, .24, 1) forwards;
+  animation: gate-laser-sweep .54s cubic-bezier(.32, .08, .24, 1) forwards;
+}
+.gate.is-scanning .gate__wave {
+  animation: gate-liquid-wave .62s cubic-bezier(.16, 1, .3, 1) forwards;
 }
 @keyframes gate-laser-sweep {
   0%   { opacity: 0; top: 0%; }
@@ -171,49 +341,205 @@ body {
   86%  { opacity: 1; }
   100% { opacity: 0; top: 102%; }
 }
-
-/* Trạng thái "Đã xác thực ✓" sau khi tia quét chạy xong */
-.gate.is-verified {
-  border-color: color-mix(in srgb, var(--series-in) 55%, var(--line));
+@keyframes gate-liquid-wave {
+  0%   { opacity: .95; transform: scale(.35); }
+  100% { opacity: 0; transform: scale(1.65); }
 }
-.btn.is-verified {
-  background: var(--series-in) !important;
-  border-color: transparent !important;
-  color: #FFFFFF !important;
-  opacity: 1 !important;
+
+.gate.is-verified {
+  border-color: color-mix(in srgb, var(--ink) 38%, var(--glass-stroke));
 }
 
 .gate__top {
-  display: flex; align-items: center; justify-content: space-between;
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding-bottom: 16px;
-  border-bottom: 1px dashed var(--line-strong);
+  border-bottom: 1px solid var(--line);
 }
-.gate__body { margin-block: auto; padding-top: 24px; }
+.gate__body {
+  position: relative;
+  z-index: 4;
+  margin-block: auto;
+  padding-top: 22px;
+}
 .gate h1 {
-  font-size: 28px;
+  font-size: 27px;
   font-weight: 700;
-  letter-spacing: -.022em;
+  letter-spacing: -.024em;
   color: var(--ink);
 }
 .gate__lead {
   margin-top: 6px;
   color: var(--ink-2);
-  font-size: 15px;
+  font-size: 14.5px;
 }
 
-.form { display: grid; gap: 15px; margin: 22px 0 18px; }
-.form .btn { min-height: 46px; font-size: 15px; border-radius: var(--r-sm); }
-.form .btn[disabled]:not(.is-verified) { opacity: .7; cursor: default; pointer-events: none; }
+/* Biểu mẫu sạch chuẩn hieuungnuoc1 (ô mật khẩu tách nhẹ nút mắt bên phải) */
+.form { display: grid; gap: 15px; margin: 18px 0 18px; }
+.gate .field__control {
+  background: rgb(255 255 255 / .86);
+  border-color: var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / .03);
+}
+[data-theme="dark"] .gate .field__control {
+  background: rgb(255 255 255 / .06);
+  border-color: rgb(255 255 255 / .11);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / .24);
+}
+.gate .field__control--pw .field__toggle {
+  width: 46px;
+  height: 46px;
+  margin-right: 0;
+  border-radius: 0;
+  border-left: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-2) 78%, transparent);
+}
+[data-theme="dark"] .gate .field__control--pw .field__toggle {
+  border-left-color: rgb(255 255 255 / .08);
+  background: rgb(255 255 255 / .03);
+}
+.gate .field__control:has(.field__input:focus) {
+  background: var(--surface);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--jade-soft);
+}
+[data-theme="dark"] .gate .field__control:has(.field__input:focus) {
+  background: rgb(255 255 255 / .09);
+  border-color: rgb(255 255 255 / .34);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / .08);
+}
+
+.login-link { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .login-link:hover { color: var(--signal); }
+}
+
+.login-check input { accent-color: var(--ink); }
+
+/* ---------- 3. NÚT ĐĂNG NHẬP VIÊN NƯỚC LIQUID GLASS (chuẩn hieuungnuoc1.webp) ---------- */
+.login-submit {
+  position: relative;
+  overflow: hidden;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 650;
+  border-radius: 999px;
+  color: #0B0B0B;
+  border: 1px solid rgb(11 11 11 / .14);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / .92) 0%, rgb(242 245 245 / .68) 46%, rgb(232 237 237 / .76) 100%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  backdrop-filter: blur(16px) saturate(145%);
+  box-shadow:
+    inset 0 2.5px 3px rgb(255 255 255 / .98),
+    inset 0 -3px 6px rgb(11 11 11 / .1),
+    inset 2.5px 0 4px rgb(255 255 255 / .82),
+    inset -2.5px 0 4px rgb(255 255 255 / .75),
+    0 10px 22px -8px rgb(0 0 0 / .18),
+    0 2px 5px -1px rgb(0 0 0 / .07);
+}
+[data-theme="dark"] .login-submit {
+  color: #FFFFFF;
+  border: 1px solid rgb(255 255 255 / .34);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / .26) 0%, rgb(255 255 255 / .07) 48%, rgb(255 255 255 / .17) 100%);
+  box-shadow:
+    inset 0 2px 3px rgb(255 255 255 / .52),
+    inset 0 -3px 6px rgb(255 255 255 / .22),
+    inset 2.5px 0 4px rgb(255 255 255 / .24),
+    inset -2.5px 0 4px rgb(255 255 255 / .2),
+    0 10px 26px -6px rgb(0 0 0 / .65),
+    0 0 18px -4px rgb(255 255 255 / .18);
+}
+
+/* Dải phản quang nước lướt êm bên trong viên thuốc (hiện rõ cả trên điện thoại) */
+.login-submit__sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.login-submit__sheen::before {
+  content: "";
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: -45%;
+  width: 38%;
+  background: linear-gradient(108deg, transparent 10%, rgb(255 255 255 / .68) 48%, transparent 88%);
+  transform: skewX(-18deg);
+  animation: liquid-sheen 5.2s cubic-bezier(.35, 0, .25, 1) infinite;
+}
+[data-theme="dark"] .login-submit__sheen::before {
+  background: linear-gradient(108deg, transparent 10%, rgb(255 255 255 / .32) 48%, transparent 88%);
+}
+@keyframes liquid-sheen {
+  0%, 62% { left: -45%; opacity: 0; }
+  72%     { opacity: 1; }
+  100%    { left: 122%; opacity: 0; }
+}
+
+.login-submit__label,
+.login-submit__arrow { position: relative; z-index: 2; }
+
+@media (hover: hover) and (pointer: fine) {
+  .login-submit:hover {
+    transform: translateY(-1.5px);
+    border-color: rgb(11 11 11 / .24);
+    box-shadow:
+      inset 0 2.5px 3.5px rgb(255 255 255 / 1),
+      inset 0 -3px 6px rgb(11 11 11 / .12),
+      0 14px 26px -8px rgb(0 0 0 / .22);
+  }
+  [data-theme="dark"] .login-submit:hover {
+    border-color: rgb(255 255 255 / .5);
+    box-shadow:
+      inset 0 2px 3.5px rgb(255 255 255 / .64),
+      inset 0 -3px 6px rgb(255 255 255 / .28),
+      0 14px 30px -6px rgb(0 0 0 / .72),
+      0 0 22px -3px rgb(255 255 255 / .26);
+  }
+  .login-submit:hover .login-submit__arrow { transform: translateX(3px); }
+}
+.login-submit:active { transform: translateY(1px) scale(.985); }
+
+/* Trạng thái đang quét & Đã xác thực ✓ */
+.login-submit.is-scanning-btn {
+  border-color: color-mix(in srgb, var(--signal) 65%, transparent) !important;
+  box-shadow:
+    inset 0 2px 3px rgb(255 255 255 / .55),
+    0 0 20px -2px color-mix(in srgb, var(--signal) 52%, transparent) !important;
+}
+.btn.is-verified {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / .24) 0%, transparent 56%),
+    var(--ink) !important;
+  border-color: transparent !important;
+  color: var(--surface) !important;
+  box-shadow:
+    inset 0 1.5px 1.5px rgb(255 255 255 / .36),
+    0 12px 24px -8px rgb(0 0 0 / .35) !important;
+  opacity: 1 !important;
+}
+.form .btn[disabled]:not(.is-verified):not(.is-scanning-btn) { opacity: .72; cursor: default; pointer-events: none; }
+
 .form__status {
-  padding: 10px 13px;
+  padding: 10px 14px;
   border-radius: var(--r-sm);
-  background: var(--jade-soft);
-  color: var(--jade);
-  border: 1px solid color-mix(in srgb, var(--jade) 24%, transparent);
+  background: var(--surface-2);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
   font-size: 13.5px;
   font-weight: 500;
   line-height: 1.4;
 }
+/* Lỗi đăng nhập do server trả về (sai mật khẩu, tài khoản bị khóa) */
 .form__status--error {
   background: var(--danger-soft);
   color: var(--danger);
@@ -221,89 +547,151 @@ body {
 }
 .gate__alt { font-size: 14px; color: var(--ink-2); }
 
-[data-auth-panel].is-entering { animation: panel-in 180ms var(--ease-enter); }
-@keyframes panel-in { from { opacity: 0; transform: translateY(5px); } }
 
-.pw-label { font-size: 12.5px; font-weight: 600; color: var(--ink-3); }
-.pw-meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 2px; }
-.pw-meter i { height: 4px; border-radius: 999px; background: var(--line); transition: background-color .18s var(--ease); }
-.pw-meter[data-pw-meter="1"] i:nth-child(-n+1) { background: var(--danger); }
-.pw-meter[data-pw-meter="2"] i:nth-child(-n+2) { background: var(--series-out); }
-.pw-meter[data-pw-meter="3"] i:nth-child(-n+3),
-.pw-meter[data-pw-meter="4"] i { background: var(--series-in); }
+.gate__mobile-hud { display: none; }
 
 /* Vào kho: biểu mẫu nhường chỗ nhanh gọn sau khi đã xác thực */
 body.is-entering-wh .gate {
   opacity: 0; transform: translateX(24px);
   transition: opacity .3s var(--ease), transform .34s var(--ease);
 }
-body.is-entering-wh .scene__caption {
+body.is-entering-wh .scene__caption,
+body.is-entering-wh .scene__hud {
   opacity: 0; transition: opacity .24s var(--ease);
 }
 
-/* iPad dọc (768px – 1023px) */
+/* ---------- 4. Laptop màn thấp (1366x768, 1280x720) ---------- */
+@media (min-width: 1024px) and (max-height: 780px) {
+  .scene__caption { top: 20px; gap: 10px; }
+  .scene__line { font-size: clamp(28px, 3vw, 40px); }
+  .gate {
+    min-height: 0;
+    margin: 14px clamp(20px, 3vw, 42px) 62px auto;
+    padding: 18px 26px 22px;
+    border-radius: 22px;
+  }
+  .gate__top { padding-bottom: 12px; }
+  .gate__body { padding-top: 14px; }
+  .gate h1 { font-size: 24px; }
+  .form { gap: 11px; margin: 13px 0 13px; }
+  .scene__hud { bottom: 12px; padding: 8px 14px; }
+}
+
+/* ---------- 5. iPad (768px – 1023.98px) ---------- */
 @media (min-width: 768px) and (max-width: 1023.98px) {
-  body { justify-content: flex-start; }
-  .scene { position: absolute; inset: 0 0 auto; height: 380px; }
+  body.login-page { justify-content: flex-start; }
+  .scene {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 410px;
+  }
   .scene::after {
-    content: ""; position: absolute; inset: auto 0 0; height: 72px;
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 76px;
     background: linear-gradient(to bottom, transparent, var(--field));
     pointer-events: none;
   }
   .scene__caption {
-    left: 28px; top: 22px;
+    left: 28px;
+    top: 22px;
     max-width: calc(100vw - 56px);
     gap: 10px;
   }
-  .scene__line { font-size: 30px; }
+  .scene__line { font-size: 32px; }
+  .scene__hud {
+    left: 28px;
+    right: 28px;
+    bottom: 14px;
+    padding: 8px 14px;
+  }
+  .scene__hud-hint { display: none; }
   .gate {
     min-height: 0;
-    width: min(472px, calc(100% - 48px));
-    margin: 318px auto 36px;
-    padding: 22px 32px 34px;
+    width: min(480px, calc(100% - 48px));
+    margin: 416px auto 40px;
+    padding: 22px 32px 30px;
   }
   .gate__body { margin-block: 0; padding-top: 20px; }
 }
 
-/* Điện thoại (<= 767px) */
+/* ---------- 6. Điện thoại (<= 767.98px) — giữ trọn hiệu ứng kính mờ, giọt nước & sóng quét ---------- */
 @media (max-width: 767.98px) {
-  body { justify-content: flex-start; }
-  .scene { position: absolute; inset: 0 0 auto; height: 220px; }
+  body.login-page { justify-content: flex-start; }
+  .scene {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 264px;
+  }
   .scene::after {
-    content: ""; position: absolute; inset: auto 0 0; height: 36px;
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 48px;
     background: linear-gradient(to bottom, transparent, var(--field));
     pointer-events: none;
   }
-  .scene__caption { left: 14px; top: 14px; max-width: calc(100vw - 28px); }
-  .scene__badge { padding: 5px 10px; font-size: 11px; }
-  .scene__line { display: none; }
+  .scene__line,
+  .scene__hud { display: none; }
+  .scene__caption {
+    left: 16px;
+    top: 14px;
+    max-width: calc(100vw - 32px);
+  }
+  .scene__badge { padding: 5px 11px; font-size: 11px; }
+
   .gate {
     flex: 1 0 auto;
     min-height: 0;
-    width: 100%;
-    margin: 192px 0 0;
-    padding: 18px 20px 34px;
-    background: var(--surface);
-    border-radius: 20px 20px 0 0;
-    border-top: 1px solid var(--line-strong);
-    border-inline: 0;
-    border-bottom: 0;
-    box-shadow: 0 -10px 26px -10px rgb(15 23 42 / .14);
+    width: calc(100% - 16px);
+    margin: 202px 8px 10px;
+    padding: 18px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+    border-radius: 26px;
+    background:
+      linear-gradient(160deg, rgb(255 255 255 / .78) 0%, rgb(255 255 255 / .62) 52%, rgb(244 244 242 / .78) 100%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    backdrop-filter: blur(22px) saturate(150%);
+    border: 1px solid rgb(255 255 255 / .92);
+    box-shadow:
+      inset 0 2px 1.5px rgb(255 255 255 / 1),
+      inset 0 -1.5px 2px rgb(0 0 0 / .06),
+      0 -10px 28px -10px rgb(0 0 0 / .16),
+      0 14px 28px -12px rgb(0 0 0 / .12);
   }
+  [data-theme="dark"] .gate {
+    background:
+      linear-gradient(160deg, rgb(32 33 32 / .78) 0%, rgb(20 21 20 / .72) 56%, rgb(16 17 16 / .84) 100%);
+    border-color: rgb(255 255 255 / .18);
+    box-shadow:
+      inset 0 1.5px 1px rgb(255 255 255 / .28),
+      inset 0 -1.5px 2px rgb(0 0 0 / .48),
+      0 -10px 30px -10px rgb(0 0 0 / .65);
+  }
+  .gate::after { display: none; }
   .gate__top { padding-bottom: 14px; }
-  .gate__body { margin-block: 0; padding-top: 18px; }
-  .gate h1 { font-size: 25px; }
-  .gate__lead { font-size: 14.5px; }
-  .form { gap: 14px; margin: 18px 0 16px; }
-}
-
-/* Laptop màn thấp */
-@media (min-width: 1024px) and (max-height: 760px) {
-  .gate { min-height: 0; margin-block: 12px; padding-block: 16px 26px; }
-  .gate__top { padding-bottom: 12px; }
-  .gate__body { padding-top: 14px; }
-  .gate h1 { font-size: 26px; }
-  .form { gap: 12px; margin: 16px 0 14px; }
+  .gate__body { margin-block: 0; padding-top: 16px; }
+  .gate h1 { font-size: 24px; }
+  .gate__lead { font-size: 14px; }
+  .form { gap: 13px; margin: 15px 0 15px; }
+  .login-submit { min-height: 50px; }
+  .gate__mobile-hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 15px;
+    border-top: 1px dashed var(--line);
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .gate__mobile-hud > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .gate__mobile-hud b { color: var(--ink); font-weight: 650; }
 }
 
 @media (prefers-reduced-motion: reduce) {

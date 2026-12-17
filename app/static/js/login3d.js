@@ -19,6 +19,10 @@ import * as THREE from './three.module.min.js';
   var canvas = document.getElementById('scene');
   if (!canvas) return;
   var skuLayer = document.getElementById('sku-layer');
+  var hudCountEls = document.querySelectorAll('[data-hud-count], [data-hud-count-m]');
+  var hudSkuEls = document.querySelectorAll('[data-hud-sku], [data-hud-sku-m]');
+  function setHudCount(val) { hudCountEls.forEach(function (el) { el.textContent = String(val); }); }
+  function setHudSku(val) { hudSkuEls.forEach(function (el) { el.textContent = String(val); }); }
   var reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
   var still = reduceMQ.matches;
 
@@ -33,15 +37,15 @@ import * as THREE from './three.module.min.js';
     var styles = getComputedStyle(root);
     var isDark = root.getAttribute('data-theme') === 'dark';
 
-    var field = new THREE.Color(cssVar(styles, '--field', isDark ? '#161920' : '#E6ECF4'));
-    var surface = new THREE.Color(cssVar(styles, '--surface', isDark ? '#1E222B' : '#FFFFFF'));
-    var surface2 = new THREE.Color(cssVar(styles, '--surface-2', isDark ? '#252A35' : '#F7F9FC'));
-    var line = new THREE.Color(cssVar(styles, '--line', isDark ? '#2C3240' : '#E2E8F0'));
-    var lineStrong = new THREE.Color(cssVar(styles, '--line-strong', isDark ? '#3C4456' : '#CBD5E1'));
-    var ink = new THREE.Color(cssVar(styles, '--ink', isDark ? '#E2E6EE' : '#111827'));
-    var ink2 = new THREE.Color(cssVar(styles, '--ink-2', isDark ? '#ABB3C2' : '#475569'));
-    var ink3 = new THREE.Color(cssVar(styles, '--ink-3', isDark ? '#8791A3' : '#606A7A'));
-    var orange = new THREE.Color(cssVar(styles, '--series-out', '#E4713A'));
+    var field = new THREE.Color(cssVar(styles, '--field', isDark ? '#121211' : '#EAEAE7'));
+    var surface = new THREE.Color(cssVar(styles, '--surface', isDark ? '#191918' : '#FFFFFF'));
+    var surface2 = new THREE.Color(cssVar(styles, '--surface-2', isDark ? '#222220' : '#F4F4F2'));
+    var line = new THREE.Color(cssVar(styles, '--line', isDark ? '#272725' : '#E6E6E3'));
+    var lineStrong = new THREE.Color(cssVar(styles, '--line-strong', isDark ? '#363633' : '#D4D4CF'));
+    var ink = new THREE.Color(cssVar(styles, '--ink', isDark ? '#E5E5E0' : '#0B0B0B'));
+    var ink2 = new THREE.Color(cssVar(styles, '--ink-2', isDark ? '#A3A39D' : '#52524E'));
+    var ink3 = new THREE.Color(cssVar(styles, '--ink-3', isDark ? '#80807A' : '#888883'));
+    var orange = new THREE.Color(cssVar(styles, '--signal', isDark ? '#E05A32' : '#E5481A'));
 
     // Chỉ dùng các sắc độ trung tính nội suy từ biến CSS hiện có
     var boxLight = isDark
@@ -111,11 +115,11 @@ import * as THREE from './three.module.min.js';
   scene.background = pal.field.clone();
   scene.fog = new THREE.Fog(pal.field.clone(), 34, 58);
 
-  // Ánh sáng dịu 3 hướng để 3 mặt hộp isometric chênh nhau nhẹ về độ sáng, không chói
-  var hemiLight = new THREE.HemisphereLight(0xffffff, 0xd8dee9, 1.35);
+  // Ánh sáng dịu ấm 3 hướng, tự hạ cường độ trong Dark Mode để mặt thùng 3D không bị lóa trắng
+  var hemiLight = new THREE.HemisphereLight(0xfcfbf7, 0xdedbd2, pal.isDark ? 1.02 : 1.28);
   scene.add(hemiLight);
 
-  var keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
+  var keyLight = new THREE.DirectionalLight(0xfffdf8, pal.isDark ? 0.78 : 0.92);
   keyLight.position.set(-9, 17, 11);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(1024, 1024);
@@ -411,8 +415,9 @@ import * as THREE from './three.module.min.js';
 
     world.add(holder);
 
-    cartons.push({
+    var cartonObj = {
       group: holder,
+      mesh: mesh,
       baseX: x,
       baseY: y + h / 2,
       baseZ: z,
@@ -426,7 +431,9 @@ import * as THREE from './three.module.min.js';
       slideTo: 0,
       slideT: 1,
       slideDur: 1.5
-    });
+    };
+    mesh.userData.carton = cartonObj;
+    cartons.push(cartonObj);
   }
 
   var skuCounter = 104;
@@ -469,6 +476,7 @@ import * as THREE from './three.module.min.js';
       }
     }
   });
+  setHudCount(cartons.length);
 
   /* ---------- 6. Xe nâng nhỏ (Miniature Forklift) ---------- */
   var forklift = new THREE.Group();
@@ -670,7 +678,10 @@ import * as THREE from './three.module.min.js';
   function trySpawnSkuTag(carton) {
     if (!skuPool.length || W < 520) return;
     var pos = projectToScreen(carton.group.position.x, carton.baseY + carton.h * 0.5 + 0.25, carton.group.position.z);
-    if (pos.x < 40 || pos.x > (W >= 1024 ? W - 490 : W - 40) || pos.y < 36 || pos.y > H - 30) return;
+    var maxX = W >= 1024 ? W - 495 : W - 56;
+    var minY = W >= 1024 ? 170 : 126;
+    var maxY = W >= 1024 ? H - 78 : H - 56;
+    if (pos.x < 48 || pos.x > maxX || pos.y < minY || pos.y > maxY) return;
 
     // Tránh các nhãn SKU đè chồng lên nhau
     for (var i = 0; i < skuPool.length; i++) {
@@ -687,6 +698,7 @@ import * as THREE from './three.module.min.js';
         slot.sx = pos.x;
         slot.sy = pos.y;
         slot.el.textContent = carton.sku;
+        setHudSku(carton.sku);
         return;
       }
     }
@@ -762,6 +774,8 @@ import * as THREE from './three.module.min.js';
 
     shadowMat.color.copy(pal.ink);
     shadowMat.opacity = pal.isDark ? 0.17 : 0.075;
+    hemiLight.intensity = pal.isDark ? 1.02 : 1.28;
+    keyLight.intensity = pal.isDark ? 0.78 : 0.92;
 
     rackMat.color.copy(pal.rackFrame);
     deckMat.color.copy(pal.rackDeck);
@@ -832,12 +846,12 @@ import * as THREE from './three.module.min.js';
     camera.lookAt(lookTarget);
 
     // Khung chiếu vừa khít bên trái form trên Laptop, hoặc toàn ngang trên iPad / Điện thoại
-    var freeW = narrow ? W : Math.max(420, W - 472);
+    var freeW = narrow ? W : Math.max(420, W - 486);
     var zoomScale = 1 - enterZoom * 0.36;
-    var unitsPerPx = Math.max((narrow ? 14.5 : 16.2) / freeW, (narrow ? 9.4 : 11.4) / H) * zoomScale;
+    var unitsPerPx = Math.max((narrow ? 14.2 : 16.0) / freeW, (narrow ? 9.2 : 11.8) / H) * zoomScale;
 
-    var cx = (tablet ? W * 0.55 : freeW * 0.5) + (W - freeW) * 0.5 * enterZoom;
-    var cy = H * (tablet ? 0.58 : narrow ? 0.53 : 0.55);
+    var cx = (tablet ? W * 0.54 : narrow ? W * 0.5 : freeW * 0.51) + (W - freeW) * 0.5 * enterZoom;
+    var cy = H * (tablet ? 0.61 : narrow ? 0.57 : 0.61);
 
     camera.left = -cx * unitsPerPx;
     camera.right = (W - cx) * unitsPerPx;
@@ -860,6 +874,62 @@ import * as THREE from './three.module.min.js';
   });
   window.addEventListener('kho:enter', function () {
     entering = true;
+  });
+
+  // Gợn quét SKU theo phím gõ biểu mẫu (kho:type) & click trực tiếp vào kiện hàng 3D
+  var lastTypePulse = 0;
+  function pulseCarton(c, forceTag) {
+    if (!c) return;
+    c.scanAge = 0.001;
+    setHudSku(c.sku);
+    if (forceTag) {
+      // Nếu bể tag đầy thì tái sử dụng tag già nhất cho thao tác chủ động của người dùng
+      var hasFree = skuPool.some(function (s) { return !s.active; });
+      if (!hasFree && skuPool.length) {
+        var oldest = skuPool[0];
+        for (var i = 1; i < skuPool.length; i++) {
+          if (skuPool[i].age > oldest.age) oldest = skuPool[i];
+        }
+        oldest.active = false;
+      }
+    }
+    trySpawnSkuTag(c);
+    if (still) {
+      c.scanEdgeMat.opacity = 0.9;
+      renderFrame();
+    }
+  }
+
+  window.addEventListener('kho:type', function () {
+    var now = performance.now();
+    if (now - lastTypePulse < 110 || !cartons.length) return;
+    lastTypePulse = now;
+    var pick = cartons[Math.floor(Math.random() * cartons.length)];
+    pulseCarton(pick, false);
+  });
+
+  var raycaster = new THREE.Raycaster();
+  var pointerNDC = new THREE.Vector2();
+  var cartonMeshes = cartons.map(function (c) { return c.mesh; });
+
+  canvas.addEventListener('pointerdown', function (e) {
+    if (!W || !H || !cartonMeshes.length) return;
+    var rect = canvas.getBoundingClientRect();
+    pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNDC, camera);
+    var hits = raycaster.intersectObjects(cartonMeshes, false);
+    if (hits.length && hits[0].object && hits[0].object.userData.carton) {
+      var hitCarton = hits[0].object.userData.carton;
+      pulseCarton(hitCarton, true);
+      if (!still && hitCarton.slideT >= 1) {
+        var isOut = Math.abs(hitCarton.slideOffset) > 0.05;
+        hitCarton.slideFrom = hitCarton.slideOffset;
+        hitCarton.slideTo = isOut ? 0 : hitCarton.slideDir * 0.44;
+        hitCarton.slideT = 0;
+        hitCarton.slideDur = 0.85;
+      }
+    }
   });
 
   var clockTime = still ? 1.8 : 0;
