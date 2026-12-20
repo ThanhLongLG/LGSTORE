@@ -1,0 +1,12 @@
+
+/* Trang tài khoản: đổi mật khẩu */
+.account { max-width: 460px; margin: 24px auto; }
+.account__form { display: grid; gap: 16px; margin-top: 16px; }
+.account__form .btn { justify-self: start; }
+.account__notice { margin-top: 12px; color: var(--ink-3); }
+.account__error { margin-top: 12px; color: var(--danger); font-weight: 600; }
+
+@media (max-width: 640px) {
+  .account { margin: 12px auto; }
+  .account__form .btn { justify-self: stretch; }
+}
