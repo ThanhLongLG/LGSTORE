@@ -1,0 +1,307 @@
+// KHO.CTRL – ERD giai đoạn 1 (GĐ1)
+// Dán toàn bộ file này vào https://dbdiagram.io để xem sơ đồ.
+// Giải thích chi tiết: docs/04_DATABASE_ERD.md
+// Nguồn: docs/02_USE_CASE.md (UC, BR, NFR) và docs/03_CLASS_DIAGRAM.md
+// Quy ước: khóa chính là id; khóa ngoại là <tên bảng số ít>_id (riêng created_by, approved_by trỏ tới users);
+//          giá trị enum lưu chữ thường, kiểm tra bằng CHECK; tiền dùng numeric(12,2) (NFR-07);
+//          thời gian dùng timestamptz (khớp db.DateTime(timezone=True) trong model).
+
+Project kho_ctrl {
+  database_type: 'PostgreSQL'
+  Note: 'Hệ thống quản lý kho KHO.CTRL – thiết kế database GĐ1'
+}
+
+// ============================================================
+// 1. Người dùng và nhật ký
+// ============================================================
+
+Table users {
+  id serial [pk]
+  username varchar(50) [not null, unique]
+  email varchar(120) [not null, unique, note: 'Lưu chữ thường']
+  full_name varchar(120) [not null]
+  phone varchar(20)
+  role varchar(20) [not null, default: 'staff', check: `role IN ('admin', 'staff')`, note: 'admin = Manager trong tài liệu']
+  password_hash varchar(255) [not null, note: 'PASSWORD_PEPPER + scrypt (NFR-01)']
+  is_active_account boolean [not null, default: true, note: 'false = bị khóa (BR-18)']
+  must_change_password boolean [not null, default: false, note: 'Bật khi admin đặt lại mật khẩu (BR-20)']
+  resigned_at timestamptz [note: 'Có giá trị = đã nghỉ việc, không mở lại tài khoản (BR-17)']
+  created_at timestamptz [not null, default: `now()`]
+
+  checks {
+    `resigned_at IS NULL OR is_active_account = false` [name: 'ck_users_resigned_locked']
+  }
+
+  Note: 'Vừa là hồ sơ nhân viên (UC-07) vừa là tài khoản đăng nhập (UC-08). Không xóa dòng (BR-18).'
+}
+
+Table activity_logs {
+  id bigserial [pk]
+  user_id int [not null]
+  action varchar(50) [not null, note: 'Ví dụ: approve_document, cancel_order, change_role']
+  target_type varchar(50)
+  target_id int
+  detail text
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, created_at) [name: 'ix_logs_user_time']
+    (target_type, target_id) [name: 'ix_logs_target']
+  }
+
+  Note: 'Chỉ thêm mới, không sửa, không xóa (BR-21, NFR-03)'
+}
+
+// ============================================================
+// 2. Danh mục, sản phẩm, kho, tồn kho, nhà cung cấp
+// ============================================================
+
+Table categories {
+  id serial [pk]
+  name varchar(100) [not null, unique]
+  description text
+
+  Note: 'Còn sản phẩm thì không được xóa (BR-08)'
+}
+
+Table products {
+  id serial [pk]
+  category_id int [not null]
+  code varchar(30) [not null, unique, note: 'BR-05']
+  name varchar(150) [not null]
+  unit varchar(20) [not null, note: 'Đơn vị tính: thùng, chai, hộp...']
+  price numeric(12,2) [not null, default: 0, check: `price >= 0`]
+  min_stock int [not null, default: 0, check: `min_stock >= 0`, note: 'Dùng cho báo cáo hàng sắp hết (UC-05.5)']
+  status varchar(20) [not null, default: 'active', check: `status IN ('active', 'discontinued')`, note: 'BR-06, BR-07']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    category_id [name: 'ix_products_category']
+  }
+}
+
+Table warehouses {
+  id serial [pk]
+  code varchar(20) [not null, unique]
+  name varchar(100) [not null]
+  address varchar(255)
+
+  Note: 'GĐ1 chỉ có một kho, tạo sẵn khi khởi tạo hệ thống'
+}
+
+Table stocks {
+  product_id int [not null]
+  warehouse_id int [not null]
+  quantity int [not null, default: 0, check: `quantity >= 0`, note: 'Tồn không được âm (BR-02)']
+
+  indexes {
+    (product_id, warehouse_id) [pk]
+  }
+
+  Note: '''
+  Chỉ thay đổi khi duyệt phiếu (BR-03).
+  Khi duyệt mọi loại phiếu: INSERT ... ON CONFLICT DO NOTHING dòng còn thiếu, rồi SELECT ... FOR UPDATE theo thứ tự product_id (NFR-05).
+  '''
+}
+
+Table suppliers {
+  id serial [pk]
+  name varchar(150) [not null]
+  tax_code varchar(20) [not null, unique, note: 'BR-15']
+  phone varchar(20)
+  email varchar(120)
+  address varchar(255)
+  status varchar(20) [not null, default: 'active', check: `status IN ('active', 'stopped')`, note: 'BR-16']
+}
+
+// ============================================================
+// 3. Đơn hàng (đơn mua + đơn bán chung một bảng)
+// ============================================================
+
+Table orders {
+  id serial [pk]
+  code varchar(20) [not null, unique]
+  type varchar(10) [not null, check: `type IN ('purchase', 'sales')`]
+  status varchar(30) [not null, default: 'pending']
+  supplier_id int [note: 'Chỉ đơn mua']
+  recipient_name varchar(100) [note: 'Chỉ đơn bán (BR-25)']
+  recipient_phone varchar(20) [note: 'Chỉ đơn bán (BR-25)']
+  shipping_address varchar(255) [note: 'Chỉ đơn bán (BR-25)']
+  created_by int [not null]
+  approved_by int
+  created_at timestamptz [not null, default: `now()`]
+  approved_at timestamptz
+  note text
+
+  checks {
+    `(type = 'purchase' AND status IN ('pending', 'approved', 'partially_received', 'completed', 'cancelled'))
+      OR (type = 'sales' AND status IN ('pending', 'approved', 'shipped', 'cancelled'))` [name: 'ck_orders_status']
+    `type <> 'purchase' OR (supplier_id IS NOT NULL AND recipient_name IS NULL AND recipient_phone IS NULL AND shipping_address IS NULL)` [name: 'ck_orders_purchase_fields']
+    `type <> 'sales' OR (supplier_id IS NULL AND recipient_name IS NOT NULL AND recipient_phone IS NOT NULL AND shipping_address IS NOT NULL)` [name: 'ck_orders_sales_fields']
+    `(approved_by IS NULL) = (approved_at IS NULL)` [name: 'ck_orders_approved_pair']
+    `(status <> 'pending' OR approved_by IS NULL) AND (status IN ('pending', 'cancelled') OR approved_by IS NOT NULL)` [name: 'ck_orders_approved_status']
+  }
+
+  indexes {
+    (type, status) [name: 'ix_orders_type_status']
+    supplier_id [name: 'ix_orders_supplier']
+  }
+
+  Note: '''
+  Chỉ sửa khi pending (BR-09).
+  Không hủy khi đã có phiếu duyệt hoặc còn phiếu pending theo đơn, báo rõ mã phiếu (BR-10).
+  Đơn bị hủy có thể đã duyệt hoặc chưa, nên ck_orders_approved_status không ràng buộc approved_by khi cancelled.
+  '''
+}
+
+Table order_lines {
+  id serial [pk]
+  order_id int [not null]
+  product_id int [not null]
+  quantity int [not null, check: `quantity > 0`]
+  unit_price numeric(12,2) [not null, check: `unit_price >= 0`]
+
+  indexes {
+    (order_id, product_id) [unique]
+  }
+}
+
+// ============================================================
+// 4. Phiếu kho (nhập + xuất + điều chỉnh chung một bảng) và thẻ kho
+// ============================================================
+
+Table stock_documents {
+  id serial [pk]
+  code varchar(20) [not null, unique]
+  type varchar(12) [not null, check: `type IN ('import', 'export', 'adjustment')`]
+  status varchar(12) [not null, default: 'pending', check: `status IN ('pending', 'approved', 'cancelled')`]
+  warehouse_id int [not null]
+  supplier_id int [note: 'Chỉ phiếu nhập, bắt buộc; có đơn mua thì lấy theo đơn (UC-01.1)']
+  purchase_order_id int [note: 'Chỉ phiếu nhập, không bắt buộc: đơn mua đã duyệt']
+  sales_order_id int [note: 'Chỉ phiếu xuất, bắt buộc: đơn bán đã duyệt (BR-24)']
+  created_by int [not null]
+  approved_by int
+  created_at timestamptz [not null, default: `now()`]
+  approved_at timestamptz
+  note text
+
+  checks {
+    `type <> 'import' OR (supplier_id IS NOT NULL AND sales_order_id IS NULL)` [name: 'ck_docs_import_fields']
+    `type <> 'export' OR (sales_order_id IS NOT NULL AND supplier_id IS NULL AND purchase_order_id IS NULL)` [name: 'ck_docs_export_fields']
+    `type <> 'adjustment' OR (supplier_id IS NULL AND purchase_order_id IS NULL AND sales_order_id IS NULL)` [name: 'ck_docs_adjustment_fields']
+    `(status = 'approved') = (approved_by IS NOT NULL AND approved_at IS NOT NULL)` [name: 'ck_docs_approved']
+    `(approved_by IS NULL) = (approved_at IS NULL)` [name: 'ck_docs_approved_pair']
+  }
+
+  indexes {
+    (type, status) [name: 'ix_docs_type_status']
+    purchase_order_id [name: 'ix_docs_purchase_order']
+    sales_order_id [name: 'ix_docs_sales_order']
+  }
+
+  Note: '''
+  Luồng: pending -> approved | cancelled. Chỉ sửa/hủy khi pending (BR-01, BR-04).
+  Duyệt trong một transaction: kiểm tra lại đơn, khóa dòng stocks, cập nhật tồn, ghi stock_movements, ghi activity_logs
+  (BR-03, BR-10, BR-26, NFR-03, NFR-05).
+  purchase_order_id / sales_order_id đều trỏ tới orders.id; database không biết đơn đó là loại gì,
+  nên code phải kiểm tra orders.type khi lập phiếu và khi duyệt.
+  Thêm bằng migration (DBML chưa hỗ trợ index có điều kiện):
+    CREATE UNIQUE INDEX uq_docs_one_approved_export ON stock_documents (sales_order_id)
+      WHERE type = 'export' AND status = 'approved';   -- BR-24
+  '''
+}
+
+Table stock_document_lines {
+  id serial [pk]
+  document_id int [not null]
+  product_id int [not null]
+  quantity int [not null, check: `quantity <> 0`, note: 'Nhập/xuất: dương. Điều chỉnh: dương = tăng, âm = giảm (BR-27)']
+  unit_price numeric(12,2) [check: `unit_price >= 0`]
+  reason varchar(255) [note: 'Bắt buộc với phiếu điều chỉnh, kiểm tra trong code (BR-27)']
+
+  indexes {
+    (document_id, product_id) [unique]
+  }
+
+  Note: 'Dấu của quantity và việc bắt buộc reason phụ thuộc stock_documents.type, nên kiểm tra trong code'
+}
+
+Table stock_movements {
+  id bigserial [pk]
+  product_id int [not null]
+  warehouse_id int [not null]
+  document_id int [not null]
+  type varchar(12) [not null, check: `type IN ('import', 'export', 'adjustment')`, note: 'Chép từ stock_documents.type']
+  quantity int [not null, check: `quantity <> 0`, note: 'Mang dấu: + vào kho, - ra kho']
+  balance_after int [not null, check: `balance_after >= 0`, note: 'Tồn sau biến động']
+  created_by int [not null, note: 'Người duyệt phiếu']
+  created_at timestamptz [not null, default: `now()`]
+
+  checks {
+    `(type = 'import' AND quantity > 0) OR (type = 'export' AND quantity < 0) OR type = 'adjustment'` [name: 'ck_movements_sign']
+  }
+
+  indexes {
+    (document_id, product_id, warehouse_id) [unique, name: 'uq_movements_document_product']
+    (product_id, warehouse_id, created_at) [name: 'ix_movements_product_time']
+  }
+
+  Note: 'Thẻ kho (UC-01.10). Chỉ thêm mới, không sửa, không xóa (BR-26)'
+}
+
+// ============================================================
+// Quan hệ
+// delete: cascade chỉ cho 2 quan hệ hợp thành (đơn -> dòng đơn, phiếu -> dòng phiếu).
+// Còn lại restrict: hệ thống chỉ khóa/ngừng, không xóa dữ liệu (BR-06, BR-18, BR-26).
+// ============================================================
+
+Ref: activity_logs.user_id > users.id [delete: restrict]
+
+Ref: products.category_id > categories.id [delete: restrict]
+Ref: stocks.product_id > products.id [delete: restrict]
+Ref: stocks.warehouse_id > warehouses.id [delete: restrict]
+
+Ref: orders.supplier_id > suppliers.id [delete: restrict]
+Ref: orders.created_by > users.id [delete: restrict]
+Ref: orders.approved_by > users.id [delete: restrict]
+Ref: order_lines.order_id > orders.id [delete: cascade]
+Ref: order_lines.product_id > products.id [delete: restrict]
+
+Ref: stock_documents.warehouse_id > warehouses.id [delete: restrict]
+Ref: stock_documents.supplier_id > suppliers.id [delete: restrict]
+Ref: stock_documents.purchase_order_id > orders.id [delete: restrict]
+Ref: stock_documents.sales_order_id > orders.id [delete: restrict]
+Ref: stock_documents.created_by > users.id [delete: restrict]
+Ref: stock_documents.approved_by > users.id [delete: restrict]
+Ref: stock_document_lines.document_id > stock_documents.id [delete: cascade]
+Ref: stock_document_lines.product_id > products.id [delete: restrict]
+
+Ref: stock_movements.product_id > products.id [delete: restrict]
+Ref: stock_movements.warehouse_id > warehouses.id [delete: restrict]
+Ref: stock_movements.document_id > stock_documents.id [delete: restrict]
+Ref: stock_movements.created_by > users.id [delete: restrict]
+
+// Nhóm bảng (dbdiagram tô màu theo nhóm)
+TableGroup nguoi_dung {
+  users
+  activity_logs
+}
+
+TableGroup danh_muc_kho {
+  categories
+  products
+  warehouses
+  stocks
+  suppliers
+}
+
+TableGroup don_hang {
+  orders
+  order_lines
+}
+
+TableGroup phieu_kho {
+  stock_documents
+  stock_document_lines
+  stock_movements
+}

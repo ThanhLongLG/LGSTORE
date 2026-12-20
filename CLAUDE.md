@@ -40,13 +40,17 @@ Người dùng đang học và tự viết code. Mặc định là **hướng d�
 - Cuối mỗi bước con có mục **✅ Kiểm tra** với lệnh cụ thể và kết quả mong đợi, kèm commit gợi ý (liệt kê đúng file cần `git add`).
 - Khi người dùng dán lỗi: nói ngắn gọn lỗi là gì và nguyên nhân, rồi đưa cách sửa. Nếu log có lộ mật khẩu hay khóa bí mật thì nhắc họ.
 - Trả lời bằng tiếng Việt. Mô tả PR viết bằng tiếng Anh theo mẫu Summary / Changes / Notes; PR có code thì thêm How to test và Screenshots.
+  - **Summary**: 1–2 câu; người đọc chỉ cần đọc phần này là hiểu PR.
+  - **Changes**: gạch đầu dòng, mỗi dòng mở đầu bằng động từ (Add, Update, Fix, Remove), giống cách viết commit.
+  - **Notes**: những gì người review cần biết, ví dụ phần còn thiếu, link tạm thời bị hỏng, có cần chạy lại gì không.
 
 ## Tài liệu
 
 - `docs/PROJECT_OVERVIEW.md`: mục tiêu, phạm vi, giai đoạn (GĐ1 bản lõi, GĐ2 kết nối web bán hàng, GĐ3 mở rộng), công nghệ.
 - `docs/02_USE_CASE.md`: actor, use case (`UC-xx.y`), quy tắc nghiệp vụ (`BR-xx`), yêu cầu phi chức năng (`NFR-xx`), có cột GĐ cho từng mục. **Chỉ code các mục GĐ1** trừ khi người dùng yêu cầu khác.
+- `docs/03_CLASS_DIAGRAM.md`: sơ đồ lớp GĐ1. `docs/04_DATABASE_ERD.md` + nguồn `docs/erd.dbml`: bảng, cột, ràng buộc PostgreSQL; **lấy làm chuẩn khi viết model và migration** (sửa `erd.dbml` trước rồi cập nhật tài liệu).
 - Đối chiếu vai trò: Manager trong tài liệu = `admin` trong code; Staff = `staff`.
-- Nhân viên và tài khoản là cùng một dòng trong bảng `users` (không có bảng nhân viên riêng). UC-07 lo hồ sơ (thêm nhân viên là tạo luôn tài khoản; cho nghỉ việc là ghi `resigned_at` và khóa, không mở lại được, BR-17); UC-08 lo quyền, khóa/mở, đặt lại mật khẩu. Cột `resigned_at` (và cột bắt đổi mật khẩu cho BR-20) chưa có trong model, sẽ thêm khi làm ERD.
+- Nhân viên và tài khoản là cùng một dòng trong bảng `users` (không có bảng nhân viên riêng). UC-07 lo hồ sơ (thêm nhân viên là tạo luôn tài khoản; cho nghỉ việc là ghi `resigned_at` và khóa, không mở lại được, BR-17); UC-08 lo quyền, khóa/mở, đặt lại mật khẩu. Các cột `phone`, `must_change_password` (BR-20), `resigned_at` đã có trong ERD nhưng chưa có trong model `User`.
 - GĐ1 có 3 loại phiếu: nhập (chọn đơn mua đã duyệt nếu có), xuất (theo đơn bán), điều chỉnh (UC-01.11, chỉ Manager lập và sửa, BR-27). Phiếu đã duyệt mà sai thì lập phiếu điều chỉnh, không sửa phiếu cũ.
 - GĐ1 không lưu hạn sử dụng; hạn dùng quản lý theo lô ở GĐ3. Không thêm cột hạn dùng vào `products`.
 
@@ -71,7 +75,7 @@ Người dùng đang học và tự viết code. Mặc định là **hướng d�
 
 - Trang login còn form đăng ký và quên mật khẩu (`login.js` đang chặn gửi). Cần **gỡ bỏ**, không làm backend: tài khoản tạo khi admin thêm nhân viên (UC-07.3), mật khẩu do admin đặt lại (UC-08.5, BR-20).
 - Trang `/` chưa có `@login_required` (NFR-02).
-- `docs/README.md` liệt kê các file `01_` đến `12_` nhưng phần lớn chưa tồn tại; hiện có `docs/PROJECT_OVERVIEW.md` và `docs/02_USE_CASE.md`.
+- `docs/README.md` liệt kê các file `01_` đến `12_` nhưng phần lớn chưa tồn tại; hiện có `PROJECT_OVERVIEW.md`, `02_USE_CASE.md`, `03_CLASS_DIAGRAM.md`, `04_DATABASE_ERD.md`.
 
 ## Quy tắc nghiệp vụ
 
