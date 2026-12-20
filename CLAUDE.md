@@ -50,7 +50,7 @@ Người dùng đang học và tự viết code. Mặc định là **hướng d�
 - `docs/02_USE_CASE.md`: actor, use case (`UC-xx.y`), quy tắc nghiệp vụ (`BR-xx`), yêu cầu phi chức năng (`NFR-xx`), có cột GĐ cho từng mục. **Chỉ code các mục GĐ1** trừ khi người dùng yêu cầu khác.
 - `docs/03_CLASS_DIAGRAM.md`: sơ đồ lớp GĐ1. `docs/04_DATABASE_ERD.md` + nguồn `docs/erd.dbml`: bảng, cột, ràng buộc PostgreSQL; **lấy làm chuẩn khi viết model và migration** (sửa `erd.dbml` trước rồi cập nhật tài liệu).
 - Đối chiếu vai trò: Manager trong tài liệu = `admin` trong code; Staff = `staff`.
-- Nhân viên và tài khoản là cùng một dòng trong bảng `users` (không có bảng nhân viên riêng). UC-07 lo hồ sơ (thêm nhân viên là tạo luôn tài khoản; cho nghỉ việc là ghi `resigned_at` và khóa, không mở lại được, BR-17); UC-08 lo quyền, khóa/mở, đặt lại mật khẩu. Các cột `phone`, `must_change_password` (BR-20), `resigned_at` đã có trong ERD nhưng chưa có trong model `User`.
+- Nhân viên và tài khoản là cùng một dòng trong bảng `users` (không có bảng nhân viên riêng). UC-07 lo hồ sơ (thêm nhân viên là tạo luôn tài khoản; cho nghỉ việc là ghi `resigned_at` và khóa, không mở lại được, BR-17); UC-08 lo quyền, khóa/mở, đặt lại mật khẩu. Model `User` đã có `phone`, `must_change_password`, `resigned_at` và 2 `CHECK` (`ck_users_role`, `ck_users_resigned_locked`).
 - GĐ1 có 3 loại phiếu: nhập (chọn đơn mua đã duyệt nếu có), xuất (theo đơn bán), điều chỉnh (UC-01.11, chỉ Manager lập và sửa, BR-27). Phiếu đã duyệt mà sai thì lập phiếu điều chỉnh, không sửa phiếu cũ.
 - GĐ1 không lưu hạn sử dụng; hạn dùng quản lý theo lô ở GĐ3. Không thêm cột hạn dùng vào `products`.
 
@@ -65,7 +65,7 @@ Người dùng đang học và tự viết code. Mặc định là **hướng d�
 
 **CSRF bật toàn cục:** mọi form POST phải có `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">`, nếu không sẽ bị lỗi 400.
 
-**Đăng nhập:** ô `identity` nhận email (so khớp chữ thường) hoặc username, nên email phải lưu dạng chữ thường. Mật khẩu được trộn với `PASSWORD_PEPPER` bằng HMAC-SHA256 rồi mới băm (scrypt), nên luôn đi qua `User.set_password` / `check_password`, không gọi thẳng `generate_password_hash`. Có 2 vai trò: `admin` và `staff`. Khóa tài khoản bằng `is_active_account = False` thay vì xóa (BR-18).
+**Đăng nhập:** ô `identity` nhận email (so khớp chữ thường) hoặc username, nên email phải lưu dạng chữ thường. Mật khẩu được trộn với `PASSWORD_PEPPER` bằng HMAC-SHA256 rồi mới băm (scrypt), nên luôn đi qua `User.set_password` / `check_password`, không gọi thẳng `generate_password_hash`. Có 2 vai trò: `admin` và `staff`. Khóa tài khoản bằng `is_active_account = False` thay vì xóa (BR-18). Khi `must_change_password` bật, hook `require_password_change` (`before_app_request` trong `auth/routes.py`) chuyển mọi trang về `/change-password` (BR-20); route mới của module khác không cần làm gì thêm, nhưng endpoint nào phải vào được trong lúc đó thì thêm vào `ALLOWED_WHILE_MUST_CHANGE`.
 
 **Template:** trang trong app kế thừa `base.html` (sidebar, topbar, footer; phần `<head>` dùng chung ở `partials/head.html`) và truyền `active_page` để tô sáng mục trên sidebar (các `key` nằm trong `partials/sidebar.html`). Riêng `login.html` là trang độc lập, không kế thừa `base.html` nhưng dùng chung `head.html`, `brand.html`, `theme_toggle.html`. Topbar đọc `current_user`; đăng xuất là form POST kèm CSRF. Dữ liệu mẫu trong `index.html` nằm trong khối `{% if x is not defined %}`: truyền biến cùng tên từ route là tự thay thế.
 
@@ -73,8 +73,8 @@ Người dùng đang học và tự viết code. Mặc định là **hướng d�
 
 ## Phần chưa hoàn thiện
 
-- Trang login còn form đăng ký và quên mật khẩu (`login.js` đang chặn gửi). Cần **gỡ bỏ**, không làm backend: tài khoản tạo khi admin thêm nhân viên (UC-07.3), mật khẩu do admin đặt lại (UC-08.5, BR-20).
-- Trang `/` chưa có `@login_required` (NFR-02).
+- Chưa có trang quản lý nhân viên và tài khoản (UC-07, UC-08): thêm nhân viên, phân quyền, khóa/mở, cho nghỉ việc, đặt lại mật khẩu (bật `must_change_password`). Hiện chỉ tạo được admin bằng `flask auth create-admin`.
+- Hàm `login` luôn chuyển về `home` và bỏ qua `?next=`; khi xử lý phải chặn chuyển hướng ra ngoài site (open redirect).
 - `docs/README.md` liệt kê các file `01_` đến `12_` nhưng phần lớn chưa tồn tại; hiện có `PROJECT_OVERVIEW.md`, `02_USE_CASE.md`, `03_CLASS_DIAGRAM.md`, `04_DATABASE_ERD.md`.
 
 ## Quy tắc nghiệp vụ
