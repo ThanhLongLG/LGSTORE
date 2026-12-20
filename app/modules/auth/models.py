@@ -13,14 +13,26 @@ def _apply_pepper(raw_password):
 
 class User(UserMixin, db.Model):
     __tablename__ = "users"
-
+    __table_args__ = (
+        db.CheckConstraint("role IN ('admin', 'staff')", name="ck_users_role"),
+        # BR-17: đã nghỉ việc thì tài khoản phải bị khóa
+        db.CheckConstraint(
+            "resigned_at IS NULL OR is_active_account = false",
+            name="ck_users_resigned_locked",
+        ),
+    )
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(50), unique=True, nullable=False)    # mã NV, vd: nv.kho01
     email = db.Column(db.String(120), unique=True, nullable=False)
     full_name = db.Column(db.String(120), nullable=False)
+    phone = db.Column(db.String(20))
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, default="staff")   # "admin" hoặc "staff"
     is_active_account = db.Column(db.Boolean, nullable=False, default=True)
+    must_change_password = db.Column(
+        db.Boolean, nullable=False, default=False, server_default=db.false()
+    )                                                                      # BR-20
+    resigned_at = db.Column(db.DateTime(timezone=True))                    # BR-17: có giá trị = đã nghỉ việc
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
     
     def set_password(self, raw_password):
