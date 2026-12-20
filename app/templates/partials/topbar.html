@@ -66,13 +66,13 @@
 
   {% if current_user.is_authenticated %}
   {% set initials = current_user.full_name.split()|map('first')|list %}
-  <span class="user" title="{{ current_user.full_name }}">
+  <a class="user" href="{{ url_for('auth.change_password') }}" title="{{ current_user.full_name }} · Đổi mật khẩu">
     <span class="user__pic" aria-hidden="true">{{ ((initials[0] ~ initials[-1]) if initials|length > 1 else current_user.username[:2])|upper }}</span>
     <span class="user__info">
       <span class="user__name">{{ current_user.username }}</span>
       <span class="user__role">{{ current_user.role|upper }}</span>
     </span>
-  </span>
+  </a>
   {# Đăng xuất bắt buộc POST (route chỉ nhận POST) nên cần form kèm CSRF #}
   <form action="{{ url_for('auth.logout') }}" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

@@ -1,7 +1,7 @@
 import os
 
 from flask import Flask, render_template
-
+from flask_login import login_required
 from app.config import Config
 from app.extensions import db, migrate, login_manager, csrf
 
@@ -32,6 +32,7 @@ def Create_app(config_class=Config):
     app.register_blueprint(auth_bp)
 
     @app.get("/")
+    @login_required
     def home():
         # Trang tổng quan: chỉ render giao diện với dữ liệu mẫu (khai báo trong template).
         return render_template("index.html", active_page="dashboard", page_title="Tổng quan")
