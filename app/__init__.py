@@ -31,6 +31,9 @@ def Create_app(config_class=Config):
     from app.modules.auth import auth_bp
     app.register_blueprint(auth_bp)
 
+    from app.modules.activity import activity_bp
+    app.register_blueprint(activity_bp)
+
     @app.get("/")
     @login_required
     def home():
