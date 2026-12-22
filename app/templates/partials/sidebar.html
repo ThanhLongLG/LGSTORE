@@ -1,6 +1,6 @@
 {#
   Sidebar bo góc nổi bên trái:
-  - Desktop (>= 1024px): thanh điều hướng 252px có phân nhóm & mã phân hệ 00–07.
+  - Desktop (>= 1024px): thanh điều hướng 252px có phân nhóm & mã phân hệ 00–08.
   - Tablet (768–1023px): thanh icon gọn 72px.
   - Mobile (<= 767px): ngăn kéo trượt từ trái + lớp phủ.
 #}
@@ -23,6 +23,14 @@
     {'key': 'report', 'href': '/reports', 'icon': 'chart', 'label': 'Báo cáo', 'code': '07'}
   ]}
 ] %}
+{# Nhóm chỉ admin thấy. Ẩn link cho gọn thôi, còn chặn quyền là việc của @admin_required (NFR-02) #}
+{% if current_user.is_authenticated and current_user.is_admin %}
+  {% set nav_groups = nav_groups + [
+    {'title': 'Hệ thống', 'links': [
+      {'key': 'users', 'href': url_for('users.index'), 'icon': 'user', 'label': 'Nhân viên', 'code': '08'}
+    ]}
+  ] %}
+{% endif %}
 <aside class="sidebar" id="app-sidebar" aria-label="Điều hướng chính">
   <div class="sidebar__brand">
     <a class="brand" href="/" aria-label="KHO.CTRL — về trang tổng quan">
