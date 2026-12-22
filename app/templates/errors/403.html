@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% set active_page = '' %}
+{% set page_title = 'Không có quyền' %}
+
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css') }}">{% endblock %}
+
+{% block content %}
+<section class="card account" aria-labelledby="title-403">
+  <div class="card__head">
+    <h1 class="card__title" id="title-403">Bạn không có quyền vào trang này</h1>
+  </div>
+
+  <div class="account__form">
+    <p>Chức năng này chỉ dành cho quản trị viên. Nếu bạn cần dùng, hãy liên hệ quản trị viên.</p>
+    <a class="btn btn--primary" href="{{ url_for('home') }}">Về trang tổng quan</a>
+  </div>
+</section>
+{% endblock %}

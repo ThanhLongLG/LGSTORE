@@ -1,11 +1,11 @@
 import os
 
-from flask import Flask, render_template
+from flask import Flask, render_template,abort
 from flask_login import login_required
 from app.config import Config
 from app.extensions import db, migrate, login_manager, csrf
-
-
+from app.modules.auth.decorators import admin_required
+ 
 def Create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
@@ -36,5 +36,10 @@ def Create_app(config_class=Config):
     def home():
         # Trang tổng quan: chỉ render giao diện với dữ liệu mẫu (khai báo trong template).
         return render_template("index.html", active_page="dashboard", page_title="Tổng quan")
+    
+    @app.errorhandler(403)
+    def forbidden(error):
+        # NFR-02: abort(403) ở bất kỳ đâu trong app đều hiện trang này
+        return render_template("errors/403.html"), 403
 
     return app
