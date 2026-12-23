@@ -1,5 +1,5 @@
 from flask import flash, redirect, render_template, request, url_for
-from sqlalchemy import and_, or_
+from sqlalchemy import and_
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
@@ -10,6 +10,7 @@ from app.modules.users import services, users_bp
 from app.modules.users.forms import (
     ROLES, read_account, read_profile, validate_account, validate_profile,
 )
+from app.search import matches
 
 PER_PAGE = 20
 
@@ -36,12 +37,7 @@ def index():
     # 2. Dựng câu truy vấn, có bộ lọc nào thì thêm điều kiện đó
     stmt = db.select(User).order_by(User.full_name, User.id)
     if q:
-        stmt = stmt.where(or_(
-            User.full_name.icontains(q, autoescape=True),
-            User.username.icontains(q, autoescape=True),
-            User.email.icontains(q, autoescape=True),
-            User.phone.icontains(q, autoescape=True),
-        ))
+        stmt = stmt.where(matches(q, User.full_name, User.username, User.email, User.phone))
     if role in ROLES:
         stmt = stmt.where(User.role == role)
     if status in STATUSES:

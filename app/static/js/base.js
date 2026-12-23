@@ -460,6 +460,20 @@
         return q.split(/\s+/).every(function (tok) { return hay.indexOf(tok) > -1; });
       });
 
+      // Trang nào có ô tìm ?q= (data-nav-search ở sidebar) thì cho tìm thẳng từ khóa trong trang đó
+      if (q) {
+        var raw = input.value.trim();
+        document.querySelectorAll('.sidebar .nav__link[data-nav-search]').forEach(function (a) {
+          var label = a.querySelector('.nav__text').textContent.trim();
+          filtered.push({
+            group: 'Tìm trong dữ liệu',
+            icon: 'search',
+            title: 'Tìm “' + raw + '” trong ' + label,
+            run: function () { window.location.href = a.getAttribute('href') + '?q=' + encodeURIComponent(raw); }
+          });
+        });
+      }
+
       if (activeIdx >= filtered.length) activeIdx = 0;
 
       if (!filtered.length) {
