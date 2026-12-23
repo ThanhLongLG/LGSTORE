@@ -1,0 +1,11 @@
+/* Trang thêm / sửa dùng chung */
+.form-page { max-width: 760px; margin: 0 auto; }
+.form-page__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; align-items: start; }
+.form-page__grid :is(.quick-select, .csel__btn) { height: 46px; }
+.form-page__buttons { grid-column: 1 / -1; display: flex; gap: 10px; margin-top: 4px; }
+
+@media (max-width: 767.98px) {
+  .form-page { padding: 16px; }
+  .form-page__grid { grid-template-columns: minmax(0, 1fr); }
+  .form-page__buttons .btn { flex: 1; }
+}

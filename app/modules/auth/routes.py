@@ -82,7 +82,7 @@ ALLOWED_WHILE_MUST_CHANGE = {"auth.change_password", "auth.logout", "static"}
 
 @auth_bp.before_app_request
 def require_password_change():
-    """BR-20: vừa được admin đặt lại mật khẩu thì phải đổi trước khi làm việc khác."""
+    """BR-20: mật khẩu do admin đặt (tạo mới hoặc đặt lại) thì phải đổi trước khi làm việc khác."""
     if (
         current_user.is_authenticated
         and current_user.must_change_password

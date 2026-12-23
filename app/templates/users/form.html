@@ -1,0 +1,48 @@
+{# Dùng cho cả thêm (user = None) và sửa (user là người đang sửa) #}
+{% extends "base.html" %}
+{% from "partials/form_fields.html" import text_field %}
+{% set active_page = 'users' %}
+{% set page_title = 'Sửa nhân viên' if user else 'Thêm nhân viên' %}
+
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/form.css') }}">{% endblock %}
+
+{% block content %}
+<section class="card form-page" aria-labelledby="title-user-form">
+  <div class="card__head">
+    <h1 class="card__title" id="title-user-form">{{ page_title }}</h1>
+    {% if user %}<span class="tag tag--neutral">{{ user.username }}</span>{% endif %}
+  </div>
+
+  {% if errors.form %}<p class="flash flash--error" role="alert">{{ errors.form }}</p>{% endif %}
+
+  {# Không ghi action: form gửi về đúng URL đang mở, dùng được cho cả hai trang #}
+  <form class="form-page__grid" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    {{ text_field('full_name', 'Họ tên', data, errors, attrs={'maxlength': 120, 'autocomplete': 'off'}) }}
+    {{ text_field('phone', 'Số điện thoại', data, errors, required=false, attrs={'type': 'tel', 'maxlength': 20, 'autocomplete': 'off'}) }}
+    {{ text_field('email', 'Email', data, errors, hint='Có thể dùng để đăng nhập thay cho tên đăng nhập.', attrs={'type': 'email', 'maxlength': 120, 'autocomplete': 'off'}) }}
+
+    {% if not user %}
+    {{ text_field('username', 'Tên đăng nhập', data, errors, hint='Ví dụ: nv.kho01. Không đổi được sau khi tạo.', attrs={'maxlength': 50, 'autocomplete': 'off', 'autocapitalize': 'none', 'spellcheck': 'false'}) }}
+    {# Hiện rõ chữ vì admin phải đưa mật khẩu này cho nhân viên #}
+    {{ text_field('password', 'Mật khẩu ban đầu', {}, errors, hint='Ít nhất 8 ký tự. Nhân viên phải đổi khi đăng nhập lần đầu.', attrs={'type': 'text', 'minlength': 8, 'autocomplete': 'off', 'autocapitalize': 'none', 'spellcheck': 'false'}) }}
+
+    <div class="field{% if errors.role %} is-error{% endif %}">
+      <label class="field__label" for="f-role">Vai trò</label>
+      <select class="quick-select" id="f-role" name="role" data-csel>
+        {% for value, label in roles.items() %}
+        <option value="{{ value }}"{% if data.role == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      {% if errors.role %}<p class="field__msg">{{ errors.role }}</p>{% endif %}
+    </div>
+    {% endif %}
+
+    <div class="form-page__buttons">
+      <button class="btn btn--primary" type="submit">{{ 'Lưu thay đổi' if user else 'Thêm nhân viên' }}</button>
+      <a class="btn btn--ghost" href="{{ url_for('users.index') }}">Hủy</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

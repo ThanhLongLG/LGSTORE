@@ -9,7 +9,12 @@
 <section class="card list" aria-labelledby="title-users">
   <div class="card__head">
     <h1 class="card__title" id="title-users">Nhân viên và tài khoản</h1>
-    <span class="tag tag--neutral">{{ pagination.total }} người</span>
+    <div class="list__actions">
+      <span class="tag tag--neutral">{{ pagination.total }} người</span>
+      <a class="btn btn--primary" href="{{ url_for('users.create') }}">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"/></svg>Thêm nhân viên
+      </a>
+    </div>
   </div>
 
   {# method="get": bộ lọc nằm trên URL. Chỉ đọc dữ liệu nên không cần CSRF #}
@@ -58,6 +63,7 @@
           <th scope="col">Số điện thoại</th>
           <th scope="col">Vai trò</th>
           <th scope="col">Trạng thái</th>
+          <th scope="col"><span class="sr-only">Thao tác</span></th>
         </tr>
       </thead>
       <tbody>
@@ -77,6 +83,7 @@
             <span class="tag tag--jade">{{ statuses.active }}</span>
             {% endif %}
           </td>
+          <td class="list-table__action"><a class="link" href="{{ url_for('users.edit', user_id=user.id) }}" aria-label="Sửa {{ user.full_name }}">Sửa</a></td>
         </tr>
         {% endfor %}
       </tbody>

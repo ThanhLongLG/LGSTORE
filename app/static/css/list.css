@@ -4,6 +4,7 @@
 .list__filters .list__search { flex: 1 1 260px; }
 .list__filters :is(.quick-select, .csel__btn) { height: 46px; }
 .list__buttons { display: flex; gap: 8px; min-height: 46px; align-items: center; }
+.list__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .list__empty { padding: 32px 0; text-align: center; color: var(--ink-2); }
 
 .list__scroll { overflow-x: auto; }
@@ -21,6 +22,9 @@
 }
 .list-table b { font-weight: 600; }
 .list-table small { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-2); }
+
+.list-table__action { text-align: right; }
+.list-table :is(th, td):last-child { padding-right: 0; }
 
 .pager { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding-top: 16px; }
 .pager__info { font-size: 14px; color: var(--ink-2); }
