@@ -1,11 +1,11 @@
 import os
 
-from flask import Flask, render_template,abort
+from flask import Flask, render_template
 from flask_login import login_required
 from app.config import Config
 from app.extensions import db, migrate, login_manager, csrf
-from app.modules.auth.decorators import admin_required
- 
+
+
 def Create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
