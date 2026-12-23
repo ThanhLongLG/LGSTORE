@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/pagination.html" import render_pagination %}
+{% from "users/_status.html" import status_tag %}
 {% set active_page = 'users' %}
 {% set page_title = 'Nhân viên' %}
 
@@ -74,14 +75,7 @@
           <td>{{ user.phone or '—' }}</td>
           <td>{{ roles[user.role] }}</td>
           <td>
-            {# Xét nghỉ việc trước: người đã nghỉ cũng có is_active_account = False (BR-17) #}
-            {% if user.resigned_at %}
-            <span class="tag tag--neutral">{{ statuses.resigned }}</span>
-            {% elif not user.is_active_account %}
-            <span class="tag tag--danger">{{ statuses.locked }}</span>
-            {% else %}
-            <span class="tag tag--jade">{{ statuses.active }}</span>
-            {% endif %}
+            {{ status_tag(user, statuses) }}
           </td>
           <td class="list-table__action"><a class="link" href="{{ url_for('users.edit', user_id=user.id) }}" aria-label="Sửa {{ user.full_name }}">Sửa</a></td>
         </tr>

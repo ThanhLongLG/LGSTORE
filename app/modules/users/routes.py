@@ -6,7 +6,7 @@ from app.extensions import db
 from app.modules.activity.services import log_action
 from app.modules.auth.decorators import admin_required
 from app.modules.auth.models import User
-from app.modules.users import users_bp
+from app.modules.users import services, users_bp
 from app.modules.users.forms import (
     ROLES, read_account, read_profile, validate_account, validate_profile,
 )
@@ -101,7 +101,8 @@ def edit(user_id):
     old = {"full_name": user.full_name, "email": user.email, "phone": user.phone or ""}
 
     if request.method == "GET":
-        return render_template("users/form.html", user=user, data=old, errors={})
+        return render_template("users/form.html", user=user, data=old, errors={},
+                               roles=ROLES, statuses=STATUSES)
 
     data = read_profile()
     errors = validate_profile(data, user)
@@ -126,4 +127,50 @@ def edit(user_id):
             flash(f"Đã lưu thông tin của {data['full_name']}.", "success")
             return redirect(url_for("users.index"))
 
-    return render_template("users/form.html", user=user, data=data, errors=errors), 400
+    return render_template("users/form.html", user=user, data=data, errors=errors,
+                           roles=ROLES, statuses=STATUSES), 400
+
+
+def run_action(user_id, action, *args):
+    """Chạy một thao tác trong services.py, rồi quay về trang sửa kèm thông báo."""
+    user = services.get_for_update(user_id)
+    try:
+        message = action(user, *args)
+        db.session.commit()       # lưu thay đổi và nhật ký cùng lúc, nhả khóa dòng
+        flash(message, "success")
+    except services.AccountError as error:
+        db.session.rollback()
+        flash(str(error), "error")
+    return redirect(url_for("users.edit", user_id=user_id))
+
+
+# Các thao tác dưới đây đổi dữ liệu nên chỉ nhận POST (NFR-06)
+
+@users_bp.post("/<int:user_id>/role")
+@admin_required
+def change_role(user_id):
+    return run_action(user_id, services.change_role, request.form.get("role", ""))
+
+
+@users_bp.post("/<int:user_id>/lock")
+@admin_required
+def lock(user_id):
+    return run_action(user_id, services.lock)
+
+
+@users_bp.post("/<int:user_id>/unlock")
+@admin_required
+def unlock(user_id):
+    return run_action(user_id, services.unlock)
+
+
+@users_bp.post("/<int:user_id>/resign")
+@admin_required
+def resign(user_id):
+    return run_action(user_id, services.resign, request.form.get("confirm") == "yes")
+
+
+@users_bp.post("/<int:user_id>/reset-password")
+@admin_required
+def reset_password(user_id):
+    return run_action(user_id, services.reset_password, request.form.get("new_password", ""))

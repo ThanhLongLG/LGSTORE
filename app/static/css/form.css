@@ -4,8 +4,25 @@
 .form-page__grid :is(.quick-select, .csel__btn) { height: 46px; }
 .form-page__buttons { grid-column: 1 / -1; display: flex; gap: 10px; margin-top: 4px; }
 
+/* Các thao tác riêng lẻ, mỗi dòng là một form */
+.form-page + .form-page { margin-top: 18px; }
+.action {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 12px 24px; align-items: center;
+  padding: 16px 0; border-top: 1px solid var(--line);
+}
+.action:last-child { padding-bottom: 0; }
+.action__title { margin: 0; font-family: inherit; font-size: inherit; line-height: inherit; letter-spacing: normal; }
+.action__text { font-size: 14px; color: var(--ink-2); }
+.action .check { margin-top: 8px; }
+.action__controls { display: flex; gap: 10px; align-items: center; justify-content: flex-end; }
+.action__controls :is(.csel, .field__control) { flex: 1; min-width: 0; }
+.action__controls :is(.quick-select, .csel__btn) { height: 46px; }
+.action__danger { color: var(--danger); }
+
 @media (max-width: 767.98px) {
   .form-page { padding: 16px; }
   .form-page__grid { grid-template-columns: minmax(0, 1fr); }
   .form-page__buttons .btn { flex: 1; }
+  .action { grid-template-columns: minmax(0, 1fr); }
+  .action__controls { justify-content: flex-start; }
 }

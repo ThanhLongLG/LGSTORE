@@ -1,0 +1,72 @@
+{# Khối thao tác tài khoản trong trang sửa. Mỗi thao tác là một form POST riêng kèm CSRF.
+   Ẩn nút chỉ để giao diện gọn; quy tắc được kiểm tra lại trong users/services.py #}
+<section class="card form-page" aria-labelledby="title-account">
+  <div class="card__head">
+    <h2 class="card__title" id="title-account">Tài khoản đăng nhập</h2>
+    {{ status_tag(user, statuses) }}
+  </div>
+
+  {% if user.id == current_user.id %}
+  <p class="action__text">Đây là tài khoản của bạn, nên bạn không thể tự đổi vai trò, tự khóa hoặc tự cho nghỉ việc.
+    <a class="link" href="{{ url_for('auth.change_password') }}">Đổi mật khẩu của bạn</a></p>
+
+  {% elif user.resigned_at %}
+  <p class="action__text">{{ user.full_name }} đã nghỉ việc từ ngày {{ user.resigned_at.strftime('%d/%m/%Y') }}. Tài khoản này không mở lại được.</p>
+
+  {% else %}
+  <form class="action" action="{{ url_for('users.change_role', user_id=user.id) }}" method="post" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <label class="field__label" for="a-role">Vai trò</label>
+      <p class="action__text">Quản trị được duyệt phiếu và quản lý nhân viên.</p>
+    </div>
+    <div class="action__controls">
+      <select class="quick-select" id="a-role" name="role" data-csel>
+        {% for value, label in roles.items() %}
+        <option value="{{ value }}"{% if user.role == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn--ghost" type="submit">Đổi vai trò</button>
+    </div>
+  </form>
+
+  <form class="action" action="{{ url_for('users.reset_password', user_id=user.id) }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <label class="field__label" for="a-password">Đặt lại mật khẩu</label>
+      <p class="action__text">Ít nhất 8 ký tự. Nhân viên phải đổi lại khi đăng nhập.</p>
+    </div>
+    <div class="action__controls">
+      <div class="field__control">
+        <input class="field__input" id="a-password" name="new_password" type="text" placeholder="Mật khẩu mới"
+               minlength="8" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+      </div>
+      <button class="btn btn--ghost" type="submit">Đặt lại</button>
+    </div>
+  </form>
+
+  {% set locked = not user.is_active_account %}
+  <form class="action" action="{{ url_for('users.unlock' if locked else 'users.lock', user_id=user.id) }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <h3 class="field__label action__title">{{ 'Mở khóa tài khoản' if locked else 'Khóa tài khoản' }}</h3>
+      <p class="action__text">{{ 'Cho phép đăng nhập trở lại.' if locked else 'Tạm thời không cho đăng nhập. Có thể mở lại.' }}</p>
+    </div>
+    <div class="action__controls">
+      <button class="btn btn--ghost" type="submit">{{ 'Mở khóa' if locked else 'Khóa' }}</button>
+    </div>
+  </form>
+
+  <form class="action" action="{{ url_for('users.resign', user_id=user.id) }}" method="post" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <h3 class="field__label action__title">Cho nghỉ việc</h3>
+      <p class="action__text">Khóa tài khoản vĩnh viễn. Dữ liệu cũ vẫn được giữ.</p>
+      <label class="check"><input type="checkbox" name="confirm" value="yes" required> <span>Tôi hiểu tài khoản này sẽ không mở lại được</span></label>
+    </div>
+    <div class="action__controls">
+      <button class="btn btn--ghost action__danger" type="submit">Cho nghỉ việc</button>
+    </div>
+  </form>
+  {% endif %}
+</section>

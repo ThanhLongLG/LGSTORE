@@ -1,6 +1,7 @@
 {# Dùng cho cả thêm (user = None) và sửa (user là người đang sửa) #}
 {% extends "base.html" %}
 {% from "partials/form_fields.html" import text_field %}
+{% from "users/_status.html" import status_tag %}
 {% set active_page = 'users' %}
 {% set page_title = 'Sửa nhân viên' if user else 'Thêm nhân viên' %}
 
@@ -45,4 +46,6 @@
     </div>
   </form>
 </section>
+
+{% if user %}{% include 'users/_account.html' %}{% endif %}
 {% endblock %}
