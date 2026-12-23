@@ -131,7 +131,7 @@ Vừa là hồ sơ nhân viên (UC-07) vừa là tài khoản đăng nhập (UC-
 | `role` | `varchar(20)` | không | `'staff'` | `CHECK IN ('admin', 'staff')`; admin = Manager |
 | `password_hash` | `varchar(255)` | không | | Pepper + scrypt, chỉ ghi qua `User.set_password` (NFR-01) |
 | `is_active_account` | `boolean` | không | `true` | `false` = bị khóa (BR-18) |
-| `must_change_password` | `boolean` | không | `false` | **mới**; bật khi admin đặt lại mật khẩu (BR-20) |
+| `must_change_password` | `boolean` | không | `false` | **mới**; bật khi admin tạo tài khoản hoặc đặt lại mật khẩu (BR-20) |
 | `resigned_at` | `timestamptz` | có | | **mới**; có giá trị = đã nghỉ việc (BR-17) |
 | `created_at` | `timestamptz` | không | `now()` | |
 

@@ -501,7 +501,7 @@ end note
 |---|---|---|---|---|---|
 | UC-07.1 | Xem danh sách nhân viên | Manager | | | GĐ1 |
 | UC-07.2 | Tìm kiếm nhân viên | – | `<<extend>>` UC-07.1 | | GĐ1 |
-| UC-07.3 | Thêm nhân viên | Manager | `<<include>>` UC-08.3 | | GĐ1 |
+| UC-07.3 | Thêm nhân viên | Manager | `<<include>>` UC-08.3 | BR-20 | GĐ1 |
 | UC-07.4 | Sửa thông tin nhân viên | Manager | | | GĐ1 |
 | UC-07.5 | Cho nghỉ việc | Manager | | BR-17, BR-19 | GĐ1 |
 
@@ -685,7 +685,7 @@ end note
 | BR-17 | Cho nghỉ việc = ghi `resigned_at` và đặt `is_active_account = False`; không xóa dữ liệu. Tài khoản đã nghỉ việc không được mở lại. | UC-07.5, UC-08.4 | GĐ1 |
 | BR-18 | Không xóa tài khoản, chỉ khóa (`is_active_account = False`). | UC-07.5, UC-08.4 | GĐ1 |
 | BR-19 | Admin không tự khóa, tự cho nghỉ việc hoặc tự hạ quyền chính mình; luôn còn ít nhất một admin hoạt động. | UC-07.5, UC-08.3, UC-08.4 | GĐ1 |
-| BR-20 | Sau khi đặt lại mật khẩu, người dùng phải đổi mật khẩu ở lần đăng nhập kế tiếp. | UC-08.5 | GĐ1 |
+| BR-20 | Mật khẩu do admin đặt (khi thêm nhân viên hoặc đặt lại mật khẩu) thì người dùng phải đổi ở lần đăng nhập kế tiếp. | UC-07.3, UC-08.5 | GĐ1 |
 | BR-21 | Nhật ký hoạt động chỉ được xem, không sửa hoặc xóa. | UC-08.7 | GĐ1 |
 | BR-22 | Kho/vị trí còn tồn hàng không được ngừng sử dụng. | UC-09.4, UC-09.5 | GĐ3 |
 | BR-23 | Mã vị trí là duy nhất trong cùng một kho. | UC-09.5 | GĐ3 |
