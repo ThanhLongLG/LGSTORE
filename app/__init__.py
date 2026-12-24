@@ -31,10 +31,21 @@ def Create_app(config_class=Config):
     from app.modules.auth import auth_bp
     app.register_blueprint(auth_bp)
 
+    from app.modules.activity import activity_bp
+    app.register_blueprint(activity_bp)
+
+    from app.modules.users import users_bp
+    app.register_blueprint(users_bp)
+
     @app.get("/")
     @login_required
     def home():
         # Trang tổng quan: chỉ render giao diện với dữ liệu mẫu (khai báo trong template).
         return render_template("index.html", active_page="dashboard", page_title="Tổng quan")
+    
+    @app.errorhandler(403)
+    def forbidden(error):
+        # NFR-02: abort(403) ở bất kỳ đâu trong app đều hiện trang này
+        return render_template("errors/403.html"), 403
 
     return app

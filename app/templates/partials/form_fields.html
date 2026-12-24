@@ -1,0 +1,18 @@
+{# Ô nhập kèm nhãn và câu báo lỗi, dùng chung cho các form nghiệp vụ.
+   data: giá trị đang có; errors: {tên ô: câu báo lỗi}.
+   Thuộc tính khác (type, maxlength, autocomplete...) truyền qua attrs. #}
+{% macro text_field(name, label, data, errors, hint='', required=true, attrs={}) %}
+<div class="field{% if errors[name] %} is-error{% endif %}">
+  <label class="field__label" for="f-{{ name }}">{{ label }}{% if not required %} <small>(không bắt buộc)</small>{% endif %}</label>
+  <div class="field__control">
+    <input class="field__input" id="f-{{ name }}" name="{{ name }}" value="{{ data[name] or '' }}"
+           {{ attrs|xmlattr }}{% if required %} required{% endif %}
+           aria-describedby="f-{{ name }}-msg"{% if errors[name] %} aria-invalid="true"{% endif %}>
+  </div>
+  {% if errors[name] %}
+  <p class="field__msg" id="f-{{ name }}-msg">{{ errors[name] }}</p>
+  {% else %}
+  <p class="field__hint" id="f-{{ name }}-msg">{{ hint }}</p>
+  {% endif %}
+</div>
+{% endmacro %}

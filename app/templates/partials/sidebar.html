@@ -1,6 +1,6 @@
 {#
   Sidebar bo góc nổi bên trái:
-  - Desktop (>= 1024px): thanh điều hướng 252px có phân nhóm & mã phân hệ 00–07.
+  - Desktop (>= 1024px): thanh điều hướng 252px có phân nhóm & mã phân hệ 00–09.
   - Tablet (768–1023px): thanh icon gọn 72px.
   - Mobile (<= 767px): ngăn kéo trượt từ trái + lớp phủ.
 #}
@@ -23,6 +23,16 @@
     {'key': 'report', 'href': '/reports', 'icon': 'chart', 'label': 'Báo cáo', 'code': '07'}
   ]}
 ] %}
+{# 'search': true = trang có ô tìm ?q=, để bảng Ctrl+K tìm được trong trang đó #}
+{# Nhóm chỉ admin thấy. Ẩn link cho gọn thôi, còn chặn quyền là việc của @admin_required (NFR-02) #}
+{% if current_user.is_authenticated and current_user.is_admin %}
+  {% set nav_groups = nav_groups + [
+    {'title': 'Hệ thống', 'links': [
+      {'key': 'users', 'href': url_for('users.index'), 'icon': 'user', 'label': 'Nhân viên', 'code': '08', 'search': true},
+      {'key': 'activity', 'href': url_for('activity.index'), 'icon': 'shield', 'label': 'Nhật ký', 'code': '09'}
+    ]}
+  ] %}
+{% endif %}
 <aside class="sidebar" id="app-sidebar" aria-label="Điều hướng chính">
   <div class="sidebar__brand">
     <a class="brand" href="/" aria-label="KHO.CTRL — về trang tổng quan">
@@ -51,7 +61,7 @@
         {% for item in group.links %}
           {% set is_active = item.key == nav_active %}
           <li>
-            <a class="nav__link{% if is_active %} is-active{% endif %}" href="{{ item.href }}" title="{{ item.label }}"{% if is_active %} aria-current="page"{% endif %}>
+            <a class="nav__link{% if is_active %} is-active{% endif %}" href="{{ item.href }}" title="{{ item.label }}"{% if item.search %} data-nav-search{% endif %}{% if is_active %} aria-current="page"{% endif %}>
               <svg class="icon nav__icon" aria-hidden="true"><use href="#i-{{ item.icon }}"/></svg>
               <span class="nav__text">{{ item.label }}</span>
               {% if item.badge %}<span class="nav__badge" aria-label="{{ item.badge }} đơn đang xử lý">{{ item.badge }}</span>{% endif %}

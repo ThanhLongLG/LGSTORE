@@ -13,3 +13,11 @@ class Config:
     # Cookie "Ghi nhớ đăng nhập" giữ trong 14 ngày
     REMEMBER_COOKIE_DURATION = 60 * 60 * 24 * 14
     SESSION_COOKIE_HTTPONLY = True  # JavaScript không đọc được cookie phiên
+
+class TestConfig(Config):
+    """Cấu hình khi chạy pytest."""
+    TESTING = True
+    SECRET_KEY = "secret-for-tests"
+    PASSWORD_PEPPER = "pepper-for-tests"
+    SQLALCHEMY_DATABASE_URI = os.environ.get("TEST_DATABASE_URL")
+    WTF_CSRF_ENABLED = False  # test gửi form thẳng, không có trang để lấy mã CSRF

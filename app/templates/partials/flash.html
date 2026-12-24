@@ -1,0 +1,4 @@
+{# Hiện thông báo do flash() để lại. Lấy ra là xóa luôn, nên chỉ hiện một lần. #}
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<p class="flash flash--{{ category }}" role="status">{{ message }}</p>
+{% endfor %}

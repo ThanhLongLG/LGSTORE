@@ -737,6 +737,19 @@ html.theme-snap *::after {
   color: var(--ink);
 }
 
+/* Thông báo của flash(), nằm đầu trang */
+.flash {
+  margin-bottom: 14px; padding: 12px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font-size: 14.5px; font-weight: 500;
+}
+.flash--error {
+  background: var(--danger-soft); color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 24%, transparent);
+}
+
 /* Nút bấm dạng viên thuốc Liquid Glass (convex meniscus sheen + gợn sóng nhấn) */
 .btn {
   position: relative;
@@ -1071,6 +1084,9 @@ html:not([data-theme="dark"]) .btn--ghost .liquid-ripple {
 .field__toggle[aria-pressed="true"] .field__eye--hide { display: block; }
 .field__msg { font-size: 13.5px; font-weight: 500; color: var(--danger); line-height: 1.35; }
 .field__msg:empty { display: none; }
+.field__label small { font-size: 13px; font-weight: 400; color: var(--ink-2); }
+.field__hint { font-size: 13px; color: var(--ink-2); line-height: 1.35; }
+.field__hint:empty { display: none; }
 .field.is-error .field__control {
   border-color: var(--danger);
   background: var(--surface);
@@ -1081,6 +1097,106 @@ html:not([data-theme="dark"]) .btn--ghost .liquid-ripple {
 .field.is-ok .field__control {
   border-color: color-mix(in srgb, var(--series-in) 55%, var(--line-strong));
 }
+/* Ô chọn: <select class="quick-select" data-csel>; không có JS thì vẫn là <select> thường */
+.quick-select {
+  width: 100%; height: 44px; padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font: inherit; font-size: 14.5px; color: var(--ink);
+  outline: none;
+}
+.quick-select:focus {
+  background: var(--surface);
+  border-color: var(--jade);
+  box-shadow: 0 0 0 3px var(--jade-soft);
+}
+
+/* Ô chọn tùy biến (thay <select> gốc — xem enhanceSelect trong base.js) */
+.csel { position: relative; min-width: 0; }
+.csel__btn {
+  display: flex; align-items: center; gap: 9px;
+  width: 100%; min-width: 0; height: 44px; padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font: inherit; font-size: 14.5px; color: var(--ink);
+  text-align: left; cursor: pointer;
+  outline: none;
+  transition:
+    background-color var(--m-in) var(--ease),
+    border-color var(--m-in) var(--ease),
+    box-shadow var(--m-in) var(--ease),
+    transform var(--m-out) var(--ease);
+}
+.csel__btn:active { transform: scale(.992); }
+.csel__btn:focus-visible,
+.csel.is-open .csel__btn {
+  background: var(--surface);
+  border-color: var(--jade);
+  box-shadow: 0 0 0 3px var(--jade-soft);
+}
+.csel__lead { display: inline-grid; place-items: center; flex: none; color: var(--ink-2); }
+.csel__lead[hidden] { display: none; }
+.csel__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.csel__chev {
+  flex: none; color: var(--ink-3);
+  transition: transform 200ms var(--ease-enter), color var(--m-in) var(--ease);
+}
+.csel.is-open .csel__chev { transform: rotate(180deg); color: var(--ink); }
+
+.csel__list {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 6;
+  margin: 0; padding: 5px;
+  list-style: none;
+  max-height: 248px; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-float);
+  opacity: 0;
+  transform: translateY(-6px) scale(.98);
+  transform-origin: top center;
+  transition: opacity 140ms var(--ease), transform 180ms var(--ease-enter);
+}
+.csel--up .csel__list {
+  top: auto; bottom: calc(100% + 6px);
+  transform: translateY(6px) scale(.98);
+  transform-origin: bottom center;
+}
+.csel__list.is-open { opacity: 1; transform: none; }
+.csel__list[hidden] { display: none; }
+
+.csel__opt {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 40px; padding: 0 10px;
+  border-radius: 9px;
+  font-size: 14.5px; color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color var(--m-out) var(--ease), color var(--m-out) var(--ease);
+}
+.csel__opt-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.csel__opt-icon { flex: none; color: var(--ink-3); transition: color var(--m-out) var(--ease); }
+.csel__opt.is-active { background: var(--hover); color: var(--ink); }
+.csel__opt.is-active .csel__opt-icon { color: var(--ink); }
+.csel__opt[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+.csel__check {
+  flex: none; margin-left: auto; color: var(--ink);
+  opacity: 0; transform: scale(.6);
+  transition: opacity var(--m-in) var(--ease), transform 200ms var(--ease-enter);
+}
+.csel__opt[aria-selected="true"] .csel__check { opacity: 1; transform: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  .csel__btn:hover:not(:focus-visible) { border-color: var(--ink-3); }
+  .csel:not(.is-open) .csel__btn:hover .csel__chev { color: var(--ink); transform: translateY(1px); }
+}
+@media (max-width: 767.98px) {
+  /* iOS Safari tự phóng to trang khi chạm vào ô có chữ < 16px */
+  .quick-select, .csel__btn, .csel__opt { font-size: 16px; }
+  .csel__opt { min-height: 44px; }
+}
+
 .check {
   display: inline-flex; align-items: flex-start; gap: 10px;
   font-size: 14.5px; line-height: 1.45; color: var(--ink-2); cursor: pointer;

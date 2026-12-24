@@ -1,0 +1,93 @@
+import pytest
+from sqlalchemy.engine import make_url
+
+from app import Create_app
+from app.config import TestConfig
+from app.extensions import db
+from app.modules.auth.models import User
+
+PASSWORD = "matkhau-test"
+
+def check_test_database(url):
+    """Chặn test chạy nhầm vào database thật, vì test xóa sạch dữ liệu."""
+    name = make_url(url).database if url else None
+    if not name or not name.endswith("_test"):
+        pytest.exit(
+            f"TEST_DATABASE_URL phải trỏ tới database có tên kết thúc bằng _test (đang là: {name})",
+            returncode=1,
+        )
+
+
+@pytest.fixture(scope="session")
+def app():
+    """Tạo app và các bảng một lần cho cả lượt chạy."""
+    check_test_database(TestConfig.SQLALCHEMY_DATABASE_URI)
+    app = Create_app(TestConfig)
+    with app.app_context():
+        db.drop_all()      # dọn phần còn sót nếu lần trước bị dừng giữa chừng
+        db.create_all()
+    yield app
+    with app.app_context():
+        db.drop_all()
+
+
+@pytest.fixture(autouse=True)
+def clean_tables(app):
+    """Xóa dữ liệu sau mỗi test, để test này không ảnh hưởng test kia."""
+    yield
+    with app.app_context():
+        for table in reversed(db.metadata.sorted_tables):
+            db.session.execute(table.delete())
+        db.session.commit()
+
+
+@pytest.fixture
+def client(app):
+    """Trình duyệt giả, dùng để gửi request."""
+    return app.test_client()
+
+@pytest.fixture
+def make_user(app):
+    """Trả về một hàm tạo tài khoản, vd: make_user("lan", role="admin")."""
+    def _make_user(username, role="staff", **fields):
+        with app.app_context():
+            user = User(
+                username=username, email=f"{username}@example.com",
+                full_name=f"Test {username}", role=role, **fields,
+            )
+            user.set_password(PASSWORD)
+            db.session.add(user)
+            db.session.commit()
+            return user.id
+    return _make_user
+
+
+@pytest.fixture
+def login(app):
+    """Trả về một hàm đăng nhập, kết quả là trình duyệt giả của người đó."""
+    def _login(username):
+        client = app.test_client()
+        response = client.post("/login", data={"identity": username, "password": PASSWORD})
+        assert response.status_code == 302, "Đăng nhập trong test không thành công"
+        return client
+    return _login
+
+
+@pytest.fixture
+def admin_client(make_user, login):
+    make_user("admin", role="admin")
+    return login("admin")
+
+
+@pytest.fixture
+def staff_client(make_user, login):
+    make_user("staff")
+    return login("staff")
+
+@pytest.fixture
+def get_user(app):
+    """Trả về một hàm đọc lại tài khoản từ database, để xem đã đổi thật chưa."""
+    def _get_user(user_id):
+        with app.app_context():
+            return db.session.get(User, user_id)
+    return _get_user

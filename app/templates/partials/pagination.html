@@ -1,0 +1,15 @@
+{# Thanh chuyển trang dùng chung cho mọi trang danh sách.
+   filters: bộ lọc đang dùng, để sang trang khác không bị mất. #}
+{% macro render_pagination(pagination, filters) %}
+{% if pagination.pages > 1 %}
+<nav class="pager" aria-label="Phân trang">
+  {% if pagination.has_prev %}
+  <a class="btn btn--ghost" href="{{ url_for(request.endpoint, page=pagination.prev_num, **filters) }}">Trang trước</a>
+  {% endif %}
+  <span class="pager__info">Trang {{ pagination.page }} / {{ pagination.pages }}</span>
+  {% if pagination.has_next %}
+  <a class="btn btn--ghost" href="{{ url_for(request.endpoint, page=pagination.next_num, **filters) }}">Trang sau</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endmacro %}

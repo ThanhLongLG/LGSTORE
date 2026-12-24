@@ -20,7 +20,8 @@
     toast: function () {},
     copyText: function () {},
     normalizeVN: function (s) { return String(s || '').toLowerCase(); },
-    escapeHtml: function (s) { return String(s || ''); }
+    escapeHtml: function (s) { return String(s || ''); },
+    enhanceSelect: function () {}
   };
 
   var dashEl = $('.dash');
@@ -589,172 +590,6 @@
     }
   }
 
-  /* Ô chọn tùy biến thay cho <select> gốc: danh sách xổ xuống của <select> do hệ điều hành vẽ
-     nên không có hiệu ứng, không theo giao diện và có thể tràn khỏi drawer.
-     <select> gốc vẫn được giữ (ẩn) để form.xxx.value và sự kiện 'change' chạy như cũ. */
-  var cselSeq = 0;
-  function enhanceSelect(sel) {
-    if (!sel || sel.dataset.enhanced) return;
-    sel.dataset.enhanced = '1';
-    var uid = 'csel-' + (++cselSeq);
-    var opts = Array.prototype.slice.call(sel.options);
-    var isMono = sel.classList.contains('mono');
-    var label = sel.id ? document.querySelector('label[for="' + sel.id + '"]') : null;
-
-    var wrap = document.createElement('div');
-    wrap.className = 'csel';
-    var iconSvg = function (id, cls) {
-      return '<svg class="icon icon--sm ' + cls + '" aria-hidden="true"><use href="#' + id + '"/></svg>';
-    };
-    wrap.innerHTML =
-      '<button class="csel__btn' + (isMono ? ' mono' : '') + '" type="button" id="' + uid + '-btn"' +
-        ' aria-haspopup="listbox" aria-expanded="false" aria-controls="' + uid + '-list">' +
-        '<span class="csel__lead" data-csel-lead></span>' +
-        '<span class="csel__value" data-csel-value></span>' +
-        iconSvg('i-down', 'csel__chev') +
-      '</button>' +
-      '<ul class="csel__list" id="' + uid + '-list" role="listbox" tabindex="-1" hidden>' +
-        opts.map(function (o, i) {
-          return '<li class="csel__opt' + (isMono ? ' mono' : '') + '" id="' + uid + '-opt-' + i + '" role="option" data-idx="' + i + '" aria-selected="false">' +
-            (o.dataset.icon ? iconSvg(o.dataset.icon, 'csel__opt-icon') : '') +
-            '<span class="csel__opt-text">' + ui.escapeHtml(o.textContent) + '</span>' +
-            iconSvg('i-check', 'csel__check') +
-          '</li>';
-        }).join('') +
-      '</ul>';
-
-    sel.parentNode.insertBefore(wrap, sel);
-    wrap.appendChild(sel);
-    sel.hidden = true;
-    sel.tabIndex = -1;
-    sel.setAttribute('aria-hidden', 'true');
-
-    var btn = wrap.querySelector('.csel__btn');
-    var list = wrap.querySelector('.csel__list');
-    var valueEl = wrap.querySelector('[data-csel-value]');
-    var leadEl = wrap.querySelector('[data-csel-lead]');
-    var items = Array.prototype.slice.call(list.children);
-    var active = -1;
-    var closeTimer = null;
-
-    if (label) {
-      if (!label.id) label.id = uid + '-label';
-      label.htmlFor = btn.id;
-      list.setAttribute('aria-labelledby', label.id);
-      btn.setAttribute('aria-labelledby', label.id + ' ' + btn.id);
-    }
-
-    function render() {
-      var idx = sel.selectedIndex;
-      var o = opts[idx];
-      valueEl.textContent = o ? o.textContent : '';
-      leadEl.innerHTML = o && o.dataset.icon ? iconSvg(o.dataset.icon, '') : '';
-      leadEl.hidden = !(o && o.dataset.icon);
-      items.forEach(function (li, i) { li.setAttribute('aria-selected', String(i === idx)); });
-    }
-
-    function setActive(i) {
-      if (!items.length) return;
-      active = (i + items.length) % items.length;
-      items.forEach(function (li, j) { li.classList.toggle('is-active', j === active); });
-      btn.setAttribute('aria-activedescendant', items[active].id);
-      var li = items[active];
-      if (li.offsetTop < list.scrollTop) list.scrollTop = li.offsetTop - 6;
-      else if (li.offsetTop + li.offsetHeight > list.scrollTop + list.clientHeight) {
-        list.scrollTop = li.offsetTop + li.offsetHeight - list.clientHeight + 6;
-      }
-    }
-
-    function isOpen() { return btn.getAttribute('aria-expanded') === 'true'; }
-
-    function open() {
-      if (isOpen()) return;
-      clearTimeout(closeTimer);
-      list.hidden = false;
-      // Lật danh sách lên trên nếu bên dưới (trong vùng cuộn của drawer) không đủ chỗ
-      var scroller = wrap.closest('.drawer__body') || document.documentElement;
-      var sr = scroller.getBoundingClientRect();
-      var br = btn.getBoundingClientRect();
-      var need = list.offsetHeight + 8;
-      var below = Math.min(sr.bottom, window.innerHeight) - br.bottom;
-      var above = br.top - Math.max(sr.top, 0);
-      wrap.classList.toggle('csel--up', below < need && above > below);
-      btn.setAttribute('aria-expanded', 'true');
-      wrap.classList.add('is-open');
-      void list.offsetWidth;
-      list.classList.add('is-open');
-      setActive(Math.max(sel.selectedIndex, 0));
-      document.addEventListener('pointerdown', onOutside, true);
-    }
-
-    function close() {
-      if (!isOpen()) return;
-      btn.setAttribute('aria-expanded', 'false');
-      btn.removeAttribute('aria-activedescendant');
-      wrap.classList.remove('is-open');
-      list.classList.remove('is-open');
-      document.removeEventListener('pointerdown', onOutside, true);
-      closeTimer = setTimeout(function () { if (!isOpen()) list.hidden = true; }, reduceMQ.matches ? 0 : 160);
-    }
-
-    function choose(i) {
-      if (i < 0 || i >= opts.length) return;
-      var changed = sel.selectedIndex !== i;
-      sel.selectedIndex = i;
-      render();
-      close();
-      btn.focus();
-      if (changed) sel.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-
-    function onOutside(e) {
-      if (!document.body.contains(wrap)) {
-        document.removeEventListener('pointerdown', onOutside, true);
-        return;
-      }
-      if (!wrap.contains(e.target)) close();
-    }
-
-    btn.addEventListener('click', function () { isOpen() ? close() : open(); });
-
-    btn.addEventListener('keydown', function (e) {
-      var k = e.key;
-      if (!isOpen()) {
-        if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Enter' || k === ' ') {
-          e.preventDefault();
-          open();
-        }
-        return;
-      }
-      if (k === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
-      else if (k === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
-      else if (k === 'Home') { e.preventDefault(); setActive(0); }
-      else if (k === 'End') { e.preventDefault(); setActive(items.length - 1); }
-      else if (k === 'Enter' || k === ' ') { e.preventDefault(); choose(active); }
-      else if (k === 'Escape') {
-        // Chỉ đóng danh sách, không đóng cả drawer
-        e.preventDefault();
-        e.stopPropagation();
-        close();
-      } else if (k === 'Tab') close();
-      else if (k.length === 1) {
-        var q = ui.normalizeVN(k);
-        for (var n = 1; n <= items.length; n++) {
-          var j = (active + n) % items.length;
-          if (ui.normalizeVN(opts[j].textContent).charAt(0) === q) { setActive(j); break; }
-        }
-      }
-    });
-
-    items.forEach(function (li, i) {
-      li.addEventListener('pointermove', function () { if (active !== i) setActive(i); });
-      li.addEventListener('click', function () { choose(i); });
-    });
-
-    sel.addEventListener('change', render);
-    render();
-  }
-
   /* Lập phiếu kho.
      BR-03: tồn kho chỉ đổi khi phiếu được duyệt, nên form này KHÔNG thêm dòng vào bảng
      biến động. Khi làm UC-01, form sẽ gửi lên route lập phiếu và phiếu lưu ở trạng thái
@@ -836,7 +671,7 @@
         var cb = $('[data-drawer-close-btn]', rootEl);
         if (cb) cb.addEventListener('click', function () { closeDrawer(true); });
 
-        $$('select.quick-select', rootEl).forEach(enhanceSelect);
+        $$('select.quick-select', rootEl).forEach(ui.enhanceSelect);
 
         // Đổi loại phiếu thì đổi các ô theo quy tắc của loại đó
         function syncType() {

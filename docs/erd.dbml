@@ -24,7 +24,7 @@ Table users {
   role varchar(20) [not null, default: 'staff', check: `role IN ('admin', 'staff')`, note: 'admin = Manager trong tài liệu']
   password_hash varchar(255) [not null, note: 'PASSWORD_PEPPER + scrypt (NFR-01)']
   is_active_account boolean [not null, default: true, note: 'false = bị khóa (BR-18)']
-  must_change_password boolean [not null, default: false, note: 'Bật khi admin đặt lại mật khẩu (BR-20)']
+  must_change_password boolean [not null, default: false, note: 'Bật khi admin tạo tài khoản hoặc đặt lại mật khẩu (BR-20)']
   resigned_at timestamptz [note: 'Có giá trị = đã nghỉ việc, không mở lại tài khoản (BR-17)']
   created_at timestamptz [not null, default: `now()`]
 

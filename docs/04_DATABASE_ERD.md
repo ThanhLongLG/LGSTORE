@@ -127,12 +127,12 @@ Vừa là hồ sơ nhân viên (UC-07) vừa là tài khoản đăng nhập (UC-
 | `username` | `varchar(50)` | không | | `UNIQUE` |
 | `email` | `varchar(120)` | không | | `UNIQUE`; lưu chữ thường (đăng nhập so khớp chữ thường) |
 | `full_name` | `varchar(120)` | không | | |
-| `phone` | `varchar(20)` | có | | **mới** |
+| `phone` | `varchar(20)` | có | | |
 | `role` | `varchar(20)` | không | `'staff'` | `CHECK IN ('admin', 'staff')`; admin = Manager |
 | `password_hash` | `varchar(255)` | không | | Pepper + scrypt, chỉ ghi qua `User.set_password` (NFR-01) |
 | `is_active_account` | `boolean` | không | `true` | `false` = bị khóa (BR-18) |
-| `must_change_password` | `boolean` | không | `false` | **mới**; bật khi admin đặt lại mật khẩu (BR-20) |
-| `resigned_at` | `timestamptz` | có | | **mới**; có giá trị = đã nghỉ việc (BR-17) |
+| `must_change_password` | `boolean` | không | `false` | Bật khi admin tạo tài khoản hoặc đặt lại mật khẩu (BR-20) |
+| `resigned_at` | `timestamptz` | có | | Có giá trị = đã nghỉ việc (BR-17) |
 | `created_at` | `timestamptz` | không | `now()` | |
 
 | Ràng buộc bảng | Biểu thức | Quy tắc |
@@ -453,16 +453,15 @@ Trong SQLAlchemy, bước 3a dùng `sqlalchemy.dialects.postgresql.insert(Stock)
 
 ## 8. Đối chiếu với code hiện tại
 
-Hiện chỉ có bảng `users` (`app/modules/auth/models.py`). Khi viết model cho bảng này:
+Đã có 2 trong 12 bảng của GĐ1:
 
-| Cột | Model hiện tại | ERD | Việc cần làm |
+| Bảng | Model | Migration | So với ERD |
 |---|---|---|---|
-| `phone` | chưa có | `varchar(20)`, cho phép null | Thêm cột |
-| `must_change_password` | chưa có | `boolean`, mặc định `false` | Thêm cột, kèm `server_default=sa.false()` để các dòng cũ có giá trị |
-| `resigned_at` | chưa có | `timestamptz`, cho phép null | Thêm cột |
-| `role` | có `default="staff"` (phía Python) | `CHECK IN ('admin', 'staff')` | Thêm `CheckConstraint` |
-| `resigned_at` + `is_active_account` | | `ck_users_resigned_locked` | Thêm `CheckConstraint` |
-| Các cột còn lại | | | Đã khớp |
+| `users` | `app/modules/auth/models.py` | `7b0110f0a113`, `cde3d7580609` | Đủ cột và 2 `CHECK`; khác một điểm về giá trị mặc định (bên dưới) |
+| `activity_logs` | `app/modules/activity/models.py` | `3014520f23e1` | Khớp |
+| Các bảng còn lại | chưa có | chưa có | Viết model theo tài liệu này |
+
+Điểm khác ở `users`: ERD ghi `role` mặc định `'staff'` và `is_active_account` mặc định `true`, nhưng model chỉ khai báo `default=` (phía Python), database không có giá trị mặc định. Thêm người dùng qua app thì không ảnh hưởng; viết `INSERT` bằng tay thì phải ghi rõ hai cột này. Muốn khớp hẳn thì thêm `server_default` vào model và viết migration.
 
 Những thứ `flask db migrate` (Alembic autogenerate) **không tự sinh**, phải tự thêm vào file migration hoặc khai báo rõ trong model:
 

@@ -1,0 +1,10 @@
+{% macro status_tag(user, statuses) %}
+{# Xét nghỉ việc trước: người đã nghỉ cũng có is_active_account = False (BR-17) #}
+{% if user.resigned_at %}
+<span class="tag tag--neutral">{{ statuses.resigned }}</span>
+{% elif not user.is_active_account %}
+<span class="tag tag--danger">{{ statuses.locked }}</span>
+{% else %}
+<span class="tag tag--jade">{{ statuses.active }}</span>
+{% endif %}
+{% endmacro %}

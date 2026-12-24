@@ -63,6 +63,8 @@
         <form class="form" action="{{ url_for('auth.login') }}" method="post" novalidate data-auth-form="login">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           {% if error %}<p class="form__status form__status--error" role="alert">{{ error }}</p>{% endif %}
+          {# "Vui lòng đăng nhập để tiếp tục" do Flask-Login để lại khi khách mở trang cần đăng nhập #}
+          {% for message in get_flashed_messages() %}<p class="form__status" role="status">{{ message }}</p>{% endfor %}
           {{ field('login-identity', 'identity', 'Mã nhân viên hoặc email', auto='username', hint='nv.kho01', rule='identity', value=identity|default('')) }}
           {{ field('login-password', 'password', 'Mật khẩu', type='password', auto='current-password', rule='required') }}
           <label class="check login-check"><input name="remember" type="checkbox" checked> <span>Giữ đăng nhập trong 14 ngày</span></label>
