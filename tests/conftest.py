@@ -83,3 +83,11 @@ def admin_client(make_user, login):
 def staff_client(make_user, login):
     make_user("staff")
     return login("staff")
+
+@pytest.fixture
+def get_user(app):
+    """Trả về một hàm đọc lại tài khoản từ database, để xem đã đổi thật chưa."""
+    def _get_user(user_id):
+        with app.app_context():
+            return db.session.get(User, user_id)
+    return _get_user
