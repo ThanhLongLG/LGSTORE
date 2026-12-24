@@ -12,6 +12,23 @@
     <span class="tag tag--neutral">{{ pagination.total }} dòng</span>
   </div>
 
+  <form class="list__filters" action="{{ url_for('activity.index') }}" method="get" autocomplete="off">
+    <div class="field">
+      <label class="field__label" for="filter-action">Thao tác</label>
+      <select class="quick-select" id="filter-action" name="action" data-csel>
+        <option value="">Tất cả</option>
+        {% for value, label in actions.items() %}
+        <option value="{{ value }}"{% if filters.action == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="list__buttons">
+      <button class="btn btn--primary" type="submit">Lọc</button>
+      {% if filters %}<a class="btn btn--ghost" href="{{ url_for('activity.index') }}">Xóa lọc</a>{% endif %}
+    </div>
+  </form>
+
   {% if pagination.items %}
   <div class="list__scroll">
     <table class="list-table">
@@ -28,7 +45,7 @@
         <tr>
           <td>{{ log.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
           <td><b>{{ log.user.full_name }}</b><small>{{ log.user.username }}</small></td>
-          <td>{{ log.action }}</td>
+          <td>{{ actions.get(log.action, log.action) }}</td>
           <td>{{ log.detail or '—' }}</td>
         </tr>
         {% endfor %}
@@ -37,7 +54,7 @@
   </div>
   {{ render_pagination(pagination, filters) }}
   {% else %}
-  <p class="list__empty">Chưa có thao tác nào được ghi lại.</p>
+  <p class="list__empty">{{ 'Không có thao tác nào khớp với bộ lọc.' if filters else 'Chưa có thao tác nào được ghi lại.' }}</p>
   {% endif %}
 </section>
 {% endblock %}
