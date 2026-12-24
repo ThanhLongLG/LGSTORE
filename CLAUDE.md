@@ -19,11 +19,12 @@ flask db migrate -m "mô tả"            # sinh migration sau khi sửa model
 flask db upgrade                       # áp dụng migration vào DB
 flask auth create-admin                # tạo tài khoản admin (hỏi username, email, họ tên, mật khẩu)
 
-pytest                                 # chạy toàn bộ test (chưa có test nào)
-pytest tests/test_auth.py::test_name   # chạy một test
+pytest                                 # chạy toàn bộ test (cần TEST_DATABASE_URL)
+pytest tests/test_auth.py              # chạy một file
+pytest -k tc13                         # chạy một test theo mã TC
 ```
 
-Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database PostgreSQL. User trong `DATABASE_URL` phải là owner của database, nếu không `flask db upgrade` báo `permission denied for schema public`. `PASSWORD_PEPPER` trong `.env` là bắt buộc (thiếu thì app không chạy) và không được đổi sau khi đã có user.
+Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database PostgreSQL. User trong `DATABASE_URL` phải là owner của database, nếu không `flask db upgrade` báo `permission denied for schema public`. `PASSWORD_PEPPER` trong `.env` là bắt buộc (thiếu thì app không chạy) và không được đổi sau khi đã có user. Muốn chạy `pytest` thì tạo thêm một database riêng, khai báo ở `TEST_DATABASE_URL`; tên phải kết thúc bằng `_test` vì test xóa sạch database này.
 
 ## Cách hướng dẫn
 
@@ -62,6 +63,15 @@ Người dùng đang học và tự viết code. Mặc định là **hướng d�
 - `__init__.py` tạo blueprint `<tên>_bp`, rồi import `models, routes` ở **cuối file**. Quên import thì Flask-Migrate không thấy model và route báo 404.
 - Blueprint được import và đăng ký **bên trong** `Create_app`, không import ở đầu `app/__init__.py`.
 - `auth_bp` cố ý không có `url_prefix`: đường dẫn là `/login`, còn endpoint là `auth.login`.
+- Module có nhiều quy tắc thì tách như `users`: `routes.py` nhận request và `commit`; `services.py` kiểm tra quy tắc, sửa dữ liệu, không commit, sai quy tắc thì báo `AccountError`; `forms.py` đọc và kiểm tra form.
+
+**Các module hiện có:** `auth` (đăng nhập, model `User`), `users` (`/users`: UC-07 và UC-08, dùng lại model `User` nên không có `models.py`), `activity` (`/activity-logs`: nhật ký, chỉ xem, BR-21).
+
+**Phân quyền:** route chỉ dành cho admin phải có `@admin_required` (`auth/decorators.py`), đặt **ngay dưới** dòng `@..._bp.route`; đặt phía trên thì không có tác dụng. Ẩn link trên sidebar không thay được việc chặn ở server (NFR-02).
+
+**Nhật ký:** thao tác quan trọng gọi `log_action(...)` (`activity/services.py`) trước khi route `commit`. Hàm này không tự commit, để thao tác và nhật ký cùng lưu hoặc cùng hủy (NFR-03). Thêm mã thao tác mới thì thêm nhãn tiếng Việt vào `ACTIONS`. Không ghi mật khẩu vào nhật ký.
+
+**Trang danh sách:** lọc và phân trang bằng tham số trên URL (`db.paginate`), theo mẫu `users/index.html`; dùng lại `partials/pagination.html` và `css/list.css`. Tìm kiếm không phân biệt dấu dùng `matches()` trong `app/search.py` (dựa vào `translate()` của PostgreSQL). Trang có hiện dữ liệu từ bảng liên quan thì dùng `joinedload` để tránh N+1.
 
 **CSRF bật toàn cục:** mọi form POST phải có `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">`, nếu không sẽ bị lỗi 400.
 
@@ -71,9 +81,17 @@ Người dùng đang học và tự viết code. Mặc định là **hướng d�
 
 **CSS/JS:** JavaScript thuần, không React, không bước build. Design token và component dùng chung ở `css/base.css`; media query nằm luôn trong CSS của từng trang. Font tự host trong `static/fonts/` (đường dẫn preload trong `head.html` phải trùng y nguyên với `@font-face` trong `base.css`). Trang login dùng Three.js (`login3d.js` import `three.module.min.js`). `base.js` phải nạp đồng bộ trong `<head>` để tránh nháy màu theme. `url_for('static', ...)` tự thêm `?v=<mtime>` (khai báo trong `Create_app`) vì file tĩnh được cache 1 năm.
 
+## Test
+
+- Test chạy trên PostgreSQL, không dùng SQLite, vì code cần `translate()` và `SELECT ... FOR UPDATE`. `conftest.py` dừng ngay nếu tên database không kết thúc bằng `_test`. Bảng được tạo bằng `db.create_all()` nên test **không** kiểm tra file migration.
+- `TestConfig` (`app/config.py`) tắt CSRF, vì vậy test không phát hiện được form thiếu `csrf_token`; phải thử trên trình duyệt.
+- Fixture dùng chung trong `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`. Dữ liệu bị xóa sau mỗi test.
+- Tên hàm: `test_tcXX_<mô tả tiếng Anh>`. Đã dùng TC-02 đến TC-22; TC-01 để dành cho "Sửa phiếu đã duyệt bị từ chối". Test mới đánh số tiếp từ TC-23.
+- Viết xong nên thử làm hỏng code để chắc chắn test báo đỏ, rồi trả code lại như cũ.
+
 ## Phần chưa hoàn thiện
 
-- Chưa có trang quản lý nhân viên và tài khoản (UC-07, UC-08): thêm nhân viên, phân quyền, khóa/mở, cho nghỉ việc, đặt lại mật khẩu (bật `must_change_password`). Hiện chỉ tạo được admin bằng `flask auth create-admin`.
+- Chưa có danh mục, sản phẩm, nhà cung cấp, kho, đơn hàng, phiếu kho và báo cáo. Các mục này trên sidebar bấm vào còn báo 404; trang Tổng quan còn dùng dữ liệu mẫu.
 - Hàm `login` luôn chuyển về `home` và bỏ qua `?next=`; khi xử lý phải chặn chuyển hướng ra ngoài site (open redirect).
 - `docs/README.md` liệt kê các file `01_` đến `12_` nhưng phần lớn chưa tồn tại; hiện có `PROJECT_OVERVIEW.md`, `02_USE_CASE.md`, `03_CLASS_DIAGRAM.md`, `04_DATABASE_ERD.md`.
 

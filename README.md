@@ -24,8 +24,9 @@ Currently in **phase 1 (MVP)**.
 | Staff login (email or username), two roles: `admin` / `staff` | ✅ Done |
 | Admin account creation via `flask auth create-admin` | ✅ Done |
 | UI: dashboard (sample data), login page, light/dark theme | ✅ Done |
-| Remove sign-up and forgot-password forms from the login page (admins create accounts) | ⏳ Not started |
-| Staff and accounts: add staff (creates the account), roles, lock, password reset | ⏳ Not started |
+| Remove sign-up and forgot-password forms from the login page (admins create accounts) | ✅ Done |
+| Staff and accounts: add staff (creates the account), roles, lock, resign, password reset | ✅ Done |
+| Activity log (admin only) | ✅ Done |
 | Categories, products, warehouses, suppliers | ⏳ Not started |
 | Purchase orders / stock-in, sales orders / stock-out, stock adjustments, stock movements | ⏳ Not started |
 | Reports | ⏳ Not started |
@@ -79,6 +80,7 @@ Then edit `.env`:
 | `SECRET_KEY` | Secret used to sign session cookies |
 | `PASSWORD_PEPPER` | Secret mixed into passwords before hashing. **Required**: the app will not start without it |
 | `DATABASE_URL` | e.g. `postgresql://kho_user:your_password@localhost:5432/inventory` |
+| `TEST_DATABASE_URL` | Only needed for `pytest`. A separate database whose name must end with `_test`, because tests wipe it |
 
 Generate random values for `SECRET_KEY` and `PASSWORD_PEPPER`:
 
@@ -116,6 +118,12 @@ flask auth create-admin              # create an admin account
 pytest                               # run tests
 ```
 
+Before running `pytest` for the first time, create the test database:
+
+```sql
+CREATE DATABASE inventory_test OWNER kho_user;
+```
+
 ## Project structure
 
 ```
@@ -124,10 +132,13 @@ app/
 ├── config.py            # reads configuration from .env
 ├── extensions.py        # db, migrate, login_manager, csrf
 ├── modules/             # one folder (blueprint) per business module
-│   └── auth/            # login: models, routes, CLI commands
+│   ├── auth/            # login: models, routes, CLI commands
+│   ├── users/           # staff and accounts
+│   └── activity/        # activity log
 ├── templates/           # Jinja2: base.html, index.html, login.html, partials/
 └── static/              # css/, js/, fonts/
 migrations/              # Alembic migrations (Flask-Migrate)
+tests/                   # pytest tests
 docs/                    # analysis and design documents (Vietnamese)
 wsgi.py                  # entry point
 ```

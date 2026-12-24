@@ -22,8 +22,9 @@ Dự án chỉ làm phần **kho**. Web bán hàng là hệ thống riêng, sẽ
 | Đăng nhập nhân viên (email hoặc username), 2 vai trò `admin` / `staff` | ✅ Xong |
 | Tạo tài khoản admin bằng lệnh `flask auth create-admin` | ✅ Xong |
 | Giao diện: trang tổng quan (dữ liệu mẫu), trang đăng nhập, sáng/tối | ✅ Xong |
-| Gỡ form đăng ký, quên mật khẩu ở trang đăng nhập (tài khoản do admin tạo) | ⏳ Chưa làm |
-| Nhân viên và tài khoản: thêm nhân viên (tạo luôn tài khoản), phân quyền, khóa, đặt lại mật khẩu | ⏳ Chưa làm |
+| Gỡ form đăng ký, quên mật khẩu ở trang đăng nhập (tài khoản do admin tạo) | ✅ Xong |
+| Nhân viên và tài khoản: thêm nhân viên (tạo luôn tài khoản), phân quyền, khóa, cho nghỉ việc, đặt lại mật khẩu | ✅ Xong |
+| Nhật ký hoạt động (chỉ admin xem) | ✅ Xong |
 | Danh mục, sản phẩm, kho, nhà cung cấp | ⏳ Chưa làm |
 | Đơn mua / phiếu nhập, đơn bán / phiếu xuất, phiếu điều chỉnh, biến động kho | ⏳ Chưa làm |
 | Báo cáo | ⏳ Chưa làm |
@@ -77,6 +78,7 @@ Sửa các giá trị trong `.env`:
 | `SECRET_KEY` | Chuỗi bí mật ký cookie phiên |
 | `PASSWORD_PEPPER` | Chuỗi bí mật trộn vào mật khẩu trước khi băm. **Bắt buộc**, thiếu thì app không chạy |
 | `DATABASE_URL` | Ví dụ: `postgresql://kho_user:mat_khau_cua_ban@localhost:5432/inventory` |
+| `TEST_DATABASE_URL` | Chỉ cần khi chạy `pytest`. Database riêng, tên phải kết thúc bằng `_test` vì test xóa sạch dữ liệu trong đó |
 
 Tạo chuỗi ngẫu nhiên cho `SECRET_KEY` và `PASSWORD_PEPPER`:
 
@@ -114,6 +116,12 @@ flask auth create-admin              # tạo tài khoản admin
 pytest                               # chạy test
 ```
 
+Trước khi chạy `pytest` lần đầu, tạo database test:
+
+```sql
+CREATE DATABASE inventory_test OWNER kho_user;
+```
+
 ## Cấu trúc thư mục
 
 ```
@@ -122,10 +130,13 @@ app/
 ├── config.py            # đọc cấu hình từ .env
 ├── extensions.py        # db, migrate, login_manager, csrf
 ├── modules/             # mỗi nghiệp vụ là một module (blueprint)
-│   └── auth/            # đăng nhập: models, routes, lệnh CLI
+│   ├── auth/            # đăng nhập: models, routes, lệnh CLI
+│   ├── users/           # nhân viên và tài khoản
+│   └── activity/        # nhật ký hoạt động
 ├── templates/           # Jinja2: base.html, index.html, login.html, partials/
 └── static/              # css/, js/, fonts/
 migrations/              # migration của Alembic (Flask-Migrate)
+tests/                   # test bằng pytest
 docs/                    # tài liệu phân tích, thiết kế
 wsgi.py                  # điểm khởi chạy
 ```
