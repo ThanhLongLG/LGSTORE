@@ -72,7 +72,7 @@ Table products {
   unit varchar(20) [not null, note: 'Đơn vị tính: thùng, chai, hộp...']
   price numeric(12,2) [not null, default: 0, check: `price >= 0`]
   min_stock int [not null, default: 0, check: `min_stock >= 0`, note: 'Dùng cho báo cáo hàng sắp hết (UC-05.5)']
-  status varchar(20) [not null, default: 'active', check: `status IN ('active', 'discontinued')`, note: 'BR-06, BR-07']
+  status varchar(20) [not null, default: 'active', check: `status IN ('active', 'discontinued')`, note: 'BR-06, BR-07. Đổi được cả hai chiều (BR-28)']
   created_at timestamptz [not null, default: `now()`]
 
   indexes {

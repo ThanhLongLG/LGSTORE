@@ -182,7 +182,7 @@ Còn sản phẩm thì không xóa được (BR-08): khóa ngoại `products.cat
 | `unit` | `varchar(20)` | không | | Đơn vị tính: thùng, chai, hộp... |
 | `price` | `numeric(12,2)` | không | `0` | `CHECK >= 0` (NFR-07) |
 | `min_stock` | `int` | không | `0` | `CHECK >= 0`; báo cáo hàng sắp hết (UC-05.5) |
-| `status` | `varchar(20)` | không | `'active'` | `CHECK IN ('active', 'discontinued')` (BR-06, BR-07) |
+| `status` | `varchar(20)` | không | `'active'` | `CHECK IN ('active', 'discontinued')` (BR-06, BR-07); đổi được cả hai chiều (BR-28) |
 | `created_at` | `timestamptz` | không | `now()` | |
 
 GĐ1 **không** có cột hạn sử dụng; hạn dùng quản lý theo lô ở GĐ3 (mục 9).
@@ -387,6 +387,7 @@ Những quy tắc sau cần đọc bảng khác hoặc đếm nhiều dòng, nê
 | Không hủy đơn đã có phiếu duyệt, hoặc còn phiếu `pending` (báo mã phiếu) | Hủy đơn | BR-10 |
 | Không ngừng kinh doanh sản phẩm còn tồn | Ngừng kinh doanh | BR-07 |
 | Sản phẩm đã có phiếu thì không xóa | Xóa sản phẩm (khóa ngoại `RESTRICT` cũng chặn) | BR-06 |
+| Chỉ admin mở bán lại sản phẩm đã ngừng | Route + service | BR-28, NFR-02 |
 | Không dừng hợp tác nhà cung cấp còn đơn chưa hoàn thành | Dừng hợp tác | BR-16 |
 | Không mở lại tài khoản đã nghỉ việc | Mở khóa (`ck_users_resigned_locked` cũng chặn) | BR-17 |
 | Admin không tự khóa, tự hạ quyền; luôn còn ít nhất một admin hoạt động | Đổi quyền, khóa, cho nghỉ việc | BR-19 |
