@@ -1,4 +1,7 @@
+from contextlib import contextmanager
+
 import pytest
+from sqlalchemy import event
 from sqlalchemy.engine import make_url
 
 from app import Create_app
@@ -118,3 +121,23 @@ def make_product(app):
             db.session.commit()
             return product.id
     return _make_product
+
+
+@pytest.fixture
+def count_queries(app):
+    """Đếm số câu SQL chạy bên trong khối with."""
+    @contextmanager
+    def _count_queries():
+        queries = []
+
+        def remember(conn, cursor, statement, *args):
+            queries.append(statement)
+
+        with app.app_context():
+            engine = db.engine
+        event.listen(engine, "before_cursor_execute", remember)
+        try:
+            yield queries
+        finally:
+            event.remove(engine, "before_cursor_execute", remember)
+    return _count_queries
