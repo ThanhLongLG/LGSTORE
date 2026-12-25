@@ -2,7 +2,7 @@ import pytest
 
 from tests.conftest import PASSWORD
 
-ADMIN_PAGES = ["/users", "/users/new", "/activity-logs", "/categories", "/categories/new"]
+ADMIN_PAGES = ["/users", "/users/new", "/activity-logs", "/categories", "/categories/new", "/products/new"]
 ADMIN_ACTIONS = ["role", "lock", "unlock", "resign", "reset-password"]
 
 

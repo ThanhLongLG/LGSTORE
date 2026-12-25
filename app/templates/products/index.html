@@ -12,6 +12,11 @@
     <h1 class="card__title" id="title-products">Sản phẩm</h1>
     <div class="list__actions">
       <span class="tag tag--neutral">{{ pagination.total }} sản phẩm</span>
+      {% if current_user.is_admin %}
+      <a class="btn btn--primary" href="{{ url_for('products.create') }}">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"/></svg>Thêm sản phẩm
+      </a>
+      {% endif %}
     </div>
   </div>
 

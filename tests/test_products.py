@@ -1,9 +1,11 @@
-"""Sản phẩm: UC-02.1 đến UC-02.3."""
+"""Sản phẩm: UC-02.1 đến UC-02.5, BR-05, NFR-07."""
 from decimal import Decimal
 
 import pytest
 
-from app.formatting import format_money
+from app.extensions import db
+from app.formatting import format_money, parse_money
+from app.modules.products.models import Product
 
 
 @pytest.fixture
@@ -67,3 +69,95 @@ def test_tc33_query_count_does_not_grow_with_categories(
 ])
 def test_tc34_format_money(amount, text):
     assert format_money(Decimal(amount)) == text
+
+
+# ---- Thêm, sửa ----
+
+@pytest.fixture
+def get_product(app):
+    """Trả về một hàm đọc sản phẩm theo mã, không có thì ra None."""
+    def _get_product(code):
+        with app.app_context():
+            return db.session.scalar(db.select(Product).where(Product.code == code))
+    return _get_product
+
+
+def form(category, **changes):
+    """Dữ liệu form hợp lệ; truyền thêm ô nào thì ghi đè ô đó."""
+    return {
+        "code": "SP01", "name": "Nước suối", "category_id": category,
+        "unit": "chai", "price": "5.000", "min_stock": "10",
+    } | changes
+
+
+@pytest.mark.parametrize("text, amount", [
+    ("0", Decimal("0")),
+    ("25000", Decimal("25000")),
+    ("25.000", Decimal("25000")),
+    ("1.250.000", Decimal("1250000")),
+    ("", None), ("abc", None), ("-5", None), ("25.50", None), ("1.2500", None),
+])
+def test_tc35_parse_money(text, amount):
+    assert parse_money(text) == amount
+
+
+def test_tc36_create_product(admin_client, make_category, get_product):
+    category_id = make_category("Đồ uống")
+
+    admin_client.post("/products/new", data=form(category_id, code=" sp01 "))
+
+    product = get_product("SP01")              # mã được đổi thành chữ hoa
+    assert product.name == "Nước suối"
+    assert product.price == Decimal("5000")
+    assert product.min_stock == 10
+    assert product.status == "active"
+
+
+def test_tc37_duplicate_code_is_rejected(admin_client, make_category, make_product, get_product):
+    category_id = make_category("Đồ uống")
+    make_product("SP01", category_id)
+    other_id = make_product("SP02", category_id)
+
+    created = admin_client.post("/products/new", data=form(category_id, code="sp01"))
+    edited = admin_client.post(f"/products/{other_id}/edit", data=form(category_id, code="sp01"))
+
+    assert created.status_code == edited.status_code == 400
+    assert "Mã sản phẩm này đã có." in created.text
+    assert get_product("SP02") is not None     # sửa bị từ chối nên mã cũ còn nguyên
+
+
+@pytest.mark.parametrize("field, value", [
+    ("code", ""), ("code", "SP 01"), ("name", ""), ("unit", ""),
+    ("category_id", ""), ("category_id", "999"),
+    ("price", "-1"), ("price", "25.50"), ("price", "99999999999"),
+    ("min_stock", "-1"), ("min_stock", "1.5"), ("min_stock", "9999999999"),
+])
+def test_tc38_invalid_input_is_rejected(admin_client, make_category, get_product, field, value):
+    category_id = make_category("Đồ uống")
+
+    response = admin_client.post("/products/new", data=form(category_id, **{field: value}))
+
+    assert response.status_code == 400
+    assert response.text.count("is-error") == 1     # chỉ báo lỗi đúng ô nhập sai
+    assert get_product("SP01") is None
+
+
+def test_tc39_edit_is_logged(admin_client, make_category, make_product, get_product):
+    old_id, new_id = make_category("Đồ uống"), make_category("Nước giải khát")
+    product_id = make_product("SP01", old_id, name="Nước suối", unit="chai", price=5000, min_stock=10)
+
+    admin_client.post(f"/products/{product_id}/edit", data=form(new_id, price="6.000"))
+
+    assert get_product("SP01").price == Decimal("6000")
+    log_page = admin_client.get("/activity-logs").text
+    assert "SP01: danh mục: Đồ uống → Nước giải khát; giá: 5.000 đ → 6.000 đ" in log_page
+
+
+def test_tc40_staff_cannot_edit(staff_client, make_category, make_product, get_product):
+    category_id = make_category("Đồ uống")
+    product_id = make_product("SP01", category_id, price=5000)
+    url = f"/products/{product_id}/edit"
+
+    assert staff_client.post(url, data=form(category_id, price="1")).status_code == 403
+    assert get_product("SP01").price == Decimal("5000")
+    assert url not in staff_client.get(f"/products/{product_id}").text     # không thấy nút Sửa

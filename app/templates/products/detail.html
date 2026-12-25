@@ -22,6 +22,7 @@
   </dl>
 
   <div class="form-page__buttons">
+    {% if current_user.is_admin %}<a class="btn btn--primary" href="{{ url_for('products.edit', product_id=product.id) }}">Sửa</a>{% endif %}
     <a class="btn btn--ghost" href="{{ url_for('products.index') }}">Về danh sách</a>
   </div>
 </section>

@@ -16,6 +16,8 @@ ACTIONS = {
     "create_category": "Thêm danh mục",
     "update_category": "Sửa danh mục",
     "delete_category": "Xóa danh mục",
+    "create_product": "Thêm sản phẩm",
+    "update_product": "Sửa sản phẩm",
 }
 
 
