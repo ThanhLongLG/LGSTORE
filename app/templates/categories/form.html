@@ -1,0 +1,43 @@
+{# Dùng cho cả thêm (category = None) và sửa #}
+{% extends "base.html" %}
+{% from "partials/form_fields.html" import text_field %}
+{% set active_page = 'category' %}
+{% set page_title = 'Sửa danh mục' if category else 'Thêm danh mục' %}
+
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/form.css') }}">{% endblock %}
+
+{% block content %}
+<section class="card form-page" aria-labelledby="title-category-form">
+  <div class="card__head">
+    <h1 class="card__title" id="title-category-form">{{ page_title }}</h1>
+  </div>
+
+  <form class="form-page__grid" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    {{ text_field('name', 'Tên danh mục', data, errors, attrs={'maxlength': 100, 'autocomplete': 'off'}) }}
+    {{ text_field('description', 'Mô tả', data, errors, required=false, attrs={'maxlength': 500, 'autocomplete': 'off'}) }}
+
+    <div class="form-page__buttons">
+      <button class="btn btn--primary" type="submit">{{ 'Lưu thay đổi' if category else 'Thêm danh mục' }}</button>
+      <a class="btn btn--ghost" href="{{ url_for('categories.index') }}">Hủy</a>
+    </div>
+  </form>
+</section>
+
+{% if category %}
+<section class="card form-page" aria-label="Xóa danh mục">
+  <form class="action" action="{{ url_for('categories.delete', category_id=category.id) }}" method="post" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <h2 class="field__label action__title">Xóa danh mục</h2>
+      <p class="action__text">Chỉ xóa được khi danh mục không còn sản phẩm nào.</p>
+      <label class="check"><input type="checkbox" required> <span>Tôi chắc chắn muốn xóa</span></label>
+    </div>
+    <div class="action__controls">
+      <button class="btn btn--ghost action__danger" type="submit">Xóa danh mục</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

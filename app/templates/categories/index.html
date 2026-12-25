@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% set active_page = 'category' %}
+{% set page_title = 'Danh mục' %}
+
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/list.css') }}">{% endblock %}
+
+{% block content %}
+<section class="card list" aria-labelledby="title-categories">
+  <div class="card__head">
+    <h1 class="card__title" id="title-categories">Danh mục sản phẩm</h1>
+    <div class="list__actions">
+      <span class="tag tag--neutral">{{ rows|length }} danh mục</span>
+      <a class="btn btn--primary" href="{{ url_for('categories.create') }}">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"/></svg>Thêm danh mục
+      </a>
+    </div>
+  </div>
+
+  {% if rows %}
+  <div class="list__scroll">
+    <table class="list-table">
+      <thead>
+        <tr>
+          <th scope="col">Tên danh mục</th>
+          <th scope="col">Mô tả</th>
+          <th scope="col">Số sản phẩm</th>
+          <th scope="col"><span class="sr-only">Thao tác</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for category, product_count in rows %}
+        <tr>
+          <td><b>{{ category.name }}</b></td>
+          <td>{{ category.description or '—' }}</td>
+          <td>{{ product_count }}</td>
+          <td class="list-table__action"><a class="link" href="{{ url_for('categories.edit', category_id=category.id) }}" aria-label="Sửa {{ category.name }}">Sửa</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="list__empty">Chưa có danh mục nào.</p>
+  {% endif %}
+</section>
+{% endblock %}

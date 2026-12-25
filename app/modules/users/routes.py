@@ -2,6 +2,7 @@ from flask import flash, redirect, render_template, request, url_for
 from sqlalchemy import and_
 from sqlalchemy.exc import IntegrityError
 
+from app.errors import BusinessError
 from app.extensions import db
 from app.modules.activity.services import log_action
 from app.modules.auth.decorators import admin_required
@@ -134,7 +135,7 @@ def run_action(user_id, action, *args):
         message = action(user, *args)
         db.session.commit()       # lưu thay đổi và nhật ký cùng lúc, nhả khóa dòng
         flash(message, "success")
-    except services.AccountError as error:
+    except BusinessError as error:
         db.session.rollback()
         flash(str(error), "error")
     return redirect(url_for("users.edit", user_id=user_id))

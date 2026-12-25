@@ -1,22 +1,19 @@
 """Thao tác trên tài khoản: phân quyền, khóa/mở, cho nghỉ việc, đặt lại mật khẩu.
 
 Mỗi hàm kiểm tra quy tắc, sửa user, ghi nhật ký rồi trả về câu thông báo.
-Sai quy tắc thì báo AccountError. Không hàm nào commit: việc đó do route làm.
+Sai quy tắc thì báo BusinessError. Không hàm nào commit: việc đó do route làm.
 """
 from datetime import datetime, timezone
 
 from flask import abort
 from flask_login import current_user
 
+from app.errors import BusinessError
 from app.extensions import db
 from app.modules.activity.services import log_action
 from app.modules.auth.models import User
 from app.modules.auth.routes import MIN_PASSWORD_LENGTH
 from app.modules.users.forms import ROLES
-
-
-class AccountError(Exception):
-    """Thao tác trái quy tắc nghiệp vụ. Nội dung lỗi hiện thẳng cho người dùng."""
 
 
 def get_for_update(user_id):
@@ -46,19 +43,19 @@ def get_for_update(user_id):
 def _check_target(user, self_message):
     """Các điều kiện chung của mọi thao tác."""
     if user.id == current_user.id:
-        raise AccountError(self_message)        # BR-19
+        raise BusinessError(self_message)        # BR-19
     if user.resigned_at is not None:
         # BR-17
-        raise AccountError(f"{user.full_name} đã nghỉ việc nên không thay đổi được tài khoản này.")
+        raise BusinessError(f"{user.full_name} đã nghỉ việc nên không thay đổi được tài khoản này.")
 
 
 def change_role(user, role):
     """UC-08.3"""
     _check_target(user, "Bạn không thể tự đổi vai trò của mình.")
     if role not in ROLES:
-        raise AccountError("Vai trò không hợp lệ.")
+        raise BusinessError("Vai trò không hợp lệ.")
     if role == user.role:
-        raise AccountError(f"{user.full_name} đang có vai trò {ROLES[role]} rồi.")
+        raise BusinessError(f"{user.full_name} đang có vai trò {ROLES[role]} rồi.")
 
     log_action("change_role", "user", user.id, f"{user.username}: {ROLES[user.role]} → {ROLES[role]}")
     user.role = role
@@ -69,7 +66,7 @@ def lock(user):
     """UC-08.4, BR-18: không xóa tài khoản, chỉ khóa."""
     _check_target(user, "Bạn không thể tự khóa tài khoản của mình.")
     if not user.is_active_account:
-        raise AccountError(f"Tài khoản của {user.full_name} đang bị khóa rồi.")
+        raise BusinessError(f"Tài khoản của {user.full_name} đang bị khóa rồi.")
 
     user.is_active_account = False
     log_action("lock_user", "user", user.id, f"Khóa {user.username}")
@@ -80,7 +77,7 @@ def unlock(user):
     """UC-08.4, BR-17: người đã nghỉ việc thì không mở lại được."""
     _check_target(user, "Bạn không thể tự mở khóa tài khoản của mình.")
     if user.is_active_account:
-        raise AccountError(f"Tài khoản của {user.full_name} đang hoạt động rồi.")
+        raise BusinessError(f"Tài khoản của {user.full_name} đang hoạt động rồi.")
 
     user.is_active_account = True
     log_action("unlock_user", "user", user.id, f"Mở khóa {user.username}")
@@ -91,7 +88,7 @@ def resign(user, confirmed):
     """UC-07.5, BR-17: ghi ngày nghỉ và khóa tài khoản, không xóa dữ liệu."""
     _check_target(user, "Bạn không thể tự cho mình nghỉ việc.")
     if not confirmed:
-        raise AccountError("Hãy đánh dấu ô xác nhận trước khi cho nghỉ việc.")
+        raise BusinessError("Hãy đánh dấu ô xác nhận trước khi cho nghỉ việc.")
 
     user.resigned_at = datetime.now(timezone.utc)
     user.is_active_account = False
@@ -103,7 +100,7 @@ def reset_password(user, new_password):
     """UC-08.5, BR-20: người dùng phải đổi lại ở lần đăng nhập kế tiếp."""
     _check_target(user, "Hãy dùng trang Đổi mật khẩu để đổi mật khẩu của mình.")
     if len(new_password) < MIN_PASSWORD_LENGTH:
-        raise AccountError(f"Mật khẩu mới phải có ít nhất {MIN_PASSWORD_LENGTH} ký tự.")
+        raise BusinessError(f"Mật khẩu mới phải có ít nhất {MIN_PASSWORD_LENGTH} ký tự.")
 
     user.set_password(new_password)
     user.must_change_password = True

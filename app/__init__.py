@@ -36,7 +36,7 @@ def Create_app(config_class=Config):
 
     from app.modules.users import users_bp
     app.register_blueprint(users_bp)
-    
+
     from app.modules.categories import categories_bp
     app.register_blueprint(categories_bp)
 

@@ -63,7 +63,7 @@ Người dùng đang học và tự viết code. Mặc định là **hướng d�
 - `__init__.py` tạo blueprint `<tên>_bp`, rồi import `models, routes` ở **cuối file**. Quên import thì Flask-Migrate không thấy model và route báo 404.
 - Blueprint được import và đăng ký **bên trong** `Create_app`, không import ở đầu `app/__init__.py`.
 - `auth_bp` cố ý không có `url_prefix`: đường dẫn là `/login`, còn endpoint là `auth.login`.
-- Module có nhiều quy tắc thì tách như `users`: `routes.py` nhận request và `commit`; `services.py` kiểm tra quy tắc, sửa dữ liệu, không commit, sai quy tắc thì báo `AccountError`; `forms.py` đọc và kiểm tra form.
+- Module có nhiều quy tắc thì tách như `users`: `routes.py` nhận request và `commit`; `services.py` kiểm tra quy tắc, sửa dữ liệu, không commit, sai quy tắc thì báo `BusinessError` (`app/errors.py`); `forms.py` đọc và kiểm tra form.
 
 **Các module hiện có:** `auth` (đăng nhập, model `User`), `users` (`/users`: UC-07 và UC-08, dùng lại model `User` nên không có `models.py`), `activity` (`/activity-logs`: nhật ký, chỉ xem, BR-21).
 

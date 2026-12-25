@@ -56,7 +56,7 @@
   'adj': {'label': 'Điều chỉnh', 'icon': 'adjust'}
 } %}
 {% set shortcuts = [
-  {'no': '01', 'href': '/categories', 'icon': 'tag', 'label': 'Danh mục', 'en': 'Category', 'meta': '18 nhóm hàng'},
+  {'no': '01', 'href': '/categories', 'icon': 'tag', 'label': 'Danh mục', 'en': 'Category', 'meta': '18 nhóm hàng', 'admin': true},
   {'no': '02', 'href': '/products', 'icon': 'box', 'label': 'Sản phẩm', 'en': 'Products', 'meta': '1.284 SKU'},
   {'no': '03', 'href': '/stock-movements', 'icon': 'swap', 'label': 'Biến động kho', 'en': 'Stock Movement', 'meta': '26 phiếu hôm nay'},
   {'no': '04', 'href': '/warehouses', 'icon': 'warehouse', 'label': 'Kho hàng', 'en': 'Warehouse', 'meta': '5 khu · 800 PL'},
@@ -433,7 +433,7 @@
         <strong class="tile__name">Điều hướng nhanh</strong>
         <p>7 phân hệ nghiệp vụ chính của kho. Chọn một ô hoặc nhấn <b class="mono">Ctrl K</b> để mở nhanh.</p>
       </div>
-      {% for s in shortcuts %}
+      {% for s in shortcuts if current_user.is_admin or not s.admin %}
         <a class="tile{% if s.hot %} tile--hot{% endif %}" href="{{ s.href }}">
           <span class="tile__top">
             <span class="tile__no mono">{{ s.no }}</span>

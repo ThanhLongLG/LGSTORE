@@ -13,6 +13,9 @@ ACTIONS = {
     "unlock_user": "Mở khóa tài khoản",
     "resign_user": "Cho nghỉ việc",
     "reset_password": "Đặt lại mật khẩu",
+    "create_category": "Thêm danh mục",
+    "update_category": "Sửa danh mục",
+    "delete_category": "Xóa danh mục",
 }
 
 
