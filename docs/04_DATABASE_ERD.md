@@ -222,7 +222,7 @@ Tồn kho của một sản phẩm trong một kho.
 | `phone` | `varchar(20)` | có | | |
 | `email` | `varchar(120)` | có | | |
 | `address` | `varchar(255)` | có | | |
-| `status` | `varchar(20)` | không | `'active'` | `CHECK IN ('active', 'stopped')` (BR-16) |
+| `status` | `varchar(20)` | không | `'active'` | `CHECK IN ('active', 'stopped')` (BR-16); đổi được cả hai chiều (BR-29) |
 
 ---
 
@@ -389,6 +389,7 @@ Những quy tắc sau cần đọc bảng khác hoặc đếm nhiều dòng, nê
 | Sản phẩm đã có phiếu thì không xóa | Xóa sản phẩm (khóa ngoại `RESTRICT` cũng chặn) | BR-06 |
 | Chỉ admin mở bán lại sản phẩm đã ngừng | Route + service | BR-28, NFR-02 |
 | Không dừng hợp tác nhà cung cấp còn đơn chưa hoàn thành | Dừng hợp tác | BR-16 |
+| Chỉ admin mở hợp tác lại với nhà cung cấp đã dừng | Route + service | BR-29, NFR-02 |
 | Không mở lại tài khoản đã nghỉ việc | Mở khóa (`ck_users_resigned_locked` cũng chặn) | BR-17 |
 | Admin không tự khóa, tự hạ quyền; luôn còn ít nhất một admin hoạt động | Đổi quyền, khóa, cho nghỉ việc | BR-19 |
 | Không sửa / xóa `activity_logs`, `stock_movements` | Không viết route sửa/xóa | BR-21, BR-26 |

@@ -111,7 +111,7 @@ Table suppliers {
   phone varchar(20)
   email varchar(120)
   address varchar(255)
-  status varchar(20) [not null, default: 'active', check: `status IN ('active', 'stopped')`, note: 'BR-16']
+  status varchar(20) [not null, default: 'active', check: `status IN ('active', 'stopped')`, note: 'BR-16. Đổi được cả hai chiều (BR-29)']
 }
 
 // ============================================================

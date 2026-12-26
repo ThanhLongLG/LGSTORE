@@ -455,7 +455,9 @@ end note
 | UC-06.3 | Xem lịch sử giao dịch | – | `<<extend>>` UC-06.1 | | GĐ1 |
 | UC-06.4 | Thêm nhà cung cấp | Manager | | BR-15 | GĐ1 |
 | UC-06.5 | Sửa nhà cung cấp | Manager | | BR-15 | GĐ1 |
-| UC-06.6 | Dừng hợp tác | Manager | | BR-16 | GĐ1 |
+| UC-06.6 | Dừng hợp tác | Manager | | BR-16, BR-29 | GĐ1 |
+
+"Dừng hợp tác" là tạm dừng, không phải xóa: Manager mở hợp tác lại được (BR-29). Mã số thuế không được trùng (BR-15), nên không thể tạo mới chính công ty đó.
 
 <details>
 <summary>Xem mã PlantUML</summary>
@@ -696,6 +698,7 @@ end note
 | BR-26 | Khi phiếu được duyệt, hệ thống ghi stock movement; lịch sử biến động chỉ được xem, không sửa hoặc xóa. | UC-01.7, UC-01.10, UC-04.6 | GĐ1 |
 | BR-27 | Chỉ Manager được lập và sửa phiếu điều chỉnh. Mỗi dòng bắt buộc ghi lý do; số lượng khác 0 (dương là tăng, âm là giảm). | UC-01.6, UC-01.11 | GĐ1 |
 | BR-28 | Sản phẩm "Ngừng kinh doanh" được Manager mở bán lại; giữ nguyên mã và lịch sử, không tạo sản phẩm mới. | UC-02.6 | GĐ1 |
+| BR-29 | Nhà cung cấp đã dừng hợp tác được Manager mở hợp tác lại; giữ nguyên thông tin và lịch sử. | UC-06.6 | GĐ1 |
 
 ---
 
