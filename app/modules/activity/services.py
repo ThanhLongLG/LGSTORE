@@ -25,6 +25,7 @@ ACTIONS = {
     "update_supplier": "Sửa nhà cung cấp",
     "stop_supplier": "Dừng hợp tác",
     "resume_supplier": "Hợp tác lại",
+    "update_warehouse": "Sửa thông tin kho",
 }
 
 
