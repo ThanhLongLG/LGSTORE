@@ -18,6 +18,9 @@ ACTIONS = {
     "delete_category": "Xóa danh mục",
     "create_product": "Thêm sản phẩm",
     "update_product": "Sửa sản phẩm",
+    "discontinue_product": "Ngừng kinh doanh",
+    "reactivate_product": "Bán lại sản phẩm",
+    "delete_product": "Xóa sản phẩm",
 }
 
 

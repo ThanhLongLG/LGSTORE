@@ -3,12 +3,13 @@ from flask_login import login_required
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
 
+from app.errors import BusinessError
 from app.extensions import db
 from app.formatting import format_money
 from app.modules.activity.services import log_action
 from app.modules.auth.decorators import admin_required
 from app.modules.categories.models import Category
-from app.modules.products import products_bp
+from app.modules.products import products_bp, services
 from app.modules.products.forms import LABELS, product_to_form, read_product, validate_product
 from app.modules.products.models import Product
 from app.search import matches
@@ -141,3 +142,41 @@ def edit(product_id):
             return redirect(url_for("products.detail", product_id=product_id))
 
     return render_form(product, data, errors), 400
+
+
+def run_action(product_id, action):
+    """Chạy một thao tác trong services.py, rồi quay về trang chi tiết kèm thông báo."""
+    product = services.get_for_update(product_id)
+    try:
+        message = action(product)
+        db.session.commit()
+        flash(message, "success")
+    except BusinessError as error:
+        db.session.rollback()
+        flash(str(error), "error")
+    return redirect(url_for("products.detail", product_id=product_id))
+
+
+# Các thao tác dưới đây đổi dữ liệu nên chỉ nhận POST (NFR-06)
+
+@products_bp.post("/<int:product_id>/discontinue")
+@admin_required
+def discontinue(product_id):
+    return run_action(product_id, services.discontinue)
+
+
+@products_bp.post("/<int:product_id>/reactivate")
+@admin_required
+def reactivate(product_id):
+    return run_action(product_id, services.reactivate)
+
+
+@products_bp.post("/<int:product_id>/delete")
+@admin_required
+def delete(product_id):
+    # Không dùng run_action: xóa xong thì trang chi tiết không còn, phải về danh sách
+    product = services.get_for_update(product_id)
+    message = services.delete(product)
+    db.session.commit()
+    flash(message, "success")
+    return redirect(url_for("products.index"))

@@ -26,4 +26,6 @@
     <a class="btn btn--ghost" href="{{ url_for('products.index') }}">Về danh sách</a>
   </div>
 </section>
+
+{% if current_user.is_admin %}{% include 'products/_actions.html' %}{% endif %}
 {% endblock %}

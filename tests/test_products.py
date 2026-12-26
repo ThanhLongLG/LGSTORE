@@ -1,4 +1,4 @@
-"""Sản phẩm: UC-02.1 đến UC-02.5, BR-05, NFR-07."""
+"""Sản phẩm: UC-02, BR-05, BR-06, BR-28, NFR-07."""
 from decimal import Decimal
 
 import pytest
@@ -160,4 +160,63 @@ def test_tc40_staff_cannot_edit(staff_client, make_category, make_product, get_p
 
     assert staff_client.post(url, data=form(category_id, price="1")).status_code == 403
     assert get_product("SP01").price == Decimal("5000")
-    assert url not in staff_client.get(f"/products/{product_id}").text     # không thấy nút Sửa
+    for page in ["/products", f"/products/{product_id}"]:
+        assert url not in staff_client.get(page).text      # không thấy nút Sửa
+
+
+def test_tc45_admin_sees_edit_link(admin_client, make_category, make_product):
+    product_id = make_product("SP01", make_category("Đồ uống"))
+
+    for page in ["/products", f"/products/{product_id}"]:
+        assert f"/products/{product_id}/edit" in admin_client.get(page).text
+
+
+# ---- Ngừng kinh doanh, bán lại, xóa ----
+
+def test_tc41_discontinue(admin_client, make_category, make_product, get_product):
+    product_id = make_product("SP01", make_category("Đồ uống"))
+
+    response = admin_client.post(f"/products/{product_id}/discontinue")
+
+    assert response.location == f"/products/{product_id}"
+    assert get_product("SP01").status == "discontinued"
+    assert "SP01" in admin_client.get("/activity-logs?action=discontinue_product").text
+
+
+def test_tc42_discontinue_twice_is_rejected(admin_client, make_category, make_product):
+    product_id = make_product("SP01", make_category("Đồ uống"), status="discontinued")
+
+    response = admin_client.post(f"/products/{product_id}/discontinue", follow_redirects=True)
+
+    assert "flash--error" in response.text                              # báo lỗi, không phải trang 500
+    assert "SP01" not in admin_client.get("/activity-logs").text        # bị từ chối thì không ghi nhật ký
+
+
+def test_tc43_delete(admin_client, make_category, make_product, get_product):
+    product_id = make_product("SP01", make_category("Đồ uống"))
+
+    response = admin_client.post(f"/products/{product_id}/delete")
+
+    assert response.location == "/products"
+    assert get_product("SP01") is None
+    assert "SP01" in admin_client.get("/activity-logs?action=delete_product").text
+
+
+@pytest.mark.parametrize("action", ["discontinue", "reactivate", "delete"])
+def test_tc44_staff_cannot_run_actions(staff_client, make_category, make_product, get_product, action):
+    product_id = make_product("SP01", make_category("Đồ uống"))
+
+    assert staff_client.post(f"/products/{product_id}/{action}").status_code == 403
+    assert get_product("SP01").status == "active"
+
+
+def test_tc46_reactivate_keeps_the_same_product(admin_client, make_category, make_product, get_product):
+    product_id = make_product("SP01", make_category("Đồ uống"), status="discontinued")
+    url = f"/products/{product_id}/reactivate"
+
+    admin_client.post(url)
+    again = admin_client.post(url, follow_redirects=True)      # đang bán rồi thì báo lỗi
+
+    product = get_product("SP01")
+    assert (product.id, product.status) == (product_id, "active")
+    assert "flash--error" in again.text
