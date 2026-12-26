@@ -1,0 +1,30 @@
+{# Dùng cho cả thêm (supplier = None) và sửa #}
+{% extends "base.html" %}
+{% from "partials/form_fields.html" import text_field %}
+{% set active_page = 'supplier' %}
+{% set page_title = 'Sửa nhà cung cấp' if supplier else 'Thêm nhà cung cấp' %}
+
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/form.css') }}">{% endblock %}
+
+{% block content %}
+<section class="card form-page" aria-labelledby="title-supplier-form">
+  <div class="card__head">
+    <h1 class="card__title" id="title-supplier-form">{{ page_title }}</h1>
+  </div>
+
+  <form class="form-page__grid" method="post" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    {{ text_field('name', 'Tên nhà cung cấp', data, errors, attrs={'maxlength': 150}) }}
+    {{ text_field('tax_code', 'Mã số thuế', data, errors, hint='10 số, 10 số-3 số (chi nhánh) hoặc 12 số.', attrs={'maxlength': 20, 'inputmode': 'numeric'}) }}
+    {{ text_field('phone', 'Số điện thoại', data, errors, required=false, attrs={'type': 'tel', 'maxlength': 20}) }}
+    {{ text_field('email', 'Email', data, errors, required=false, attrs={'type': 'email', 'maxlength': 120}) }}
+    {{ text_field('address', 'Địa chỉ', data, errors, required=false, attrs={'maxlength': 255}) }}
+
+    <div class="form-page__buttons">
+      <button class="btn btn--primary" type="submit">{{ 'Lưu thay đổi' if supplier else 'Thêm nhà cung cấp' }}</button>
+      <a class="btn btn--ghost" href="{{ url_for('suppliers.detail', supplier_id=supplier.id) if supplier else url_for('suppliers.index') }}">Hủy</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

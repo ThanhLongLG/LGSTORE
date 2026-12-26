@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "suppliers/_status.html" import status_tag %}
+{% set active_page = 'supplier' %}
+{% set page_title = supplier.name %}
+
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/form.css') }}">{% endblock %}
+
+{% block content %}
+<section class="card form-page" aria-labelledby="title-supplier">
+  <div class="card__head">
+    <h1 class="card__title" id="title-supplier">{{ supplier.name }}</h1>
+    {{ status_tag(supplier, statuses) }}
+  </div>
+
+  <dl class="facts">
+    <div><dt>Mã số thuế</dt><dd>{{ supplier.tax_code }}</dd></div>
+    <div><dt>Số điện thoại</dt><dd>{{ supplier.phone or '—' }}</dd></div>
+    <div><dt>Email</dt><dd>{{ supplier.email or '—' }}</dd></div>
+    <div><dt>Địa chỉ</dt><dd>{{ supplier.address or '—' }}</dd></div>
+  </dl>
+
+  <div class="form-page__buttons">
+    <a class="btn btn--primary" href="{{ url_for('suppliers.edit', supplier_id=supplier.id) }}">Sửa</a>
+    <a class="btn btn--ghost" href="{{ url_for('suppliers.index') }}">Về danh sách</a>
+  </div>
+</section>
+
+{# Quy tắc được kiểm tra lại trong suppliers/services.py #}
+<section class="card form-page" aria-label="Thao tác với nhà cung cấp">
+  {% if supplier.is_active %}
+  <form class="action" action="{{ url_for('suppliers.stop', supplier_id=supplier.id) }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <h2 class="field__label action__title">Dừng hợp tác</h2>
+      <p class="action__text">Thông tin và lịch sử vẫn được giữ, sau này mở lại được.</p>
+    </div>
+    <div class="action__controls">
+      <button class="btn btn--ghost" type="submit">Dừng hợp tác</button>
+    </div>
+  </form>
+  {% else %}
+  <form class="action" action="{{ url_for('suppliers.resume', supplier_id=supplier.id) }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <h2 class="field__label action__title">Hợp tác lại</h2>
+      <p class="action__text">Giữ nguyên thông tin và lịch sử cũ.</p>
+    </div>
+    <div class="action__controls">
+      <button class="btn btn--ghost" type="submit">Hợp tác lại</button>
+    </div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

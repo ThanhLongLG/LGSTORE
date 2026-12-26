@@ -1,0 +1,3 @@
+{% macro status_tag(supplier, statuses) %}
+<span class="tag {{ 'tag--jade' if supplier.is_active else 'tag--neutral' }}">{{ statuses[supplier.status] }}</span>
+{% endmacro %}

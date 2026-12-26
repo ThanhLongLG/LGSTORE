@@ -21,6 +21,10 @@ ACTIONS = {
     "discontinue_product": "Ngừng kinh doanh",
     "reactivate_product": "Bán lại sản phẩm",
     "delete_product": "Xóa sản phẩm",
+    "create_supplier": "Thêm nhà cung cấp",
+    "update_supplier": "Sửa nhà cung cấp",
+    "stop_supplier": "Dừng hợp tác",
+    "resume_supplier": "Hợp tác lại",
 }
 
 

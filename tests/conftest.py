@@ -10,6 +10,7 @@ from app.extensions import db
 from app.modules.auth.models import User
 from app.modules.categories.models import Category
 from app.modules.products.models import Product
+from app.modules.suppliers.models import Supplier
 
 PASSWORD = "matkhau-test"
 
@@ -121,6 +122,18 @@ def make_product(app):
             db.session.commit()
             return product.id
     return _make_product
+
+
+@pytest.fixture
+def make_supplier(app):
+    """Trả về một hàm tạo nhà cung cấp, vd: make_supplier("Lavie", "0123456789")."""
+    def _make_supplier(name, tax_code, **fields):
+        with app.app_context():
+            supplier = Supplier(name=name, tax_code=tax_code, **fields)
+            db.session.add(supplier)
+            db.session.commit()
+            return supplier.id
+    return _make_supplier
 
 
 @pytest.fixture
