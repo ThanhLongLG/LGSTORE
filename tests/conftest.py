@@ -1,10 +1,15 @@
+from contextlib import contextmanager
+
 import pytest
+from sqlalchemy import event
 from sqlalchemy.engine import make_url
 
 from app import Create_app
 from app.config import TestConfig
 from app.extensions import db
 from app.modules.auth.models import User
+from app.modules.categories.models import Category
+from app.modules.products.models import Product
 
 PASSWORD = "matkhau-test"
 
@@ -91,3 +96,48 @@ def get_user(app):
         with app.app_context():
             return db.session.get(User, user_id)
     return _get_user
+
+
+@pytest.fixture
+def make_category(app):
+    """Trả về một hàm tạo danh mục, vd: make_category("Đồ uống")."""
+    def _make_category(name, description=None):
+        with app.app_context():
+            category = Category(name=name, description=description)
+            db.session.add(category)
+            db.session.commit()
+            return category.id
+    return _make_category
+
+
+@pytest.fixture
+def make_product(app):
+    """Trả về một hàm tạo sản phẩm, vd: make_product("SP01", category_id, price=5000)."""
+    def _make_product(code, category_id, **fields):
+        with app.app_context():
+            values = {"name": f"Test {code}", "unit": "hộp"} | fields
+            product = Product(code=code, category_id=category_id, **values)
+            db.session.add(product)
+            db.session.commit()
+            return product.id
+    return _make_product
+
+
+@pytest.fixture
+def count_queries(app):
+    """Đếm số câu SQL chạy bên trong khối with."""
+    @contextmanager
+    def _count_queries():
+        queries = []
+
+        def remember(conn, cursor, statement, *args):
+            queries.append(statement)
+
+        with app.app_context():
+            engine = db.engine
+        event.listen(engine, "before_cursor_execute", remember)
+        try:
+            yield queries
+        finally:
+            event.remove(engine, "before_cursor_execute", remember)
+    return _count_queries

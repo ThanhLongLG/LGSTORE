@@ -1,0 +1,45 @@
+"""Ngừng kinh doanh, bán lại, xóa sản phẩm.
+
+Mỗi hàm kiểm tra quy tắc, sửa sản phẩm, ghi nhật ký rồi trả về câu thông báo.
+Sai quy tắc thì báo BusinessError. Không hàm nào commit: việc đó do route làm.
+"""
+from flask import abort
+
+from app.errors import BusinessError
+from app.extensions import db
+from app.modules.activity.services import log_action
+from app.modules.products.models import Product
+
+
+def get_for_update(product_id):
+    """Khóa dòng sản phẩm và đọc dữ liệu mới nhất, để hai người không thao tác chồng lên nhau."""
+    product = db.session.get(Product, product_id, with_for_update=True)
+    if product is None:
+        abort(404)
+    return product
+
+
+def discontinue(product):
+    """UC-02.6, BR-06: ngừng kinh doanh, không xóa dữ liệu."""
+    if product.is_active is False:
+        raise BusinessError("Sản phẩm này đã ngừng kinh doanh rồi.")
+    product.status = "discontinued"
+    log_action("discontinue_product", "product", product.id,
+               f"Ngừng kinh doanh {product.code}: {product.name}")
+    return f"Đã ngừng kinh doanh sản phẩm {product.name}."
+
+
+def reactivate(product):
+    """UC-02.6, BR-28: bán lại, giữ nguyên mã và lịch sử."""
+    if product.is_active:
+        raise BusinessError("Sản phẩm này đang kinh doanh rồi.")
+    product.status = "active"
+    log_action("reactivate_product", "product", product.id, f"Bán lại {product.code}: {product.name}")
+    return f"Đã mở bán lại sản phẩm {product.name}."
+
+
+def delete(product):
+    """UC-02.6. Khi có bảng phiếu sẽ kiểm tra thêm: đã có phiếu thì không xóa (BR-06)."""
+    log_action("delete_product", "product", product.id, f"Xóa {product.code}: {product.name}")
+    db.session.delete(product)
+    return f"Đã xóa sản phẩm {product.name}."

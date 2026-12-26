@@ -4,6 +4,7 @@ from flask import Flask, render_template
 from flask_login import login_required
 from app.config import Config
 from app.extensions import db, migrate, login_manager, csrf
+from app.formatting import format_money
 
 
 def Create_app(config_class=Config):
@@ -16,6 +17,7 @@ def Create_app(config_class=Config):
     migrate.init_app(app, db)
     login_manager.init_app(app)
     csrf.init_app(app)
+    app.jinja_env.filters["money"] = format_money
 
     # File tĩnh được trình duyệt giữ 1 năm; đường dẫn kèm ?v=<giờ sửa file>
     # nên sửa CSS/JS là người dùng nhận bản mới ngay.
@@ -36,6 +38,12 @@ def Create_app(config_class=Config):
 
     from app.modules.users import users_bp
     app.register_blueprint(users_bp)
+
+    from app.modules.categories import categories_bp
+    app.register_blueprint(categories_bp)
+
+    from app.modules.products import products_bp
+    app.register_blueprint(products_bp)
 
     @app.get("/")
     @login_required

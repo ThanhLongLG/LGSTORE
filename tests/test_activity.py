@@ -1,8 +1,5 @@
 """Nhật ký hoạt động: BR-21, NFR-03 (UC-08.7)."""
-from contextlib import contextmanager
-
 import pytest
-from sqlalchemy import event
 
 from app.extensions import db
 from app.modules.activity.models import ActivityLog
@@ -25,26 +22,6 @@ def add_log(app):
             db.session.add(ActivityLog(user_id=user_id, action=action, detail=detail))
             db.session.commit()
     return _add_log
-
-
-@pytest.fixture
-def count_queries(app):
-    """Đếm số câu SQL chạy bên trong khối with."""
-    @contextmanager
-    def _count_queries():
-        queries = []
-
-        def remember(conn, cursor, statement, *args):
-            queries.append(statement)
-
-        with app.app_context():
-            engine = db.engine
-        event.listen(engine, "before_cursor_execute", remember)
-        try:
-            yield queries
-        finally:
-            event.remove(engine, "before_cursor_execute", remember)
-    return _count_queries
 
 
 # ---- NFR-03: ghi nhật ký ----

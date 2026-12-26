@@ -1,0 +1,38 @@
+{# Thao tác của admin trong trang chi tiết. Quy tắc được kiểm tra lại trong products/services.py #}
+<section class="card form-page" aria-label="Thao tác với sản phẩm">
+  {% if product.is_active %}
+  <form class="action" action="{{ url_for('products.discontinue', product_id=product.id) }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <h2 class="field__label action__title">Ngừng kinh doanh</h2>
+      <p class="action__text">Sản phẩm và lịch sử vẫn được giữ.</p>
+    </div>
+    <div class="action__controls">
+      <button class="btn btn--ghost" type="submit">Ngừng kinh doanh</button>
+    </div>
+  </form>
+  {% else %}
+  <form class="action" action="{{ url_for('products.reactivate', product_id=product.id) }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <h2 class="field__label action__title">Bán lại</h2>
+      <p class="action__text">Giữ nguyên mã và lịch sử cũ.</p>
+    </div>
+    <div class="action__controls">
+      <button class="btn btn--ghost" type="submit">Bán lại</button>
+    </div>
+  </form>
+  {% endif %}
+
+  <form class="action" action="{{ url_for('products.delete', product_id=product.id) }}" method="post" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <h2 class="field__label action__title">Xóa sản phẩm</h2>
+      <p class="action__text">Chỉ dùng khi tạo nhầm. Xóa rồi không lấy lại được.</p>
+      <label class="check"><input type="checkbox" required> <span>Tôi chắc chắn muốn xóa</span></label>
+    </div>
+    <div class="action__controls">
+      <button class="btn btn--ghost action__danger" type="submit">Xóa sản phẩm</button>
+    </div>
+  </form>
+</section>

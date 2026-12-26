@@ -185,8 +185,10 @@ end note
 | UC-02.3 | Xem chi tiết sản phẩm | User | | | GĐ1 |
 | UC-02.4 | Thêm sản phẩm | Manager | | BR-05 | GĐ1 |
 | UC-02.5 | Sửa sản phẩm | Manager | `<<include>>` UC-02.2 | BR-05 | GĐ1 |
-| UC-02.6 | Xóa sản phẩm | Manager | `<<include>>` UC-02.2 | BR-06, BR-07 | GĐ1 |
+| UC-02.6 | Xóa sản phẩm | Manager | `<<include>>` UC-02.2 | BR-06, BR-07, BR-28 | GĐ1 |
 | UC-02.7 | Quản lý danh mục sản phẩm | Manager | | BR-08 | GĐ1 |
+
+"Ngừng kinh doanh" là tạm dừng, không phải xóa: Manager mở bán lại được khi cửa hàng nhập lại hàng cũ hoặc lỡ bấm nhầm (BR-28).
 
 GĐ1 không lưu hạn sử dụng. Hạn sử dụng gắn với từng lô hàng nên được quản lý theo lô ở GĐ3.
 
@@ -693,6 +695,7 @@ end note
 | BR-25 | Đơn bán chỉ lưu tên, số điện thoại, địa chỉ giao của người nhận; không quản lý khách hàng. | UC-03.3 | GĐ1 |
 | BR-26 | Khi phiếu được duyệt, hệ thống ghi stock movement; lịch sử biến động chỉ được xem, không sửa hoặc xóa. | UC-01.7, UC-01.10, UC-04.6 | GĐ1 |
 | BR-27 | Chỉ Manager được lập và sửa phiếu điều chỉnh. Mỗi dòng bắt buộc ghi lý do; số lượng khác 0 (dương là tăng, âm là giảm). | UC-01.6, UC-01.11 | GĐ1 |
+| BR-28 | Sản phẩm "Ngừng kinh doanh" được Manager mở bán lại; giữ nguyên mã và lịch sử, không tạo sản phẩm mới. | UC-02.6 | GĐ1 |
 
 ---
 

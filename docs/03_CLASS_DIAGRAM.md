@@ -152,6 +152,7 @@ classDiagram
         +int min_stock
         +ProductStatus status
         +discontinue()
+        +reactivate()
         +total_quantity() int
         +is_low_stock() bool
     }
@@ -196,6 +197,7 @@ classDiagram
 | `Product.price` | Kiểu `Decimal`, không dùng `float`. | NFR-07 | |
 | `Product.min_stock` | Tồn tối thiểu, dùng cho báo cáo hàng sắp hết. | | UC-05.5 |
 | `Product.discontinue` | Không xóa sản phẩm đã có phiếu, chỉ chuyển `DISCONTINUED`; còn tồn kho thì không được ngừng. | BR-06, BR-07 | UC-02.6 |
+| `Product.reactivate` | Mở bán lại sản phẩm đã ngừng: chuyển về `ACTIVE`, giữ nguyên mã và lịch sử. | BR-28 | UC-02.6 |
 | `Warehouse` | GĐ1 chỉ có một kho, tạo sẵn khi khởi tạo hệ thống. Vẫn tách lớp riêng để GĐ3 mở rộng nhiều kho. | | UC-09.1, UC-09.3 |
 | `Stock` | Tồn kho của một sản phẩm trong một kho. `quantity` luôn ≥ 0. | BR-02 | |
 | `Stock.increase` / `decrease` | Chỉ được gọi khi duyệt phiếu, không gọi trực tiếp từ giao diện. `decrease` báo lỗi nếu làm tồn âm. | BR-02, BR-03 | |

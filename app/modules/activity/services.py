@@ -13,6 +13,14 @@ ACTIONS = {
     "unlock_user": "Mở khóa tài khoản",
     "resign_user": "Cho nghỉ việc",
     "reset_password": "Đặt lại mật khẩu",
+    "create_category": "Thêm danh mục",
+    "update_category": "Sửa danh mục",
+    "delete_category": "Xóa danh mục",
+    "create_product": "Thêm sản phẩm",
+    "update_product": "Sửa sản phẩm",
+    "discontinue_product": "Ngừng kinh doanh",
+    "reactivate_product": "Bán lại sản phẩm",
+    "delete_product": "Xóa sản phẩm",
 }
 
 

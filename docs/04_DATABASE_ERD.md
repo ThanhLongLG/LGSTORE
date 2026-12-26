@@ -182,7 +182,7 @@ Còn sản phẩm thì không xóa được (BR-08): khóa ngoại `products.cat
 | `unit` | `varchar(20)` | không | | Đơn vị tính: thùng, chai, hộp... |
 | `price` | `numeric(12,2)` | không | `0` | `CHECK >= 0` (NFR-07) |
 | `min_stock` | `int` | không | `0` | `CHECK >= 0`; báo cáo hàng sắp hết (UC-05.5) |
-| `status` | `varchar(20)` | không | `'active'` | `CHECK IN ('active', 'discontinued')` (BR-06, BR-07) |
+| `status` | `varchar(20)` | không | `'active'` | `CHECK IN ('active', 'discontinued')` (BR-06, BR-07); đổi được cả hai chiều (BR-28) |
 | `created_at` | `timestamptz` | không | `now()` | |
 
 GĐ1 **không** có cột hạn sử dụng; hạn dùng quản lý theo lô ở GĐ3 (mục 9).
@@ -387,6 +387,7 @@ Những quy tắc sau cần đọc bảng khác hoặc đếm nhiều dòng, nê
 | Không hủy đơn đã có phiếu duyệt, hoặc còn phiếu `pending` (báo mã phiếu) | Hủy đơn | BR-10 |
 | Không ngừng kinh doanh sản phẩm còn tồn | Ngừng kinh doanh | BR-07 |
 | Sản phẩm đã có phiếu thì không xóa | Xóa sản phẩm (khóa ngoại `RESTRICT` cũng chặn) | BR-06 |
+| Chỉ admin mở bán lại sản phẩm đã ngừng | Route + service | BR-28, NFR-02 |
 | Không dừng hợp tác nhà cung cấp còn đơn chưa hoàn thành | Dừng hợp tác | BR-16 |
 | Không mở lại tài khoản đã nghỉ việc | Mở khóa (`ck_users_resigned_locked` cũng chặn) | BR-17 |
 | Admin không tự khóa, tự hạ quyền; luôn còn ít nhất một admin hoạt động | Đổi quyền, khóa, cho nghỉ việc | BR-19 |
@@ -453,12 +454,14 @@ Trong SQLAlchemy, bước 3a dùng `sqlalchemy.dialects.postgresql.insert(Stock)
 
 ## 8. Đối chiếu với code hiện tại
 
-Đã có 2 trong 12 bảng của GĐ1:
+Đã có 4 trong 12 bảng của GĐ1:
 
 | Bảng | Model | Migration | So với ERD |
 |---|---|---|---|
 | `users` | `app/modules/auth/models.py` | `7b0110f0a113`, `cde3d7580609` | Đủ cột và 2 `CHECK`; khác một điểm về giá trị mặc định (bên dưới) |
 | `activity_logs` | `app/modules/activity/models.py` | `3014520f23e1` | Khớp |
+| `categories` | `app/modules/categories/models.py` | `8ec8eaed2940` | Khớp |
+| `products` | `app/modules/products/models.py` | `8ec8eaed2940` | Khớp |
 | Các bảng còn lại | chưa có | chưa có | Viết model theo tài liệu này |
 
 Điểm khác ở `users`: ERD ghi `role` mặc định `'staff'` và `is_active_account` mặc định `true`, nhưng model chỉ khai báo `default=` (phía Python), database không có giá trị mặc định. Thêm người dùng qua app thì không ảnh hưởng; viết `INSERT` bằng tay thì phải ghi rõ hai cột này. Muốn khớp hẳn thì thêm `server_default` vào model và viết migration.

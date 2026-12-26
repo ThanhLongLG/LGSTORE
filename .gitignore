@@ -8,3 +8,5 @@ __pycache__/
 instance/
 #ignore logs
 note.md
+# Personal Claude Code instructions
+CLAUDE.local.md

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "products/_status.html" import status_tag %}
+{% set active_page = 'products' %}
+{% set page_title = product.name %}
+
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/form.css') }}">{% endblock %}
+
+{% block content %}
+<section class="card form-page" aria-labelledby="title-product">
+  <div class="card__head">
+    <h1 class="card__title" id="title-product">{{ product.name }}</h1>
+    {{ status_tag(product, statuses) }}
+  </div>
+
+  <dl class="facts">
+    <div><dt>Mã sản phẩm</dt><dd>{{ product.code }}</dd></div>
+    <div><dt>Danh mục</dt><dd>{{ product.category.name }}</dd></div>
+    <div><dt>Giá</dt><dd>{{ product.price|money }}</dd></div>
+    <div><dt>Đơn vị tính</dt><dd>{{ product.unit }}</dd></div>
+    <div><dt>Tồn tối thiểu</dt><dd>{{ product.min_stock }}</dd></div>
+    <div><dt>Ngày tạo</dt><dd>{{ product.created_at.strftime('%d/%m/%Y') }}</dd></div>
+  </dl>
+
+  <div class="form-page__buttons">
+    {% if current_user.is_admin %}<a class="btn btn--primary" href="{{ url_for('products.edit', product_id=product.id) }}">Sửa</a>{% endif %}
+    <a class="btn btn--ghost" href="{{ url_for('products.index') }}">Về danh sách</a>
+  </div>
+</section>
+
+{% if current_user.is_admin %}{% include 'products/_actions.html' %}{% endif %}
+{% endblock %}

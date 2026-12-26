@@ -25,7 +25,8 @@ Dự án chỉ làm phần **kho**. Web bán hàng là hệ thống riêng, sẽ
 | Gỡ form đăng ký, quên mật khẩu ở trang đăng nhập (tài khoản do admin tạo) | ✅ Xong |
 | Nhân viên và tài khoản: thêm nhân viên (tạo luôn tài khoản), phân quyền, khóa, cho nghỉ việc, đặt lại mật khẩu | ✅ Xong |
 | Nhật ký hoạt động (chỉ admin xem) | ✅ Xong |
-| Danh mục, sản phẩm, kho, nhà cung cấp | ⏳ Chưa làm |
+| Danh mục và sản phẩm: tìm, lọc, thêm, sửa, ngừng kinh doanh, bán lại | ✅ Xong |
+| Kho, nhà cung cấp | ⏳ Chưa làm |
 | Đơn mua / phiếu nhập, đơn bán / phiếu xuất, phiếu điều chỉnh, biến động kho | ⏳ Chưa làm |
 | Báo cáo | ⏳ Chưa làm |
 | API cho web bán hàng (giai đoạn 2) | ⏳ Chưa làm |
@@ -132,7 +133,9 @@ app/
 ├── modules/             # mỗi nghiệp vụ là một module (blueprint)
 │   ├── auth/            # đăng nhập: models, routes, lệnh CLI
 │   ├── users/           # nhân viên và tài khoản
-│   └── activity/        # nhật ký hoạt động
+│   ├── activity/        # nhật ký hoạt động
+│   ├── categories/      # danh mục sản phẩm
+│   └── products/        # sản phẩm
 ├── templates/           # Jinja2: base.html, index.html, login.html, partials/
 └── static/              # css/, js/, fonts/
 migrations/              # migration của Alembic (Flask-Migrate)
@@ -141,7 +144,7 @@ docs/                    # tài liệu phân tích, thiết kế
 wsgi.py                  # điểm khởi chạy
 ```
 
-Thêm module mới: tạo thư mục trong `app/modules/` theo mẫu của `auth`, rồi đăng ký blueprint bên trong `Create_app`. Chi tiết kiến trúc xem [CLAUDE.md](CLAUDE.md).
+Thêm module mới: tạo thư mục trong `app/modules/` theo mẫu của `auth`, rồi đăng ký blueprint bên trong `Create_app`. Chi tiết kiến trúc xem [CLAUDE.vi.md](CLAUDE.vi.md).
 
 ## Quy tắc nghiệp vụ chính
 

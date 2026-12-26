@@ -1,0 +1,48 @@
+{# Dùng cho cả thêm (product = None) và sửa #}
+{% extends "base.html" %}
+{% from "partials/form_fields.html" import text_field %}
+{% set active_page = 'products' %}
+{% set page_title = 'Sửa sản phẩm' if product else 'Thêm sản phẩm' %}
+
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/form.css') }}">{% endblock %}
+
+{% block content %}
+<section class="card form-page" aria-labelledby="title-product-form">
+  <div class="card__head">
+    <h1 class="card__title" id="title-product-form">{{ page_title }}</h1>
+  </div>
+
+  {% if errors.form %}<p class="flash flash--error" role="alert">{{ errors.form }}</p>{% endif %}
+
+  {% if not categories %}
+  <p class="action__text">Mỗi sản phẩm phải thuộc một danh mục, mà hiện chưa có danh mục nào.
+    <a class="link" href="{{ url_for('categories.create') }}">Thêm danh mục trước</a></p>
+  {% else %}
+  <form class="form-page__grid" method="post" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    {{ text_field('name', 'Tên sản phẩm', data, errors, attrs={'maxlength': 150}) }}
+    {{ text_field('code', 'Mã sản phẩm', data, errors, hint='Ví dụ: NUOC01. Tự đổi thành chữ hoa.', attrs={'maxlength': 30, 'autocapitalize': 'characters', 'spellcheck': 'false'}) }}
+
+    <div class="field{% if errors.category_id %} is-error{% endif %}">
+      <label class="field__label" for="f-category_id">Danh mục</label>
+      <select class="quick-select" id="f-category_id" name="category_id" data-csel>
+        <option value="">Chọn danh mục</option>
+        {% for category in categories %}
+        <option value="{{ category.id }}"{% if data.category_id == category.id|string %} selected{% endif %}>{{ category.name }}</option>
+        {% endfor %}
+      </select>
+      {% if errors.category_id %}<p class="field__msg">{{ errors.category_id }}</p>{% endif %}
+    </div>
+    {{ text_field('unit', 'Đơn vị tính', data, errors, hint='Ví dụ: chai, hộp, thùng.', attrs={'maxlength': 20}) }}
+    {{ text_field('price', 'Giá (đồng)', data, errors, hint='Ví dụ: 25000 hoặc 25.000.', attrs={'inputmode': 'numeric', 'maxlength': 13}) }}
+    {{ text_field('min_stock', 'Tồn tối thiểu', data, errors, hint='Tồn thấp hơn số này thì báo sắp hết hàng.', attrs={'inputmode': 'numeric', 'maxlength': 9}) }}
+
+    <div class="form-page__buttons">
+      <button class="btn btn--primary" type="submit">{{ 'Lưu thay đổi' if product else 'Thêm sản phẩm' }}</button>
+      <a class="btn btn--ghost" href="{{ url_for('products.detail', product_id=product.id) if product else url_for('products.index') }}">Hủy</a>
+    </div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}
