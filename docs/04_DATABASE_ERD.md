@@ -454,12 +454,14 @@ Trong SQLAlchemy, bước 3a dùng `sqlalchemy.dialects.postgresql.insert(Stock)
 
 ## 8. Đối chiếu với code hiện tại
 
-Đã có 2 trong 12 bảng của GĐ1:
+Đã có 4 trong 12 bảng của GĐ1:
 
 | Bảng | Model | Migration | So với ERD |
 |---|---|---|---|
 | `users` | `app/modules/auth/models.py` | `7b0110f0a113`, `cde3d7580609` | Đủ cột và 2 `CHECK`; khác một điểm về giá trị mặc định (bên dưới) |
 | `activity_logs` | `app/modules/activity/models.py` | `3014520f23e1` | Khớp |
+| `categories` | `app/modules/categories/models.py` | `8ec8eaed2940` | Khớp |
+| `products` | `app/modules/products/models.py` | `8ec8eaed2940` | Khớp |
 | Các bảng còn lại | chưa có | chưa có | Viết model theo tài liệu này |
 
 Điểm khác ở `users`: ERD ghi `role` mặc định `'staff'` và `is_active_account` mặc định `true`, nhưng model chỉ khai báo `default=` (phía Python), database không có giá trị mặc định. Thêm người dùng qua app thì không ảnh hưởng; viết `INSERT` bằng tay thì phải ghi rõ hai cột này. Muốn khớp hẳn thì thêm `server_default` vào model và viết migration.

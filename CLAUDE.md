@@ -2,112 +2,107 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-KHO.CTRL: hệ thống quản lý kho (Flask + PostgreSQL, giao diện Jinja2 render phía server). Giao diện, comment trong code và tài liệu viết bằng **tiếng Việt**; commit message viết bằng **tiếng Anh**.
+KHO.CTRL: a warehouse management system (Flask + PostgreSQL, server-rendered Jinja2 UI). The UI, code comments and everything in `docs/` are written in **Vietnamese**; commit messages and PR descriptions are written in **English**.
 
-## Lệnh thường dùng
+Personal preferences go in `CLAUDE.local.md` (git-ignored), not in this file. `CLAUDE.vi.md` is a Vietnamese translation of this file for human readers; when you change one, update the other.
 
-Chạy trên Windows PowerShell, trong môi trường ảo `.venv`:
+## Common commands
+
+Run in Windows PowerShell, inside the `.venv` virtual environment:
 
 ```powershell
 .venv\Scripts\activate
 pip install -r requirements.txt
 
-flask run --debug                      # chạy app
-flask routes                           # liệt kê route
+flask run --debug                      # run the app
+flask routes                           # list routes
 
-flask db migrate -m "mô tả"            # sinh migration sau khi sửa model
-flask db upgrade                       # áp dụng migration vào DB
-flask auth create-admin                # tạo tài khoản admin (hỏi username, email, họ tên, mật khẩu)
+flask db migrate -m "description"      # generate a migration after changing a model
+flask db upgrade                       # apply migrations to the database
+flask auth create-admin                # create an admin account (asks for username, email, full name, password)
 
-pytest                                 # chạy toàn bộ test (cần TEST_DATABASE_URL)
-pytest tests/test_auth.py              # chạy một file
-pytest -k tc13                         # chạy một test theo mã TC
+pytest                                 # run all tests (needs TEST_DATABASE_URL)
+pytest tests/test_auth.py              # run one file
+pytest -k tc13                         # run one test by its TC code
 ```
 
-Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database PostgreSQL. User trong `DATABASE_URL` phải là owner của database, nếu không `flask db upgrade` báo `permission denied for schema public`. `PASSWORD_PEPPER` trong `.env` là bắt buộc (thiếu thì app không chạy) và không được đổi sau khi đã có user. Muốn chạy `pytest` thì tạo thêm một database riêng, khai báo ở `TEST_DATABASE_URL`; tên phải kết thúc bằng `_test` vì test xóa sạch database này.
+Before the first run: copy `.env.example` to `.env` and create the PostgreSQL database. The user in `DATABASE_URL` must own the database, otherwise `flask db upgrade` fails with `permission denied for schema public`. `PASSWORD_PEPPER` in `.env` is required (the app does not start without it) and must not change once users exist. To run `pytest`, create a separate database and set it in `TEST_DATABASE_URL`; its name must end in `_test` because the tests wipe it.
 
-## Cách hướng dẫn
+## Documentation
 
-Người dùng đang học và tự viết code. Mặc định là **hướng dẫn để họ tự làm**, không tự sửa file trừ khi được yêu cầu.
+- `docs/PROJECT_OVERVIEW.md`: goals, scope, tech stack and phases, written as GĐ1–GĐ3 in the docs (phase 1: core; phase 2: online store integration; phase 3: extensions).
+- `docs/02_USE_CASE.md`: actors, use cases (`UC-xx.y`), business rules (`BR-xx`) and non-functional requirements (`NFR-xx`), each with a phase column (GĐ). **Only implement phase 1 items** unless the user asks otherwise.
+- `docs/03_CLASS_DIAGRAM.md`: phase 1 class diagram. `docs/04_DATABASE_ERD.md` and its source `docs/erd.dbml`: tables, columns and PostgreSQL constraints; **the source of truth for models and migrations** (edit `erd.dbml` first, then update the document).
+- Role mapping: Manager in the docs = `admin` in code; Staff = `staff`.
+- An employee and their account are the same row in `users` (there is no separate employee table). UC-07 covers the profile (adding an employee also creates the account; a resignation sets `resigned_at` and locks the account, which can never be reopened, BR-17). UC-08 covers roles, lock/unlock and password resets. The `User` model already has `phone`, `must_change_password`, `resigned_at` and 2 `CHECK` constraints (`ck_users_role`, `ck_users_resigned_locked`).
+- Phase 1 has 3 kinds of stock voucher: receipt (linked to an approved purchase order if there is one), issue (for a sales order) and adjustment (UC-01.11; only a Manager can create and edit it, BR-27). To correct an approved voucher, create an adjustment voucher; never edit the old one.
+- Phase 1 does not store expiry dates; they are tracked per batch in phase 3. Do not add an expiry column to `products`.
 
-- **Trước mỗi bước lớn**, trình bày theo thứ tự, rồi chờ người dùng đồng ý mới đi vào chi tiết:
-  1. **Hướng làm việc**: sơ đồ ASCII, gồm bảng "hiện tại → sau bước này" và thứ tự làm các bước con.
-  2. **Thư viện cần dùng**: bảng gồm thư viện, lấy từ đâu, dùng để làm gì; ghi rõ có phải cài thêm không.
-  3. **Những thứ bị ảnh hưởng**: bảng file, thay đổi, ảnh hưởng; ghi cả những gì *không* bị ảnh hưởng.
-  4. **Rủi ro cần chú ý**: các lỗi dễ gặp và nguyên nhân.
-  5. **Danh sách việc** dạng checklist, có điểm kiểm tra ✅ và commit gợi ý sau mỗi nhóm việc.
-- **Mỗi lần chỉ làm một bước con**, rồi chờ người dùng báo xong hoặc dán lỗi.
-- Khi đưa code: giải thích từng phần (thường bằng bảng), nói rõ **vì sao** làm vậy chứ không chỉ làm gì; ghi rõ file nào tạo mới, file nào sửa và sửa ở vị trí nào.
-- Cuối mỗi bước con có mục **✅ Kiểm tra** với lệnh cụ thể và kết quả mong đợi, kèm commit gợi ý (liệt kê đúng file cần `git add`).
-- Khi người dùng dán lỗi: nói ngắn gọn lỗi là gì và nguyên nhân, rồi đưa cách sửa. Nếu log có lộ mật khẩu hay khóa bí mật thì nhắc họ.
-- Trả lời bằng tiếng Việt. Mô tả PR viết bằng tiếng Anh theo mẫu Summary / Changes / Notes; PR có code thì thêm How to test và Screenshots.
-  - **Summary**: 1–2 câu; người đọc chỉ cần đọc phần này là hiểu PR.
-  - **Changes**: gạch đầu dòng, mỗi dòng mở đầu bằng động từ (Add, Update, Fix, Remove), giống cách viết commit.
-  - **Notes**: những gì người review cần biết, ví dụ phần còn thiếu, link tạm thời bị hỏng, có cần chạy lại gì không.
+## Architecture
 
-## Tài liệu
+**App factory:** the factory function is `Create_app` (capital C) in `app/__init__.py`, called by `wsgi.py`. Extensions (`db`, `migrate`, `login_manager`, `csrf`) are declared in `app/extensions.py` to avoid circular imports; models and routes always import `db` from there.
 
-- `docs/PROJECT_OVERVIEW.md`: mục tiêu, phạm vi, giai đoạn (GĐ1 bản lõi, GĐ2 kết nối web bán hàng, GĐ3 mở rộng), công nghệ.
-- `docs/02_USE_CASE.md`: actor, use case (`UC-xx.y`), quy tắc nghiệp vụ (`BR-xx`), yêu cầu phi chức năng (`NFR-xx`), có cột GĐ cho từng mục. **Chỉ code các mục GĐ1** trừ khi người dùng yêu cầu khác.
-- `docs/03_CLASS_DIAGRAM.md`: sơ đồ lớp GĐ1. `docs/04_DATABASE_ERD.md` + nguồn `docs/erd.dbml`: bảng, cột, ràng buộc PostgreSQL; **lấy làm chuẩn khi viết model và migration** (sửa `erd.dbml` trước rồi cập nhật tài liệu).
-- Đối chiếu vai trò: Manager trong tài liệu = `admin` trong code; Staff = `staff`.
-- Nhân viên và tài khoản là cùng một dòng trong bảng `users` (không có bảng nhân viên riêng). UC-07 lo hồ sơ (thêm nhân viên là tạo luôn tài khoản; cho nghỉ việc là ghi `resigned_at` và khóa, không mở lại được, BR-17); UC-08 lo quyền, khóa/mở, đặt lại mật khẩu. Model `User` đã có `phone`, `must_change_password`, `resigned_at` và 2 `CHECK` (`ck_users_role`, `ck_users_resigned_locked`).
-- GĐ1 có 3 loại phiếu: nhập (chọn đơn mua đã duyệt nếu có), xuất (theo đơn bán), điều chỉnh (UC-01.11, chỉ Manager lập và sửa, BR-27). Phiếu đã duyệt mà sai thì lập phiếu điều chỉnh, không sửa phiếu cũ.
-- GĐ1 không lưu hạn sử dụng; hạn dùng quản lý theo lô ở GĐ3. Không thêm cột hạn dùng vào `products`.
+**Business modules:** each module is a folder in `app/modules/`, following the `auth` pattern:
+- `__init__.py` creates the `<name>_bp` blueprint, then imports `models, routes` at the **end of the file**. Without that import, Flask-Migrate does not see the models and the routes return 404.
+- Blueprints are imported and registered **inside** `Create_app`, not at the top of `app/__init__.py`.
+- `auth_bp` deliberately has no `url_prefix`: the path is `/login`, while the endpoint is `auth.login`.
+- Modules with many rules are split like `users`: `routes.py` handles requests and calls `commit`; `services.py` checks the rules and changes data, never commits, and raises `BusinessError` (`app/errors.py`) when a rule is broken; `forms.py` reads and validates forms.
 
-## Kiến trúc
+**Existing modules:** `auth` (login, `User` model), `users` (`/users`: UC-07 and UC-08; reuses the `User` model, so it has no `models.py`), `activity` (`/activity-logs`: activity log, read-only, BR-21), `categories` (`/categories`: UC-02.7, admin only), `products` (`/products`: UC-02; everyone can view, admins can add, edit, discontinue, resume selling and delete).
 
-**App factory:** hàm tạo app là `Create_app` (chữ C viết hoa) trong `app/__init__.py`, được `wsgi.py` gọi. Extension (`db`, `migrate`, `login_manager`, `csrf`) khai báo ở `app/extensions.py` để tránh import vòng; model và route luôn import `db` từ đó.
+**Authorization:** admin-only routes must have `@admin_required` (`auth/decorators.py`), placed **directly below** the `@..._bp.route` line; it has no effect above it. Hiding a sidebar link does not replace the server-side check (NFR-02).
 
-**Module nghiệp vụ:** mỗi module là một thư mục trong `app/modules/`, theo mẫu của `auth`:
-- `__init__.py` tạo blueprint `<tên>_bp`, rồi import `models, routes` ở **cuối file**. Quên import thì Flask-Migrate không thấy model và route báo 404.
-- Blueprint được import và đăng ký **bên trong** `Create_app`, không import ở đầu `app/__init__.py`.
-- `auth_bp` cố ý không có `url_prefix`: đường dẫn là `/login`, còn endpoint là `auth.login`.
-- Module có nhiều quy tắc thì tách như `users`: `routes.py` nhận request và `commit`; `services.py` kiểm tra quy tắc, sửa dữ liệu, không commit, sai quy tắc thì báo `BusinessError` (`app/errors.py`); `forms.py` đọc và kiểm tra form.
+**Activity log:** important actions call `log_action(...)` (`activity/services.py`) before the route calls `commit`. The function does not commit by itself, so the action and its log entry are saved or rolled back together (NFR-03). When adding an action code, add its Vietnamese label to `ACTIONS`. Never log passwords.
 
-**Các module hiện có:** `auth` (đăng nhập, model `User`), `users` (`/users`: UC-07 và UC-08, dùng lại model `User` nên không có `models.py`), `activity` (`/activity-logs`: nhật ký, chỉ xem, BR-21).
+**State-changing actions:** follow `run_action` in `products/routes.py`: lock the row with `get_for_update`, call the function in `services.py`, `commit`, and only then `flash` success; on `BusinessError`, `rollback` and `flash` the error.
 
-**Phân quyền:** route chỉ dành cho admin phải có `@admin_required` (`auth/decorators.py`), đặt **ngay dưới** dòng `@..._bp.route`; đặt phía trên thì không có tác dụng. Ẩn link trên sidebar không thay được việc chặn ở server (NFR-02).
+**Money and product codes:** display prices with the `|money` filter and read them from forms with `parse_money` (`app/formatting.py`; accepts `25000` or `25.000`, rejects `25.50`). Product codes are always converted to uppercase before the duplicate check and before saving (BR-05).
 
-**Nhật ký:** thao tác quan trọng gọi `log_action(...)` (`activity/services.py`) trước khi route `commit`. Hàm này không tự commit, để thao tác và nhật ký cùng lưu hoặc cùng hủy (NFR-03). Thêm mã thao tác mới thì thêm nhãn tiếng Việt vào `ACTIONS`. Không ghi mật khẩu vào nhật ký.
+**List pages:** filter and paginate through URL parameters (`db.paginate`), following `users/index.html`; reuse `partials/pagination.html` and `css/list.css`. Accent-insensitive search uses `matches()` in `app/search.py` (built on PostgreSQL's `translate()`). Pages that show data from related tables use `joinedload` to avoid N+1 queries.
 
-**Trang danh sách:** lọc và phân trang bằng tham số trên URL (`db.paginate`), theo mẫu `users/index.html`; dùng lại `partials/pagination.html` và `css/list.css`. Tìm kiếm không phân biệt dấu dùng `matches()` trong `app/search.py` (dựa vào `translate()` của PostgreSQL). Trang có hiện dữ liệu từ bảng liên quan thì dùng `joinedload` để tránh N+1.
+**CSRF is enabled globally:** every POST form must include `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">`, otherwise it fails with a 400 error.
 
-**CSRF bật toàn cục:** mọi form POST phải có `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">`, nếu không sẽ bị lỗi 400.
+**Login:** the `identity` field accepts an email (matched in lowercase) or a username, so emails must be stored in lowercase. Passwords are combined with `PASSWORD_PEPPER` using HMAC-SHA256 before hashing (scrypt), so always go through `User.set_password` / `check_password` and never call `generate_password_hash` directly. There are 2 roles: `admin` and `staff`. Lock accounts with `is_active_account = False` instead of deleting them (BR-18). While `must_change_password` is set, the `require_password_change` hook (`before_app_request` in `auth/routes.py`) redirects every page to `/change-password` (BR-20); new routes in other modules need nothing extra, but an endpoint that must stay reachable in that state has to be added to `ALLOWED_WHILE_MUST_CHANGE`.
 
-**Đăng nhập:** ô `identity` nhận email (so khớp chữ thường) hoặc username, nên email phải lưu dạng chữ thường. Mật khẩu được trộn với `PASSWORD_PEPPER` bằng HMAC-SHA256 rồi mới băm (scrypt), nên luôn đi qua `User.set_password` / `check_password`, không gọi thẳng `generate_password_hash`. Có 2 vai trò: `admin` và `staff`. Khóa tài khoản bằng `is_active_account = False` thay vì xóa (BR-18). Khi `must_change_password` bật, hook `require_password_change` (`before_app_request` trong `auth/routes.py`) chuyển mọi trang về `/change-password` (BR-20); route mới của module khác không cần làm gì thêm, nhưng endpoint nào phải vào được trong lúc đó thì thêm vào `ALLOWED_WHILE_MUST_CHANGE`.
+**Sidebar:** for admin-only links, add `'admin': true` in `partials/sidebar.html` (same for the shortcut tiles in `index.html`); for pages with a `?q=` search box, add `'search': true`.
 
-**Template:** trang trong app kế thừa `base.html` (sidebar, topbar, footer; phần `<head>` dùng chung ở `partials/head.html`) và truyền `active_page` để tô sáng mục trên sidebar (các `key` nằm trong `partials/sidebar.html`). Riêng `login.html` là trang độc lập, không kế thừa `base.html` nhưng dùng chung `head.html`, `brand.html`, `theme_toggle.html`. Topbar đọc `current_user`; đăng xuất là form POST kèm CSRF. Dữ liệu mẫu trong `index.html` nằm trong khối `{% if x is not defined %}`: truyền biến cùng tên từ route là tự thay thế.
+**Templates:** in-app pages extend `base.html` (sidebar, topbar, footer; the shared `<head>` content is in `partials/head.html`) and pass `active_page` to highlight the sidebar item (the `key` values are in `partials/sidebar.html`). `login.html` is a standalone page: it does not extend `base.html` but shares `head.html`, `brand.html` and `theme_toggle.html`. The topbar reads `current_user`; logout is a POST form with a CSRF token. Sample data in `index.html` sits in `{% if x is not defined %}` blocks: passing a variable with the same name from the route replaces it.
 
-**CSS/JS:** JavaScript thuần, không React, không bước build. Design token và component dùng chung ở `css/base.css`; media query nằm luôn trong CSS của từng trang. Font tự host trong `static/fonts/` (đường dẫn preload trong `head.html` phải trùng y nguyên với `@font-face` trong `base.css`). Trang login dùng Three.js (`login3d.js` import `three.module.min.js`). `base.js` phải nạp đồng bộ trong `<head>` để tránh nháy màu theme. `url_for('static', ...)` tự thêm `?v=<mtime>` (khai báo trong `Create_app`) vì file tĩnh được cache 1 năm.
+**CSS/JS:** plain JavaScript, no React, no build step. Shared design tokens and components are in `css/base.css`; media queries live in each page's own CSS. Fonts are self-hosted in `static/fonts/` (the preload paths in `head.html` must match `@font-face` in `base.css` exactly). The login page uses Three.js (`login3d.js` imports `three.module.min.js`). `base.js` must load synchronously in `<head>` to prevent a theme color flash. `url_for('static', ...)` automatically adds `?v=<mtime>` (set up in `Create_app`) because static files are cached for 1 year.
 
-## Test
+## Tests
 
-- Test chạy trên PostgreSQL, không dùng SQLite, vì code cần `translate()` và `SELECT ... FOR UPDATE`. `conftest.py` dừng ngay nếu tên database không kết thúc bằng `_test`. Bảng được tạo bằng `db.create_all()` nên test **không** kiểm tra file migration.
-- `TestConfig` (`app/config.py`) tắt CSRF, vì vậy test không phát hiện được form thiếu `csrf_token`; phải thử trên trình duyệt.
-- Fixture dùng chung trong `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`. Dữ liệu bị xóa sau mỗi test.
-- Tên hàm: `test_tcXX_<mô tả tiếng Anh>`. Đã dùng TC-02 đến TC-22; TC-01 để dành cho "Sửa phiếu đã duyệt bị từ chối". Test mới đánh số tiếp từ TC-23.
-- Viết xong nên thử làm hỏng code để chắc chắn test báo đỏ, rồi trả code lại như cũ.
+- Tests run on PostgreSQL, not SQLite, because the code needs `translate()` and `SELECT ... FOR UPDATE`. `conftest.py` stops immediately if the database name does not end in `_test`. Tables are created with `db.create_all()`, so the tests do **not** check migration files.
+- `TestConfig` (`app/config.py`) disables CSRF, so tests cannot catch a form that is missing `csrf_token`; check that in a browser.
+- Shared fixtures in `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`, `make_category`, `make_product`, `count_queries` (counts SQL queries, to catch N+1). Data is wiped after each test.
+- Function names: `test_tcXX_<English description>`. TC-02 to TC-46 are taken; TC-01 is reserved for "Editing an approved voucher is rejected". Number new tests from TC-47. For admin-only GET pages, add the path to `ADMIN_PAGES` (`tests/test_auth.py`).
+- After writing a test, break the code on purpose to confirm the test fails, then restore the code.
 
-## Phần chưa hoàn thiện
+## Not finished yet
 
-- Chưa có danh mục, sản phẩm, nhà cung cấp, kho, đơn hàng, phiếu kho và báo cáo. Các mục này trên sidebar bấm vào còn báo 404; trang Tổng quan còn dùng dữ liệu mẫu.
-- Hàm `login` luôn chuyển về `home` và bỏ qua `?next=`; khi xử lý phải chặn chuyển hướng ra ngoài site (open redirect).
-- `docs/README.md` liệt kê các file `01_` đến `12_` nhưng phần lớn chưa tồn tại; hiện có `PROJECT_OVERVIEW.md`, `02_USE_CASE.md`, `03_CLASS_DIAGRAM.md`, `04_DATABASE_ERD.md`.
+- `products/services.py` does not yet check "cannot discontinue a product that still has stock" (BR-07) or "cannot delete a product that has vouchers" (BR-06), because the stock and voucher tables do not exist yet. **Add these checks when creating those tables.**
+- Suppliers, warehouses, orders, stock vouchers and reports do not exist yet. Their sidebar links return 404, and the dashboard still uses sample data.
+- `login` always redirects to `home` and ignores `?next=`; when adding support for it, block redirects to other sites (open redirect).
+- `docs/README.md` lists files `01_` to `12_`, but most do not exist yet; the current ones are `PROJECT_OVERVIEW.md`, `02_USE_CASE.md`, `03_CLASS_DIAGRAM.md` and `04_DATABASE_ERD.md`.
 
-## Quy tắc nghiệp vụ
+## Business rules
 
-Danh sách đầy đủ ở `docs/02_USE_CASE.md` (mục BR và NFR). Khi code một quy tắc, ghi mã trong comment, ví dụ `# BR-02: Không xuất quá tồn kho`; test tương ứng đặt tên kèm mã `TC-xx`.
+The full list is in `docs/02_USE_CASE.md` (BR and NFR sections). When implementing a rule, put its code in a comment, for example `# BR-02: Không xuất quá tồn kho`; name the matching test with its `TC-xx` code.
 
-Các quy tắc bắt buộc cần nhớ khi code:
-- Giá tiền dùng `Numeric(12, 2)`, không dùng `Float` (NFR-07).
-- Tồn kho chỉ thay đổi khi phiếu được duyệt (BR-03). Lúc duyệt: cập nhật số lượng và ghi stock movement trong cùng một transaction (NFR-05, BR-26).
-- Tồn kho không được âm (BR-02): khóa dòng tồn kho bằng `SELECT ... FOR UPDATE` khi duyệt **mọi loại phiếu** (không chỉ phiếu xuất), để `balance_after` của stock movement không sai (NFR-05).
-- Duyệt phiếu theo đơn: kiểm tra lại đơn còn hiệu lực ngay trong transaction duyệt. Hủy đơn: chặn khi còn phiếu chờ duyệt và báo mã phiếu (BR-10).
-- Phiếu xuất bán xuất đủ số lượng trên đơn; mỗi đơn bán chỉ có một phiếu xuất được duyệt (BR-24).
-- Admin không tự khóa hoặc tự hạ quyền mình; luôn còn ít nhất một admin hoạt động (BR-19).
-- Dự án chỉ làm phần kho; web bán hàng là hệ thống riêng, kết nối qua API ở giai đoạn 2.
+Rules to always keep in mind:
+- Money uses `Numeric(12, 2)`, never `Float` (NFR-07).
+- Stock changes only when a voucher is approved (BR-03). On approval, update the quantity and write the stock movement in the same transaction (NFR-05, BR-26).
+- Stock can never go negative (BR-02): lock the stock rows with `SELECT ... FOR UPDATE` when approving **any kind of voucher** (not only issues), so that `balance_after` in the stock movement is correct (NFR-05).
+- Approving a voucher linked to an order: check again that the order is still valid inside the approval transaction. Cancelling an order: block it while vouchers are pending approval, and show their codes (BR-10).
+- A sales issue voucher ships the full quantity on the order; each sales order can have only one approved issue voucher (BR-24).
+- Admins cannot lock or demote themselves; at least one active admin must always remain (BR-19).
+- This project covers only the warehouse; the online store is a separate system, connected through an API in phase 2.
 
-## Quy ước Git
+## Git conventions
 
-Chi tiết trong `CONTRIBUTING.md`. Conventional Commits với `scope` là tên module, ví dụ `feat(auth): add login routes`; dòng đầu tối đa 72 ký tự, thể mệnh lệnh, không dấu chấm cuối. Làm trên nhánh `feature/<tên>` hoặc `fix/<tên>` rồi mở PR vào `main`.
+Details are in `CONTRIBUTING.md`. Use Conventional Commits with the module name as `scope`, for example `feat(auth): add login routes`; the first line is at most 72 characters, in the imperative mood, with no trailing period. Work on a `feature/<name>` or `fix/<name>` branch, then open a PR into `main`.
+
+PR descriptions use the Summary / Changes / Notes template; PRs with code also include How to test and Screenshots.
+- **Summary**: 1–2 sentences; reading this alone should be enough to understand the PR.
+- **Changes**: bullet points, each starting with a verb (Add, Update, Fix, Remove), like commit messages.
+- **Notes**: what reviewers need to know, such as missing parts, temporarily broken links, or anything that has to be re-run.

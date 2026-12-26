@@ -27,7 +27,8 @@ Currently in **phase 1 (MVP)**.
 | Remove sign-up and forgot-password forms from the login page (admins create accounts) | ✅ Done |
 | Staff and accounts: add staff (creates the account), roles, lock, resign, password reset | ✅ Done |
 | Activity log (admin only) | ✅ Done |
-| Categories, products, warehouses, suppliers | ⏳ Not started |
+| Categories and products: search, filters, create, edit, discontinue, resale | ✅ Done |
+| Warehouses, suppliers | ⏳ Not started |
 | Purchase orders / stock-in, sales orders / stock-out, stock adjustments, stock movements | ⏳ Not started |
 | Reports | ⏳ Not started |
 | API for the online store (phase 2) | ⏳ Not started |
@@ -134,7 +135,9 @@ app/
 ├── modules/             # one folder (blueprint) per business module
 │   ├── auth/            # login: models, routes, CLI commands
 │   ├── users/           # staff and accounts
-│   └── activity/        # activity log
+│   ├── activity/        # activity log
+│   ├── categories/      # product categories
+│   └── products/        # products
 ├── templates/           # Jinja2: base.html, index.html, login.html, partials/
 └── static/              # css/, js/, fonts/
 migrations/              # Alembic migrations (Flask-Migrate)
@@ -143,7 +146,7 @@ docs/                    # analysis and design documents (Vietnamese)
 wsgi.py                  # entry point
 ```
 
-To add a module, create a folder in `app/modules/` following the `auth` pattern, then register its blueprint inside `Create_app`. See [CLAUDE.md](CLAUDE.md) for architecture details (Vietnamese).
+To add a module, create a folder in `app/modules/` following the `auth` pattern, then register its blueprint inside `Create_app`. See [CLAUDE.md](CLAUDE.md) for architecture details.
 
 ## Key business rules
 
