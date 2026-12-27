@@ -83,3 +83,220 @@ def test_tc66_database_rejects_invalid_lines(app, ids, constraint, lines):
             db.session.commit()
         db.session.rollback()
     assert error.value.orig.diag.constraint_name == constraint
+
+
+# ---- Danh sách, chi tiết ----
+
+@pytest.fixture
+def sample(ids, make_order):
+    """Ba đơn mẫu, thêm id của chúng vào ids."""
+    line = {ids["water"]: (10, 5000)}
+    return ids | {
+        "purchase": make_order("DM-0001", ids["user"], line, supplier_id=ids["supplier"]),
+        "sales": make_order("DB-0002", ids["user"], line, recipient_name="Trần Đức"),
+        "approved": make_order("DB-0003", ids["user"], line, recipient_name="Lê Mai", status="approved"),
+    }
+
+
+@pytest.mark.parametrize("query, expected", [
+    ("", {"DM-0001", "DB-0002", "DB-0003"}),
+    ("q=db-", {"DB-0002", "DB-0003"}),
+    ("q=lavie", {"DM-0001"}),                      # tên nhà cung cấp
+    ("q=tran duc", {"DB-0002"}),                   # tên người nhận, không dấu
+    ("type=purchase", {"DM-0001"}),
+    ("type=sales&status=approved", {"DB-0003"}),
+    ("type=abc&status=xyz", {"DM-0001", "DB-0002", "DB-0003"}),     # giá trị lạ thì bỏ qua
+])
+def test_tc67_search_and_filter(staff_client, sample, query, expected):
+    page = staff_client.get("/orders?" + query).text
+
+    assert {code for code in ["DM-0001", "DB-0002", "DB-0003"] if code in page} == expected
+
+
+def test_tc68_detail_shows_lines_and_total(client, staff_client, ids, make_order):
+    lines = {ids["water"]: (10, 5000), ids["tea"]: (2, 3000)}
+    order_id = make_order("DM-0001", ids["user"], lines, supplier_id=ids["supplier"])
+
+    page = staff_client.get(f"/orders/{order_id}").text
+
+    for text in ["DM-0001", "Lavie", "10 hộp", "50.000 đ", "56.000 đ"]:
+        assert text in page
+    assert staff_client.get("/orders/999999").status_code == 404
+    for url in ["/orders", f"/orders/{order_id}", "/orders/new/sales", f"/orders/{order_id}/edit"]:
+        assert client.get(url).location.startswith("/login")
+
+
+def test_tc69_query_count_does_not_grow(
+    staff_client, ids, make_supplier, make_category, make_product, make_order, count_queries
+):
+    def add(i):
+        """Mỗi đơn một nhà cung cấp và một sản phẩm riêng; đơn 'to' có thêm một dòng nữa."""
+        product_id = make_product(f"SP{i}", make_category(f"Nhóm {i}"))
+        make_order(f"DM-{i}", ids["user"], {product_id: (1, 1)}, supplier_id=make_supplier(f"NCC {i}", f"999999999{i}"))
+        big[product_id] = (1, 1)
+
+    def count(url):
+        with count_queries() as queries:
+            assert staff_client.get(url).status_code == 200
+        return len(queries)
+
+    big = {}
+    add(0)
+    small_order = make_order("DB-0", ids["user"], dict(big))
+    few = [count("/orders"), count(f"/orders/{small_order}")]
+    for i in range(1, 6):
+        add(i)
+    big_order = make_order("DB-9", ids["user"], big)
+
+    assert [count("/orders"), count(f"/orders/{big_order}")] == few
+
+
+# ---- Tạo đơn ----
+
+@pytest.fixture
+def get_orders(app):
+    """Trả về một hàm đọc mọi đơn thành dict dễ so sánh."""
+    def _get_orders():
+        with app.app_context():
+            return [
+                {
+                    "code": order.code, "type": order.type, "status": order.status,
+                    "supplier_id": order.supplier_id, "recipient_phone": order.recipient_phone,
+                    "note": order.note, "creator": order.creator.username,
+                    "lines": {line.product_id: (line.quantity, line.unit_price) for line in order.lines},
+                }
+                for order in db.session.scalars(db.select(Order).order_by(Order.id))
+            ]
+    return _get_orders
+
+
+def purchase_form(ids, **changes):
+    """Dữ liệu form đơn mua hợp lệ; truyền thêm ô nào thì ghi đè ô đó."""
+    return {
+        "supplier_id": ids["supplier"], "note": "",
+        "product_id": [ids["water"], ids["tea"]], "quantity": ["10", "2"], "unit_price": ["4.000", "2500"],
+    } | changes
+
+
+def sales_form(ids, **changes):
+    return RECIPIENT | {"product_id": ids["water"], "quantity": "3", "unit_price": "5.000"} | changes
+
+
+def test_tc70_staff_can_create_purchase_order(staff_client, ids, get_orders):
+    data = purchase_form(ids, product_id=[ids["water"], "", ids["tea"]], quantity=["10", "", "2"],
+                         unit_price=["4.000", "", "2500"])       # dòng để trống thì bỏ qua
+
+    response = staff_client.post("/orders/new/purchase", data=data)
+
+    [order] = get_orders()
+    assert response.status_code == 302
+    assert order["code"].startswith("DM-")
+    assert (order["type"], order["status"], order["creator"]) == ("purchase", "pending", "staff")
+    assert order["supplier_id"] == ids["supplier"]
+    assert order["lines"] == {ids["water"]: (10, Decimal("4000")), ids["tea"]: (2, Decimal("2500"))}
+
+
+def test_tc71_create_sales_order_is_logged(admin_client, ids, get_orders):
+    admin_client.post("/orders/new/sales", data=sales_form(ids, recipient_phone="090 123.4567"))
+
+    [order] = get_orders()
+    assert order["code"].startswith("DB-")
+    assert order["recipient_phone"] == "0901234567"
+    assert f"Tạo {order['code']}: 1 sản phẩm, tổng 15.000 đ" in admin_client.get("/activity-logs").text
+
+
+@pytest.mark.parametrize("make_form, changes", [
+    (purchase_form, {"supplier_id": ""}), (purchase_form, {"supplier_id": "999"}),
+    (purchase_form, {"product_id": [], "quantity": [], "unit_price": []}),      # đơn không có sản phẩm
+    (purchase_form, {"quantity": ["0", "2"]}), (purchase_form, {"quantity": ["1.5", "2"]}),
+    (purchase_form, {"quantity": ["-1", "2"]}), (purchase_form, {"quantity": ["9999999999", "2"]}),
+    (purchase_form, {"unit_price": ["", "1"]}), (purchase_form, {"unit_price": ["25.50", "1"]}),
+    (purchase_form, {"unit_price": ["99999999999", "1"]}),
+    (sales_form, {"product_id": ""}), (sales_form, {"product_id": "999"}),
+    (sales_form, {"recipient_name": ""}), (sales_form, {"recipient_phone": "123"}),
+    (sales_form, {"shipping_address": ""}), (sales_form, {"note": "x" * 501}),
+])
+def test_tc72_invalid_input_is_rejected(staff_client, ids, get_orders, make_form, changes):
+    url = "/orders/new/" + ("purchase" if make_form is purchase_form else "sales")
+
+    response = staff_client.post(url, data=make_form(ids, **changes))
+
+    assert response.status_code == 400
+    assert response.text.count('class="field__msg') == 1       # chỉ báo lỗi đúng chỗ nhập sai
+    assert get_orders() == []
+
+
+def test_tc73_unusable_choices_are_rejected(
+    staff_client, ids, make_supplier, make_category, make_product, get_orders
+):
+    stopped = make_supplier("Cũ", "0999999999", status="stopped")
+    old = make_product("CU01", make_category("Cũ"), name="Hàng cũ", status="discontinued")
+
+    page = staff_client.get("/orders/new/purchase").text
+    assert "Hàng cũ" not in page and f'value="{stopped}">Cũ' not in page
+
+    for data, message in [
+        (purchase_form(ids, supplier_id=stopped), "Cũ đã dừng hợp tác."),
+        (purchase_form(ids, product_id=[ids["water"], old]), "Hàng cũ đã ngừng kinh doanh."),
+        (purchase_form(ids, product_id=[ids["water"], ids["water"]]), "Nước suối đã có ở dòng trên."),
+    ]:
+        assert message in staff_client.post("/orders/new/purchase", data=data).text
+    assert get_orders() == []
+
+
+# ---- Sửa đơn ----
+
+def test_tc74_edit_updates_lines(admin_client, ids, make_category, make_product, make_order, get_orders):
+    cake = make_product("BANH01", make_category("Bánh"), name="Bánh quy")
+    lines = {ids["water"]: (10, 4000), ids["tea"]: (2, 2500)}
+    order_id = make_order("DM-0001", ids["user"], lines, supplier_id=ids["supplier"])
+
+    # Nước suối đổi số lượng, bỏ trà đá, thêm bánh quy
+    admin_client.post(f"/orders/{order_id}/edit", data=purchase_form(
+        ids, note="Giao sớm", product_id=[ids["water"], cake], quantity=["12", "5"], unit_price=["4.000", "9000"],
+    ))
+
+    [order] = get_orders()
+    assert order["lines"] == {ids["water"]: (12, Decimal("4000")), cake: (5, Decimal("9000"))}
+    assert (order["note"], order["creator"]) == ("Giao sớm", "lan")
+    log_page = admin_client.get("/activity-logs").text
+    for text in ["ghi chú: trống → Giao sớm", "Nước suối: 10 × 4.000 đ → 12 × 4.000 đ",
+                 "Trà đá: 2 × 2.500 đ → không có", "Bánh quy: không có → 5 × 9.000 đ"]:
+        assert text in log_page
+
+
+def test_tc75_edit_without_changes_is_not_logged(admin_client, ids, make_order):
+    lines = {ids["water"]: (10, 4000), ids["tea"]: (2, 2500)}
+    order_id = make_order("DM-0001", ids["user"], lines, supplier_id=ids["supplier"])
+
+    admin_client.post(f"/orders/{order_id}/edit", data=purchase_form(ids))
+
+    assert "DM-0001" not in admin_client.get("/activity-logs").text
+
+
+@pytest.mark.parametrize("status", ["approved", "cancelled"])
+def test_tc76_only_pending_orders_can_be_edited(staff_client, ids, make_order, get_orders, status):
+    """BR-09"""
+    order_id = make_order("DB-0001", ids["user"], {ids["water"]: (3, 5000)}, status=status)
+    url = f"/orders/{order_id}/edit"
+    before = get_orders()
+
+    assert url not in staff_client.get(f"/orders/{order_id}").text      # không thấy nút Sửa
+    for response in [
+        staff_client.get(url, follow_redirects=True),
+        staff_client.post(url, data=sales_form(ids, quantity="99"), follow_redirects=True),
+    ]:
+        assert "flash--error" in response.text
+        assert "DB-0001" in response.text
+    assert get_orders() == before
+
+
+def test_tc77_edit_locks_order_and_supplier(staff_client, ids, make_order, count_queries):
+    """Khóa đơn trước khi kiểm tra (BR-09), khóa nhà cung cấp để không ai dừng hợp tác giữa chừng (BR-16)."""
+    order_id = make_order("DM-0001", ids["user"], {ids["water"]: (1, 1)}, supplier_id=ids["supplier"])
+
+    with count_queries() as queries:
+        staff_client.post(f"/orders/{order_id}/edit", data=purchase_form(ids))
+
+    locks = [q for q in queries if "FOR UPDATE" in q or "FOR SHARE" in q]
+    assert ["FROM orders" in locks[0], "FROM suppliers" in locks[1]] == [True, True]

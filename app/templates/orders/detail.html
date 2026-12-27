@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "orders/_status.html" import status_tag %}
+{% set active_page = 'orders' %}
+{% set page_title = types[order.type] ~ ' ' ~ order.code %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/list.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/form.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/order.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="card form-page order-page" aria-labelledby="title-order">
+  <div class="card__head">
+    <h1 class="card__title" id="title-order">{{ page_title }}</h1>
+    {{ status_tag(order, statuses) }}
+  </div>
+
+  <dl class="facts">
+    {% if order.is_purchase %}
+    <div><dt>Nhà cung cấp</dt><dd>{{ order.supplier.name }}</dd></div>
+    <div><dt>Mã số thuế</dt><dd>{{ order.supplier.tax_code }}</dd></div>
+    {% else %}
+    <div><dt>Người nhận</dt><dd>{{ order.recipient_name }}</dd></div>
+    <div><dt>Số điện thoại</dt><dd>{{ order.recipient_phone }}</dd></div>
+    <div><dt>Địa chỉ giao</dt><dd>{{ order.shipping_address }}</dd></div>
+    {% endif %}
+    <div><dt>Ngày tạo</dt><dd>{{ order.created_at.strftime('%d/%m/%Y') }}, {{ order.creator.full_name }}</dd></div>
+    {% if order.approver %}
+    <div><dt>Ngày duyệt</dt><dd>{{ order.approved_at.strftime('%d/%m/%Y') }}, {{ order.approver.full_name }}</dd></div>
+    {% endif %}
+    {% if order.note %}<div><dt>Ghi chú</dt><dd>{{ order.note }}</dd></div>{% endif %}
+  </dl>
+
+  <div class="list__scroll">
+    <table class="list-table order-table">
+      <thead>
+        <tr>
+          <th scope="col">Sản phẩm</th>
+          <th scope="col">Số lượng</th>
+          <th scope="col">Đơn giá</th>
+          <th scope="col">Thành tiền</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in order.lines %}
+        <tr>
+          <td><a class="link" href="{{ url_for('products.detail', product_id=line.product_id) }}">{{ line.product.name }}</a><small>{{ line.product.code }}</small></td>
+          <td>{{ line.quantity }} {{ line.product.unit }}</td>
+          <td>{{ line.unit_price|money }}</td>
+          <td>{{ line.amount|money }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><th scope="row" colspan="3">Tổng tiền</th><td>{{ order.total|money }}</td></tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="form-page__buttons order-buttons">
+    {% if order.is_pending %}<a class="btn btn--primary" href="{{ url_for('orders.edit', order_id=order.id) }}">Sửa</a>{% endif %}
+    <a class="btn btn--ghost" href="{{ url_for('orders.index') }}">Về danh sách</a>
+  </div>
+</section>
+{% endblock %}
