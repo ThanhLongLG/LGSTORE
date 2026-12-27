@@ -181,6 +181,7 @@ classDiagram
         +str address
         +SupplierStatus status
         +stop_cooperation()
+        +resume_cooperation()
     }
 
     Category "1" --> "0..*" Product : chứa
@@ -203,6 +204,7 @@ classDiagram
 | `Stock.increase` / `decrease` | Chỉ được gọi khi duyệt phiếu, không gọi trực tiếp từ giao diện. `decrease` báo lỗi nếu làm tồn âm. | BR-02, BR-03 | |
 | `Supplier.tax_code` | Mã số thuế duy nhất. | BR-15 | UC-06.4, UC-06.5 |
 | `Supplier.stop_cooperation` | Không cho dừng khi còn đơn mua chưa hoàn thành. | BR-16 | UC-06.6 |
+| `Supplier.resume_cooperation` | Mở hợp tác lại với nhà cung cấp đã dừng: chuyển về `ACTIVE`. | BR-29 | UC-06.6 |
 
 ---
 

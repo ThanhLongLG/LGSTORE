@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% set active_page = 'warehouse' %}
+{% set page_title = 'Kho hàng' %}
+
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/list.css') }}">{% endblock %}
+
+{% block content %}
+<section class="card list" aria-labelledby="title-warehouses">
+  <div class="card__head">
+    <h1 class="card__title" id="title-warehouses">Kho hàng</h1>
+    <span class="tag tag--neutral">{{ warehouses|length }} kho</span>
+  </div>
+
+  {% if warehouses %}
+  <div class="list__scroll">
+    <table class="list-table">
+      <thead>
+        <tr>
+          <th scope="col">Kho</th>
+          <th scope="col">Địa chỉ</th>
+          <th scope="col"><span class="sr-only">Thao tác</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for warehouse in warehouses %}
+        <tr>
+          <td>{{ warehouse.name }}<small>{{ warehouse.code }}</small></td>
+          <td>{{ warehouse.address or '—' }}</td>
+          <td class="list-table__action"><a class="link" href="{{ url_for('warehouses.edit', warehouse_id=warehouse.id) }}" aria-label="Sửa {{ warehouse.name }}">Sửa</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="list__empty">Chưa có kho nào. Chạy <code>flask db upgrade</code> để tạo kho WH-01.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -10,6 +10,8 @@ from app.extensions import db
 from app.modules.auth.models import User
 from app.modules.categories.models import Category
 from app.modules.products.models import Product
+from app.modules.suppliers.models import Supplier
+from app.modules.warehouses.models import Stock, Warehouse
 
 PASSWORD = "matkhau-test"
 
@@ -121,6 +123,40 @@ def make_product(app):
             db.session.commit()
             return product.id
     return _make_product
+
+
+@pytest.fixture
+def make_supplier(app):
+    """Trả về một hàm tạo nhà cung cấp, vd: make_supplier("Lavie", "0123456789")."""
+    def _make_supplier(name, tax_code, **fields):
+        with app.app_context():
+            supplier = Supplier(name=name, tax_code=tax_code, **fields)
+            db.session.add(supplier)
+            db.session.commit()
+            return supplier.id
+    return _make_supplier
+
+
+@pytest.fixture
+def make_warehouse(app):
+    """Trả về một hàm tạo kho. Test không chạy migration nên không có sẵn kho WH-01."""
+    def _make_warehouse(code="WH-01", name="Kho chính", **fields):
+        with app.app_context():
+            warehouse = Warehouse(code=code, name=name, **fields)
+            db.session.add(warehouse)
+            db.session.commit()
+            return warehouse.id
+    return _make_warehouse
+
+
+@pytest.fixture
+def make_stock(app):
+    """Trả về một hàm đặt sẵn tồn kho, vd: make_stock(product_id, warehouse_id, 12)."""
+    def _make_stock(product_id, warehouse_id, quantity):
+        with app.app_context():
+            db.session.add(Stock(product_id=product_id, warehouse_id=warehouse_id, quantity=quantity))
+            db.session.commit()
+    return _make_stock
 
 
 @pytest.fixture
