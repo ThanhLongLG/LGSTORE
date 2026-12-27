@@ -51,6 +51,9 @@ def Create_app(config_class=Config):
     from app.modules.warehouses import warehouses_bp
     app.register_blueprint(warehouses_bp)
 
+    from app.modules.orders import orders_bp
+    app.register_blueprint(orders_bp)
+
     @app.get("/")
     @login_required
     def home():
