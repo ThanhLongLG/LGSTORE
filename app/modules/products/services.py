@@ -9,6 +9,7 @@ from app.errors import BusinessError
 from app.extensions import db
 from app.modules.activity.services import log_action
 from app.modules.products.models import Product
+from app.modules.warehouses.services import total_stock
 
 
 def get_for_update(product_id):
@@ -23,6 +24,10 @@ def discontinue(product):
     """UC-02.6, BR-06: ngừng kinh doanh, không xóa dữ liệu."""
     if product.is_active is False:
         raise BusinessError("Sản phẩm này đã ngừng kinh doanh rồi.")
+    quantity = total_stock(product.id)
+    if quantity > 0:
+        raise BusinessError(f"Sản phẩm còn {quantity} {product.unit} không thể ngừng kinh doanh")
+
     product.status = "discontinued"
     log_action("discontinue_product", "product", product.id,
                f"Ngừng kinh doanh {product.code}: {product.name}")

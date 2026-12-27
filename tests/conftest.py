@@ -11,7 +11,7 @@ from app.modules.auth.models import User
 from app.modules.categories.models import Category
 from app.modules.products.models import Product
 from app.modules.suppliers.models import Supplier
-from app.modules.warehouses.models import Warehouse
+from app.modules.warehouses.models import Stock, Warehouse
 
 PASSWORD = "matkhau-test"
 
@@ -147,6 +147,16 @@ def make_warehouse(app):
             db.session.commit()
             return warehouse.id
     return _make_warehouse
+
+
+@pytest.fixture
+def make_stock(app):
+    """Trả về một hàm đặt sẵn tồn kho, vd: make_stock(product_id, warehouse_id, 12)."""
+    def _make_stock(product_id, warehouse_id, quantity):
+        with app.app_context():
+            db.session.add(Stock(product_id=product_id, warehouse_id=warehouse_id, quantity=quantity))
+            db.session.commit()
+    return _make_stock
 
 
 @pytest.fixture

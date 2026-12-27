@@ -173,6 +173,33 @@ def test_tc45_admin_sees_edit_link(admin_client, make_category, make_product):
 
 # ---- Ngừng kinh doanh, bán lại, xóa ----
 
+def test_tc62_cannot_discontinue_while_in_stock(
+    admin_client, make_category, make_product, make_warehouse, make_stock, get_product
+):
+    """BR-07"""
+    product_id = make_product("SP01", make_category("Đồ uống"), unit="chai")
+    make_stock(product_id, make_warehouse(), 12)
+
+    response = admin_client.post(f"/products/{product_id}/discontinue", follow_redirects=True)
+
+    assert "flash--error" in response.text
+    assert "còn 12 chai" in response.text                               # nói rõ còn bao nhiêu
+    assert get_product("SP01").status == "active"
+    assert "SP01" not in admin_client.get("/activity-logs").text
+
+
+def test_tc63_can_discontinue_when_stock_is_zero(
+    admin_client, make_category, make_product, make_warehouse, make_stock, get_product
+):
+    """Từng có hàng nhưng đã xuất hết: dòng tồn vẫn còn, số lượng bằng 0."""
+    product_id = make_product("SP01", make_category("Đồ uống"))
+    make_stock(product_id, make_warehouse(), 0)
+
+    admin_client.post(f"/products/{product_id}/discontinue")
+
+    assert get_product("SP01").status == "discontinued"
+
+
 def test_tc41_discontinue(admin_client, make_category, make_product, get_product):
     product_id = make_product("SP01", make_category("Đồ uống"))
 
