@@ -663,6 +663,8 @@
     var isMono = sel.classList.contains('mono');
     var label = sel.id ? document.querySelector('label[for="' + sel.id + '"]') : null;
 
+    var ariaLabel = label ? null : sel.getAttribute('aria-label');
+
     var wrap = document.createElement('div');
     wrap.className = 'csel';
     var iconSvg = function (id, cls) {
@@ -704,12 +706,16 @@
       label.htmlFor = btn.id;
       list.setAttribute('aria-labelledby', label.id);
       btn.setAttribute('aria-labelledby', label.id + ' ' + btn.id);
+    } else if (ariaLabel) {
+      list.setAttribute('aria-label', ariaLabel);
     }
 
     function render() {
       var idx = sel.selectedIndex;
       var o = opts[idx];
       valueEl.textContent = o ? o.textContent : '';
+      // Không có <label> thì trình đọc màn hình đọc aria-label của <select> kèm mục đang chọn
+      if (ariaLabel) btn.setAttribute('aria-label', ariaLabel + ': ' + valueEl.textContent);
       leadEl.innerHTML = o && o.dataset.icon ? iconSvg(o.dataset.icon, '') : '';
       leadEl.hidden = !(o && o.dataset.icon);
       items.forEach(function (li, i) { li.setAttribute('aria-selected', String(i === idx)); });

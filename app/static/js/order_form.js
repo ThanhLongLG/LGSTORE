@@ -33,9 +33,15 @@
     form.querySelector('[data-total]').textContent = formatMoney(total);
   }
 
-  form.querySelector('[data-add]').addEventListener('click', function () {
+  function addLine() {
     list.appendChild(template.content.cloneNode(true));
-    list.lastElementChild.querySelector('[data-product]').focus();
+    // base.js chỉ đổi giao diện các ô chọn có sẵn lúc mở trang, dòng thêm sau phải tự gọi
+    KhoUI.enhanceSelect(list.lastElementChild.querySelector('[data-product]'));
+  }
+
+  form.querySelector('[data-add]').addEventListener('click', function () {
+    addLine();
+    list.lastElementChild.querySelector('.csel__btn').focus();
     refresh();
   });
 
@@ -43,7 +49,7 @@
     var button = e.target.closest('[data-remove]');
     if (!button) return;
     button.closest('[data-line]').remove();
-    if (!list.querySelector('[data-line]')) list.appendChild(template.content.cloneNode(true));
+    if (!list.querySelector('[data-line]')) addLine();
     refresh();
   });
 

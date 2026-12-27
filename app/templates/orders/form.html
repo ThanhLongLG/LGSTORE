@@ -14,7 +14,7 @@
 {# Một dòng sản phẩm. Các dòng dùng chung tên ô, server ghép lại theo thứ tự #}
 {% macro line_row(line, error='') %}
 <div class="line{% if error %} is-error{% endif %}" data-line>
-  <select class="quick-select" name="product_id" aria-label="Sản phẩm" data-product>
+  <select class="quick-select" name="product_id" aria-label="Sản phẩm" data-product data-csel>
     <option value="">Chọn sản phẩm</option>
     {% for product in products %}
     <option value="{{ product.id }}" data-unit="{{ product.unit }}" data-price="{{ product.price|money|replace(' đ', '') }}"

@@ -56,6 +56,7 @@
           <th scope="col">Ngày tạo</th>
           <th scope="col">Tổng tiền</th>
           <th scope="col">Trạng thái</th>
+          <th scope="col"><span class="sr-only">Thao tác</span></th>
         </tr>
       </thead>
       <tbody>
@@ -66,6 +67,7 @@
           <td>{{ order.created_at.strftime('%d/%m/%Y') }}</td>
           <td>{{ order.total|money }}</td>
           <td>{{ status_tag(order, statuses) }}</td>
+          <td class="list-table__action">{% if order.is_pending %}<a class="link" href="{{ url_for('orders.edit', order_id=order.id) }}" aria-label="Sửa {{ order.code }}">Sửa</a>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>

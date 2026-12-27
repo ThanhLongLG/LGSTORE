@@ -13,8 +13,8 @@
 .line {
   display: grid; grid-template-columns: minmax(0, 1fr) 150px 140px 130px 40px; gap: 8px 10px; align-items: center;
 }
-.line .quick-select { height: 46px; }
-.line.is-error :is(.quick-select, .field__control) { border-color: var(--danger); }
+.line :is(.quick-select, .csel__btn) { height: 46px; }
+.line.is-error :is(.quick-select, .csel__btn, .field__control) { border-color: var(--danger); }
 .line__unit { padding-right: 12px; font-size: 13.5px; color: var(--ink-2); white-space: nowrap; }
 .line__amount { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .line__msg { grid-column: 1 / -1; }
@@ -26,7 +26,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
     padding-bottom: 12px; border-bottom: 1px solid var(--line);
   }
-  .line .quick-select { grid-column: 1 / 3; }
+  .line > :is(.quick-select, .csel) { grid-column: 1 / 3; }
   .line [data-remove] { grid-column: 3; grid-row: 1; }
   .line__amount { grid-column: 1 / -1; }
 }
