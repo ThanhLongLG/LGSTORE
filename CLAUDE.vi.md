@@ -48,7 +48,7 @@ Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database 
 - `auth_bp` cố ý không có `url_prefix`: đường dẫn là `/login`, còn endpoint là `auth.login`.
 - Module có nhiều quy tắc thì tách như `users`: `routes.py` nhận request và `commit`; `services.py` kiểm tra quy tắc, sửa dữ liệu, không commit, sai quy tắc thì báo `BusinessError` (`app/errors.py`); `forms.py` đọc và kiểm tra form.
 
-**Các module hiện có:** `auth` (đăng nhập, model `User`), `users` (`/users`: UC-07 và UC-08, dùng lại model `User` nên không có `models.py`), `activity` (`/activity-logs`: nhật ký, chỉ xem, BR-21), `categories` (`/categories`: UC-02.7, chỉ admin), `products` (`/products`: UC-02; mọi người xem, admin thêm, sửa, ngừng kinh doanh, bán lại, xóa).
+**Các module hiện có:** `auth` (đăng nhập, model `User`), `users` (`/users`: UC-07 và UC-08, dùng lại model `User` nên không có `models.py`), `activity` (`/activity-logs`: nhật ký, chỉ xem, BR-21), `categories` (`/categories`: UC-02.7, chỉ admin), `products` (`/products`: UC-02; mọi người xem, admin thêm, sửa, ngừng kinh doanh, bán lại, xóa), `suppliers` (`/suppliers`: UC-06, chỉ admin; mã số thuế được chuẩn hóa và không được trùng, BR-15; đã dừng thì mở hợp tác lại được, BR-29), `warehouses` (`/warehouses`: UC-09.1 và UC-09.3, chỉ admin; chứa cả model `Stock` và hàm `total_stock` trong `services.py`).
 
 **Phân quyền:** route chỉ dành cho admin phải có `@admin_required` (`auth/decorators.py`), đặt **ngay dưới** dòng `@..._bp.route`; đặt phía trên thì không có tác dụng. Ẩn link trên sidebar không thay được việc chặn ở server (NFR-02).
 
@@ -59,6 +59,8 @@ Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database 
 **Tiền và mã sản phẩm:** hiện giá bằng bộ lọc `|money`, đọc giá từ form bằng `parse_money` (`app/formatting.py`; nhận `25000` hoặc `25.000`, từ chối `25.50`). Mã sản phẩm luôn đổi thành chữ hoa trước khi so trùng và lưu (BR-05).
 
 **Trang danh sách:** lọc và phân trang bằng tham số trên URL (`db.paginate`), theo mẫu `users/index.html`; dùng lại `partials/pagination.html` và `css/list.css`. Tìm kiếm không phân biệt dấu dùng `matches()` trong `app/search.py` (dựa vào `translate()` của PostgreSQL). Trang có hiện dữ liệu từ bảng liên quan thì dùng `joinedload` để tránh N+1.
+
+**Kho và tồn kho:** GĐ1 chỉ có một kho `WH-01`, do migration tạo sẵn; không sửa được mã kho, không có trang thêm hoặc xóa kho. Sản phẩm chưa từng nhập thì không có dòng nào trong `stocks`, nên luôn lấy tổng tồn qua `total_stock` (trường hợp này trả về 0).
 
 **CSRF bật toàn cục:** mọi form POST phải có `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">`, nếu không sẽ bị lỗi 400.
 
@@ -74,14 +76,14 @@ Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database 
 
 - Test chạy trên PostgreSQL, không dùng SQLite, vì code cần `translate()` và `SELECT ... FOR UPDATE`. `conftest.py` dừng ngay nếu tên database không kết thúc bằng `_test`. Bảng được tạo bằng `db.create_all()` nên test **không** kiểm tra file migration.
 - `TestConfig` (`app/config.py`) tắt CSRF, vì vậy test không phát hiện được form thiếu `csrf_token`; phải thử trên trình duyệt.
-- Fixture dùng chung trong `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`, `make_category`, `make_product`, `count_queries` (đếm câu SQL, chống N+1). Dữ liệu bị xóa sau mỗi test.
-- Tên hàm: `test_tcXX_<mô tả tiếng Anh>`. Đã dùng TC-02 đến TC-46; TC-01 để dành cho "Sửa phiếu đã duyệt bị từ chối". Test mới đánh số tiếp từ TC-47. Trang GET chỉ dành cho admin thì thêm đường dẫn vào `ADMIN_PAGES` (`tests/test_auth.py`).
+- Fixture dùng chung trong `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`, `make_category`, `make_product`, `make_supplier`, `make_warehouse` (test không chạy migration nên phải tự tạo `WH-01`), `make_stock`, `count_queries` (đếm câu SQL, chống N+1). Dữ liệu bị xóa sau mỗi test.
+- Tên hàm: `test_tcXX_<mô tả tiếng Anh>`. Đã dùng TC-02 đến TC-63; TC-01 để dành cho "Sửa phiếu đã duyệt bị từ chối". Test mới đánh số tiếp từ TC-64. Trang GET chỉ dành cho admin thì thêm đường dẫn vào `ADMIN_PAGES` (`tests/test_auth.py`).
 - Viết xong nên thử làm hỏng code để chắc chắn test báo đỏ, rồi trả code lại như cũ.
 
 ## Phần chưa hoàn thiện
 
-- `products/services.py` chưa kiểm tra "còn tồn kho thì không được ngừng" (BR-07) và "đã có phiếu thì không xóa" (BR-06), vì chưa có bảng tồn kho và bảng phiếu. **Thêm khi tạo các bảng đó.**
-- Chưa có nhà cung cấp, kho, đơn hàng, phiếu kho và báo cáo. Các mục này trên sidebar bấm vào còn báo 404; trang Tổng quan còn dùng dữ liệu mẫu.
+- `products/services.py` chưa kiểm tra "đã có phiếu thì không xóa" (BR-06), `suppliers/services.py` chưa kiểm tra "còn đơn chưa hoàn thành thì không được dừng" (BR-16), vì chưa có bảng phiếu và bảng đơn hàng. **Thêm khi tạo các bảng đó.**
+- Chưa có đơn hàng, phiếu kho và báo cáo, nên trong app chưa có gì làm thay đổi tồn kho. Các mục này trên sidebar bấm vào còn báo 404; trang Tổng quan còn dùng dữ liệu mẫu.
 - Hàm `login` luôn chuyển về `home` và bỏ qua `?next=`; khi xử lý phải chặn chuyển hướng ra ngoài site (open redirect).
 - `docs/README.md` liệt kê các file `01_` đến `12_` nhưng phần lớn chưa tồn tại; hiện có `PROJECT_OVERVIEW.md`, `02_USE_CASE.md`, `03_CLASS_DIAGRAM.md`, `04_DATABASE_ERD.md`.
 

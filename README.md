@@ -28,7 +28,7 @@ Currently in **phase 1 (MVP)**.
 | Staff and accounts: add staff (creates the account), roles, lock, resign, password reset | ✅ Done |
 | Activity log (admin only) | ✅ Done |
 | Categories and products: search, filters, create, edit, discontinue, resale | ✅ Done |
-| Warehouses, suppliers | ⏳ Not started |
+| Warehouses, suppliers | ✅ Done |
 | Purchase orders / stock-in, sales orders / stock-out, stock adjustments, stock movements | ⏳ Not started |
 | Reports | ⏳ Not started |
 | API for the online store (phase 2) | ⏳ Not started |
