@@ -28,6 +28,8 @@ ACTIONS = {
     "update_warehouse": "Sửa thông tin kho",
     "create_order": "Tạo đơn hàng",
     "update_order": "Sửa đơn hàng",
+    "approve_order": "Duyệt đơn hàng",
+    "cancel_order": "Hủy đơn hàng",
 }
 
 

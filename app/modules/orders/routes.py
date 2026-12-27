@@ -5,6 +5,7 @@ from sqlalchemy.orm import contains_eager, joinedload, selectinload
 
 from app.errors import BusinessError
 from app.extensions import db
+from app.modules.auth.decorators import admin_required
 from app.modules.orders import orders_bp, services
 from app.modules.orders.forms import order_to_form, read_order, validate_order
 from app.modules.orders.models import Order, OrderLine
@@ -146,3 +147,30 @@ def edit(order_id):
             return redirect(url_for("orders.detail", order_id=order_id))
 
     return render_form(order.type, order, data, errors), 400
+
+
+def run_action(order_id, action):
+    """Chạy một thao tác trong services.py, rồi quay về trang chi tiết kèm thông báo."""
+    order = services.get_for_update(order_id)
+    try:
+        message = action(order)
+        db.session.commit()
+        flash(message, "success")
+    except BusinessError as error:
+        db.session.rollback()
+        flash(str(error), "error")
+    return redirect(url_for("orders.detail", order_id=order_id))
+
+
+# Các thao tác dưới đây đổi dữ liệu nên chỉ nhận POST (NFR-06)
+
+@orders_bp.post("/<int:order_id>/approve")
+@admin_required
+def approve(order_id):
+    return run_action(order_id, services.approve)
+
+
+@orders_bp.post("/<int:order_id>/cancel")
+@admin_required
+def cancel(order_id):
+    return run_action(order_id, services.cancel)

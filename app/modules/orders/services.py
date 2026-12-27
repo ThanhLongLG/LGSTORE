@@ -91,6 +91,23 @@ def update_order(order, values):
     return True
 
 
+def approve(order):
+    """UC-03.8. Trả về câu thông báo thành công."""
+    require_pending(order)  
+    order.status = "approved"
+    order.approved_by = current_user.id
+    order.approved_at = db.func.now()
+    log_action("approve_order","order",order.id,f"Duyệt {order.code}")
+    return f"Đã duyệt đơn {order.code}"
+
+def cancel(order):
+    """UC-03.9, BR-10. Trả về câu thông báo thành công."""
+    if order.status not in ("pending", "approved"):
+        raise BusinessError(f"Không thể hủy đơn {order.code}: đơn đã hủy, hoặc đã nhập/xuất kho.")
+    order.status = "cancelled"
+    log_action("cancel_order","order",order.id,f"Hủy {order.code}")
+    return f"Đã hủy đơn {order.code}"
+
 def describe_changes(order, values):
     """Danh sách câu mô tả thay đổi để ghi nhật ký, vd: 'Nước suối: 10 × 5.000 đ → 12 × 5.000 đ'."""
     changes = []

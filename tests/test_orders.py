@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
+from app.modules.activity.models import ActivityLog
 from app.modules.orders.models import Order, OrderLine
 
 RECIPIENT = {"recipient_name": "Chị Hoa", "recipient_phone": "0901234567", "shipping_address": "12 Lê Lợi"}
@@ -163,6 +164,7 @@ def get_orders(app):
                     "code": order.code, "type": order.type, "status": order.status,
                     "supplier_id": order.supplier_id, "recipient_phone": order.recipient_phone,
                     "note": order.note, "creator": order.creator.username,
+                    "approver": order.approver and order.approver.username, "approved_at": order.approved_at,
                     "lines": {line.product_id: (line.quantity, line.unit_price) for line in order.lines},
                 }
                 for order in db.session.scalars(db.select(Order).order_by(Order.id))
@@ -300,3 +302,114 @@ def test_tc77_edit_locks_order_and_supplier(staff_client, ids, make_order, count
 
     locks = [q for q in queries if "FOR UPDATE" in q or "FOR SHARE" in q]
     assert ["FROM orders" in locks[0], "FROM suppliers" in locks[1]] == [True, True]
+
+
+# ---- Duyệt, hủy đơn ----
+
+@pytest.fixture
+def make_any_order(ids, make_order):
+    """Trả về một hàm tạo đơn mua hoặc đơn bán ở trạng thái cho trước. Người duyệt (nếu có) là "lan"."""
+    def _make(order_type, status):
+        supplier = {"supplier_id": ids["supplier"]} if order_type == "purchase" else {}
+        return make_order("DH-0001", ids["user"], {ids["water"]: (3, 5000)}, status=status, **supplier)
+    return _make
+
+
+@pytest.fixture
+def get_logs(app):
+    """Trả về một hàm đọc nhật ký về đơn hàng, dạng [(thao tác, id đơn, có ghi mã đơn không)]."""
+    def _get_logs():
+        with app.app_context():
+            logs = db.session.scalars(db.select(ActivityLog).where(ActivityLog.target_type == "order"))
+            return [(log.action, log.target_id, "DH-0001" in log.detail) for log in logs]
+    return _get_logs
+
+
+@pytest.mark.parametrize("order_type", ["purchase", "sales"])
+def test_tc78_admin_approves_pending_order(admin_client, make_any_order, get_orders, get_logs, order_type):
+    """UC-03.8"""
+    order_id = make_any_order(order_type, "pending")
+
+    page = admin_client.post(f"/orders/{order_id}/approve", follow_redirects=True).text
+
+    [order] = get_orders()
+    assert (order["status"], order["approver"]) == ("approved", "admin")
+    assert abs(datetime.now(timezone.utc) - order["approved_at"]).total_seconds() < 60
+    assert "flash--success" in page and "Ngày duyệt" in page
+    assert f"/orders/{order_id}/approve" not in page        # duyệt rồi thì hết nút Duyệt
+    assert get_logs() == [("approve_order", order_id, True)]
+
+
+@pytest.mark.parametrize("status", ["approved", "shipped", "cancelled"])
+def test_tc79_only_pending_orders_can_be_approved(admin_client, make_any_order, get_orders, get_logs, status):
+    order_id = make_any_order("sales", status)
+    before = get_orders()
+
+    page = admin_client.post(f"/orders/{order_id}/approve", follow_redirects=True).text
+
+    assert "flash--error" in page
+    assert get_orders() == before                           # vẫn giữ người duyệt và ngày duyệt cũ
+    assert get_logs() == []
+
+
+@pytest.mark.parametrize("order_type", ["purchase", "sales"])
+@pytest.mark.parametrize("status", ["pending", "approved"])
+def test_tc80_admin_cancels_order(admin_client, make_any_order, get_orders, get_logs, order_type, status):
+    """UC-03.9"""
+    order_id = make_any_order(order_type, status)
+    [before] = get_orders()
+
+    page = admin_client.post(f"/orders/{order_id}/cancel", follow_redirects=True).text
+
+    assert get_orders() == [before | {"status": "cancelled"}]       # không xóa lịch sử duyệt
+    assert "flash--success" in page
+    assert f"/orders/{order_id}/cancel" not in page
+    assert get_logs() == [("cancel_order", order_id, True)]
+
+
+@pytest.mark.parametrize("order_type, status", [
+    ("purchase", "partially_received"), ("purchase", "completed"), ("sales", "shipped"), ("sales", "cancelled"),
+])
+def test_tc81_received_or_shipped_orders_cannot_be_cancelled(
+    admin_client, make_any_order, get_orders, get_logs, order_type, status
+):
+    """BR-10"""
+    order_id = make_any_order(order_type, status)
+    before = get_orders()
+
+    page = admin_client.post(f"/orders/{order_id}/cancel", follow_redirects=True).text
+
+    assert "flash--error" in page
+    assert f"/orders/{order_id}/cancel" not in page
+    assert get_orders() == before
+    assert get_logs() == []
+
+
+@pytest.mark.parametrize("action", ["approve", "cancel"])
+def test_tc82_staff_cannot_approve_or_cancel(staff_client, make_any_order, get_orders, action):
+    order_id = make_any_order("sales", "pending")
+    url = f"/orders/{order_id}/{action}"
+
+    assert url not in staff_client.get(f"/orders/{order_id}").text
+    assert staff_client.post(url).status_code == 403
+    assert get_orders()[0]["status"] == "pending"
+
+
+@pytest.mark.parametrize("action", ["approve", "cancel"])
+def test_tc83_approve_and_cancel_lock_the_order(admin_client, make_any_order, count_queries, action):
+    """Hai admin bấm cùng lúc thì người sau phải chờ, rồi đọc trạng thái mới."""
+    order_id = make_any_order("sales", "pending")
+
+    with count_queries() as queries:
+        admin_client.post(f"/orders/{order_id}/{action}")
+
+    assert any("FROM orders" in q and "FOR UPDATE" in q for q in queries)
+
+
+@pytest.mark.parametrize("status, can_edit", [("pending", True), ("approved", False), ("cancelled", False)])
+def test_tc84_edit_link_is_shown_only_for_pending_orders(staff_client, make_any_order, status, can_edit):
+    """BR-09: danh sách và trang chi tiết chỉ có nút Sửa khi đơn còn chờ duyệt."""
+    order_id = make_any_order("purchase", status)
+
+    for url in ["/orders", f"/orders/{order_id}"]:
+        assert (f'href="/orders/{order_id}/edit"' in staff_client.get(url).text) == can_edit
