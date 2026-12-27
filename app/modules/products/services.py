@@ -24,6 +24,7 @@ def discontinue(product):
     """UC-02.6, BR-06: ngừng kinh doanh, không xóa dữ liệu."""
     if product.is_active is False:
         raise BusinessError("Sản phẩm này đã ngừng kinh doanh rồi.")
+     # BR-07: còn tồn kho thì không cho ngừng
     quantity = total_stock(product.id)
     if quantity > 0:
         raise BusinessError(f"Sản phẩm còn {quantity} {product.unit} không thể ngừng kinh doanh")
