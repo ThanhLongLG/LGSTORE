@@ -1,4 +1,4 @@
-"""Lập và sửa phiếu kho.
+"""Lập, sửa, duyệt và hủy phiếu kho.
 
 Mỗi hàm kiểm tra quy tắc, sửa phiếu, ghi nhật ký rồi trả về kết quả.
 Sai quy tắc thì báo BusinessError. Không hàm nào commit: việc đó do route làm.
@@ -124,57 +124,59 @@ def update_import(document, values):
 def apply_to_stock(document):
     """Đổi tồn kho theo phiếu và ghi thẻ kho. (BR-02, BR-03, BR-26)"""
     product_ids = [line.product_id for line in document.lines]
-    stocks = lock_stocks(document.warehouse_id,product_ids)
+    stocks = lock_stocks(document.warehouse_id, product_ids)
     for line in document.lines:
         stock = stocks[line.product_id]
         if document.type == "export":
-            change = -line.quantity 
+            change = -line.quantity
         else:
             change = line.quantity
-        if (stock.quantity + change) < 0:
-            raise BusinessError(f"{ line.product.name} chỉ còn {stock.quantity} { line.product.unit} trong kho")
+        if stock.quantity + change < 0:
+            raise BusinessError(f"{line.product.name} chỉ còn {stock.quantity} {line.product.unit} trong kho")
         stock.quantity += change
         db.session.add(
             StockMovement(
-                product_id = line.product_id,
-                warehouse_id = document.warehouse_id,
-                document_id =document.id,
-                type = document.type,
-                quantity = change,
-                balance_after = stock.quantity,
-                created_by = current_user.id
+                product_id=line.product_id,
+                warehouse_id=document.warehouse_id,
+                document_id=document.id,
+                type=document.type,
+                quantity=change,
+                balance_after=stock.quantity,
+                created_by=current_user.id,
             )
         )
-        
+
+
 def update_received_status(order):
     """Đổi trạng thái đơn mua theo số hàng đã nhận."""
-    
     remaining = remaining_quantities(order)
     if all(quantity == 0 for quantity in remaining.values()):
         order.status = "completed"
     else:
         order.status = "partially_received"
 
+
 def approve(document):
-    """UC-01.2. Trả về câu thông báo thành công."""
+    """UC-01.7. Trả về câu thông báo thành công."""
     require_pending(document)
     if document.purchase_order_id:
         order = order_services.get_for_update(document.purchase_order_id)
-        require_can_receive(order)  
-        quantities ={line.product_id:line.quantity  for line in document.lines }
+        require_can_receive(order)
+        quantities = {line.product_id: line.quantity for line in document.lines}
         check_remaining(order, quantities)
     apply_to_stock(document)
-    document.status = 'approved'
+    document.status = "approved"
     document.approved_by = current_user.id
     document.approved_at = db.func.now()
     if document.purchase_order_id:
         update_received_status(order)
-    log_action("approve_document","stock_document",document.id,f"Duyệt {document.code}")
+    log_action("approve_document", "stock_document", document.id, f"Duyệt {document.code}")
     return f"Đã duyệt phiếu {document.code}"
+
 
 def cancel(document):
     """UC-01.8, BR-04. Trả về câu thông báo thành công."""
     require_pending(document)
     document.status = "cancelled"
-    log_action("cancel_document","stock_document",document.id,f"Hủy {document.code}")
+    log_action("cancel_document", "stock_document", document.id, f"Hủy {document.code}")
     return f"Đã hủy phiếu {document.code}"

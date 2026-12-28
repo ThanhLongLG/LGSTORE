@@ -10,11 +10,11 @@ from app.errors import BusinessError
 from app.extensions import db
 from app.formatting import format_money
 from app.modules.activity.services import log_action
+from app.modules.documents.models import StockDocument
 from app.modules.orders.forms import FIELDS, LABELS
 from app.modules.orders.models import Order, OrderLine
 from app.modules.products.models import Product
 from app.modules.suppliers.models import Supplier
-from app.modules.documents.models import StockDocument
 
 PREFIXES = {"purchase": "DM", "sales": "DB"}
 
@@ -98,12 +98,13 @@ def update_order(order, values):
 
 def approve(order):
     """UC-03.8. Trả về câu thông báo thành công."""
-    require_pending(order)  
+    require_pending(order)
     order.status = "approved"
     order.approved_by = current_user.id
     order.approved_at = db.func.now()
-    log_action("approve_order","order",order.id,f"Duyệt {order.code}")
+    log_action("approve_order", "order", order.id, f"Duyệt {order.code}")
     return f"Đã duyệt đơn {order.code}"
+
 
 def cancel(order):
     """UC-03.9, BR-10. Trả về câu thông báo thành công."""
@@ -111,17 +112,18 @@ def cancel(order):
         raise BusinessError(f"Không thể hủy đơn {order.code}: đơn đã hủy, hoặc đã nhập/xuất kho.")
     codes = db.session.scalars(
         db.select(StockDocument.code)
-        .where(StockDocument.status == "pending", db.or_(
-                StockDocument.purchase_order_id == order.id,
-                StockDocument.sales_order_id == order.id,
-            ),)
+        .where(
+            StockDocument.status == "pending",
+            db.or_(StockDocument.purchase_order_id == order.id, StockDocument.sales_order_id == order.id),
+        )
         .order_by(StockDocument.id)
     ).all()
     if codes:
         raise BusinessError(f"Không thể hủy đơn {order.code}: còn phiếu {', '.join(codes)} chờ duyệt.")
     order.status = "cancelled"
-    log_action("cancel_order","order",order.id,f"Hủy {order.code}")
+    log_action("cancel_order", "order", order.id, f"Hủy {order.code}")
     return f"Đã hủy đơn {order.code}"
+
 
 def describe_changes(order, values, fields=None):
     """Danh sách câu mô tả thay đổi để ghi nhật ký, vd: 'Nước suối: 10 × 5.000 đ → 12 × 5.000 đ'.

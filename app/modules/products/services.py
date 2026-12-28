@@ -8,10 +8,10 @@ from flask import abort
 from app.errors import BusinessError
 from app.extensions import db
 from app.modules.activity.services import log_action
+from app.modules.documents.models import StockDocumentLine
+from app.modules.orders.models import OrderLine
 from app.modules.products.models import Product
 from app.modules.warehouses.services import total_stock
-from app.modules.orders.models import OrderLine
-from app.modules.documents.models import StockDocumentLine
 
 
 def get_for_update(product_id):
@@ -26,7 +26,7 @@ def discontinue(product):
     """UC-02.6, BR-06: ngừng kinh doanh, không xóa dữ liệu."""
     if product.is_active is False:
         raise BusinessError("Sản phẩm này đã ngừng kinh doanh rồi.")
-     # BR-07: còn tồn kho thì không cho ngừng
+    # BR-07: còn tồn kho thì không cho ngừng
     quantity = total_stock(product.id)
     if quantity > 0:
         raise BusinessError(f"Sản phẩm còn {quantity} {product.unit} không thể ngừng kinh doanh")
@@ -48,12 +48,14 @@ def reactivate(product):
 
 def delete(product):
     """UC-02.6, BR-06: đã có trong đơn hàng hoặc phiếu kho thì không xóa."""
-    document_line = db.session.scalar(db.select(StockDocumentLine.id).where(StockDocumentLine.product_id == product.id).limit(1))
+    document_line = db.session.scalar(
+        db.select(StockDocumentLine.id).where(StockDocumentLine.product_id == product.id).limit(1)
+    )
     if document_line:
-        raise BusinessError("Sản phẩm đã có trong phiếu kho nên không xóa được. Hãy ngừng kinh doanh thay vì xóa.")    
+        raise BusinessError("Sản phẩm đã có trong phiếu kho nên không xóa được. Hãy ngừng kinh doanh thay vì xóa.")
     line = db.session.scalar(db.select(OrderLine.id).where(OrderLine.product_id == product.id).limit(1))
     if line:
-        raise BusinessError("Sản phẩm đã có trong đơn hàng nên không xóa được. Hãy ngừng kinh doanh thay vì xóa.")    
+        raise BusinessError("Sản phẩm đã có trong đơn hàng nên không xóa được. Hãy ngừng kinh doanh thay vì xóa.")
     log_action("delete_product", "product", product.id, f"Xóa {product.code}: {product.name}")
     db.session.delete(product)
     return f"Đã xóa sản phẩm {product.name}."
