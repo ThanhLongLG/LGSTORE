@@ -17,6 +17,7 @@
     <div><dt>Danh mục</dt><dd>{{ product.category.name }}</dd></div>
     <div><dt>Giá</dt><dd>{{ product.price|money }}</dd></div>
     <div><dt>Đơn vị tính</dt><dd>{{ product.unit }}</dd></div>
+    <div><dt>Tồn kho</dt><dd>{{ stock }} {{ product.unit }}</dd></div>
     <div><dt>Tồn tối thiểu</dt><dd>{{ product.min_stock }}</dd></div>
     <div><dt>Ngày tạo</dt><dd>{{ product.created_at.strftime('%d/%m/%Y') }}</dd></div>
   </dl>

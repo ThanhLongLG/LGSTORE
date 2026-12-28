@@ -262,3 +262,12 @@ def test_tc46_reactivate_keeps_the_same_product(admin_client, make_category, mak
     product = get_product("SP01")
     assert (product.id, product.status) == (product_id, "active")
     assert "flash--error" in again.text
+
+
+def test_tc118_detail_shows_stock(staff_client, make_category, make_product, make_warehouse, make_stock):
+    category_id = make_category("Đồ uống")
+    water, tea = make_product("SP01", category_id, unit="chai"), make_product("SP02", category_id)
+    make_stock(water, make_warehouse(), 12)
+
+    assert "<dt>Tồn kho</dt><dd>12 chai</dd>" in staff_client.get(f"/products/{water}").text
+    assert "<dt>Tồn kho</dt><dd>0 hộp</dd>" in staff_client.get(f"/products/{tea}").text      # chưa từng nhập kho
