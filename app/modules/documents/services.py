@@ -1,0 +1,120 @@
+"""Lập và sửa phiếu kho.
+
+Mỗi hàm kiểm tra quy tắc, sửa phiếu, ghi nhật ký rồi trả về kết quả.
+Sai quy tắc thì báo BusinessError. Không hàm nào commit: việc đó do route làm.
+"""
+from flask import abort
+from flask_login import current_user
+
+from app.errors import BusinessError
+from app.extensions import db
+from app.modules.activity.services import log_action
+from app.modules.documents.models import StockDocument, StockDocumentLine
+from app.modules.orders import services as order_services
+from app.modules.orders.models import Order
+from app.modules.warehouses.models import Warehouse
+
+PREFIXES = {"import": "PN", "export": "PX", "adjustment": "DC"}
+IMPORT_FIELDS = ["supplier_id", "note"]
+
+
+def get_for_update(document_id):
+    """Khóa dòng phiếu và đọc dữ liệu mới nhất, để hai người không thao tác chồng lên nhau."""
+    document = db.session.get(StockDocument, document_id, with_for_update=True)
+    if document is None:
+        abort(404)
+    return document
+
+
+def require_pending(document):
+    """BR-01, BR-04: chỉ phiếu đang chờ duyệt mới được sửa, duyệt hoặc hủy."""
+    if not document.is_pending:
+        raise BusinessError(f"Phiếu {document.code} không còn chờ duyệt.")
+
+
+# ---- Đơn mua ----
+
+def require_can_receive(order):
+    if not order.can_receive:
+        raise BusinessError(f"Đơn {order.code} không ở trạng thái nhận hàng nên không lập phiếu nhập được.")
+
+
+def lock_order_to_receive(order_id):
+    """Giữ đơn mua ở trạng thái nhận hàng cho tới khi lưu xong phiếu.
+
+    FOR SHARE: ai muốn hủy đơn (cần FOR UPDATE) thì phải chờ, rồi sẽ thấy phiếu mới này (BR-10).
+    """
+    order = db.session.get(Order, order_id, with_for_update={"read": True}, populate_existing=True)
+    require_can_receive(order)
+    return order
+
+
+def remaining_quantities(order):
+    """Số lượng còn thiếu của từng sản phẩm trên đơn mua, dạng {id sản phẩm: số lượng}.
+
+    Chỉ trừ phiếu nhập ĐÃ DUYỆT: phiếu chờ duyệt thì hàng chưa vào kho (BR-03).
+    """
+    received = dict(db.session.execute(
+        db.select(StockDocumentLine.product_id, db.func.sum(StockDocumentLine.quantity))
+        .join(StockDocument, StockDocument.id == StockDocumentLine.document_id)
+        .where(StockDocument.purchase_order_id == order.id, StockDocument.status == "approved")
+        .group_by(StockDocumentLine.product_id)
+    ).all())
+    return {line.product_id: line.quantity - received.get(line.product_id, 0) for line in order.lines}
+
+
+def check_remaining(order, quantities):
+    """BR-30: chỉ nhập sản phẩm có trên đơn và không quá số còn thiếu. quantities: {id sản phẩm: số lượng}."""
+    remaining = remaining_quantities(order)
+    if not quantities.keys() <= remaining.keys():
+        raise BusinessError(f"Có sản phẩm không nằm trong đơn {order.code}. Hãy lập phiếu nhập riêng cho sản phẩm đó.")
+    for line in order.lines:
+        if quantities.get(line.product_id, 0) > remaining[line.product_id]:
+            raise BusinessError(
+                f"{line.product.name} chỉ còn thiếu {remaining[line.product_id]} {line.product.unit}"
+                f" trên đơn {order.code}. Hàng giao dư thì lập phiếu nhập riêng."
+            )
+
+
+# ---- Phiếu nhập ----
+
+def check_import(order_id, values):
+    """Khóa và kiểm tra những thứ phiếu nhập dựa vào. Phiếu theo đơn thì nhà cung cấp lấy theo đơn."""
+    if order_id:
+        order = lock_order_to_receive(order_id)
+        check_remaining(order, {product_id: line[0] for product_id, line in values["lines"].items()})
+        values["supplier_id"] = order.supplier_id
+    order_services.lock_active_supplier(values["supplier_id"])
+
+
+def create_import(order_id, values):
+    """UC-01.1. order_id là None nếu nhập không theo đơn. values là kết quả của validate_order."""
+    check_import(order_id, values)
+    # Lấy trước số id kế tiếp để làm mã phiếu. Hai người cùng lập cũng không bao giờ nhận trùng số
+    document_id = db.session.scalar(db.select(db.func.nextval("stock_documents_id_seq")))
+    document = StockDocument(
+        id=document_id, code=f"{PREFIXES['import']}-{document_id:04d}", type="import",
+        warehouse_id=db.session.scalars(db.select(Warehouse.id)).one(),     # GĐ1 chỉ có một kho
+        purchase_order_id=order_id, created_by=current_user.id,
+        **{name: values[name] for name in IMPORT_FIELDS},
+    )
+    order_services.sync_lines(document, values["lines"], StockDocumentLine)
+    db.session.add(document)
+    log_action("create_document", "stock_document", document_id,
+               f"Lập {document.code}: {len(document.lines)} sản phẩm")
+    return document
+
+
+def update_import(document, values):
+    """UC-01.6. Trả về False nếu không có gì thay đổi."""
+    require_pending(document)
+    check_import(document.purchase_order_id, values)
+
+    changes = order_services.describe_changes(document, values, IMPORT_FIELDS)
+    if not changes:
+        return False
+    for name in IMPORT_FIELDS:
+        setattr(document, name, values[name])
+    order_services.sync_lines(document, values["lines"], StockDocumentLine)
+    log_action("update_document", "stock_document", document.id, f"{document.code}: " + "; ".join(changes))
+    return True

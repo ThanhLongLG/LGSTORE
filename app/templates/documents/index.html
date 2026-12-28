@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+{% from "orders/_status.html" import status_tag %}
+{% set active_page = 'documents' %}
+{% set page_title = 'Phiếu kho' %}
+
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/list.css') }}">{% endblock %}
+
+{% block content %}
+<section class="card list" aria-labelledby="title-documents">
+  <div class="card__head">
+    <h1 class="card__title" id="title-documents">Phiếu kho</h1>
+    <div class="list__actions">
+      <span class="tag tag--neutral">{{ pagination.total }} phiếu</span>
+      <a class="btn btn--primary" href="{{ url_for('documents.create_import') }}">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"/></svg>Phiếu nhập
+      </a>
+    </div>
+  </div>
+
+  <form class="list__filters" action="{{ url_for('documents.index') }}" method="get" role="search" autocomplete="off">
+    <div class="field list__search">
+      <label class="field__label" for="filter-q">Tìm kiếm</label>
+      <div class="field__control">
+        <input class="field__input" id="filter-q" name="q" type="search" value="{{ filters.q }}" placeholder="Mã phiếu, mã đơn, nhà cung cấp">
+      </div>
+    </div>
+
+    {% for name, label, choices in [('type', 'Loại phiếu', types), ('status', 'Trạng thái', statuses)] %}
+    <div class="field">
+      <label class="field__label" for="filter-{{ name }}">{{ label }}</label>
+      <select class="quick-select" id="filter-{{ name }}" name="{{ name }}" data-csel>
+        <option value="">Tất cả</option>
+        {% for value, text in choices.items() %}
+        <option value="{{ value }}"{% if filters[name] == value %} selected{% endif %}>{{ text }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endfor %}
+
+    <div class="list__buttons">
+      <button class="btn btn--primary" type="submit">Lọc</button>
+      {% if filters %}<a class="btn btn--ghost" href="{{ url_for('documents.index') }}">Xóa lọc</a>{% endif %}
+    </div>
+  </form>
+
+  {% if pagination.items %}
+  <div class="list__scroll">
+    <table class="list-table">
+      <thead>
+        <tr>
+          <th scope="col">Phiếu</th>
+          <th scope="col">Theo đơn</th>
+          <th scope="col">Nhà cung cấp</th>
+          <th scope="col">Ngày lập</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col"><span class="sr-only">Thao tác</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for document in pagination.items %}
+        <tr>
+          <td><a class="link" href="{{ url_for('documents.detail', document_id=document.id) }}">{{ document.code }}</a><small>{{ types[document.type] }}</small></td>
+          <td>{% if document.order %}<a class="link" href="{{ url_for('orders.detail', order_id=document.order.id) }}">{{ document.order.code }}</a>{% else %}–{% endif %}</td>
+          <td>{{ document.supplier.name if document.supplier else '–' }}</td>
+          <td>{{ document.created_at.strftime('%d/%m/%Y') }}</td>
+          <td>{{ status_tag(document, statuses) }}</td>
+          <td class="list-table__action">{% if document.is_pending %}<a class="link" href="{{ url_for('documents.edit', document_id=document.id) }}" aria-label="Sửa {{ document.code }}">Sửa</a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ render_pagination(pagination, filters) }}
+  {% else %}
+  <p class="list__empty">{{ 'Không có phiếu nào khớp với bộ lọc.' if filters else 'Chưa có phiếu nào.' }}</p>
+  {% endif %}
+</section>
+{% endblock %}

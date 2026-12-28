@@ -1,11 +1,11 @@
-/* Form đơn hàng: thêm, bỏ dòng sản phẩm và tính tiền để người dùng xem trước.
+/* Form đơn hàng và phiếu nhập: thêm, bỏ dòng sản phẩm và tính tiền để người dùng xem trước.
    Server luôn kiểm tra và tính lại, không tin số tiền tính ở đây. */
 (function () {
   'use strict';
 
   var form = document.querySelector('[data-order-form]');
   if (!form) return;
-  var isSales = form.dataset.orderForm === 'sales';
+  var fillPrice = form.hasAttribute('data-fill-price');
   var list = form.querySelector('[data-lines]');
   var template = form.querySelector('[data-line-template]');
 
@@ -55,8 +55,9 @@
 
   list.addEventListener('change', function (e) {
     if (!e.target.matches('[data-product]')) return;
-    // Đơn bán: điền sẵn giá bán, sửa lại được. Đơn mua thì không, vì giá nhập khác giá bán
-    if (isSales) {
+    // Đơn bán điền sẵn giá bán, phiếu nhập theo đơn điền sẵn giá trên đơn, đều sửa lại được.
+    // Đơn mua thì không, vì giá nhập khác giá bán
+    if (fillPrice) {
       var input = e.target.closest('[data-line]').querySelector('[data-price-input]');
       input.value = e.target.selectedOptions[0].dataset.price || '';
     }

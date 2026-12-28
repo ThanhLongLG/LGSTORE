@@ -70,6 +70,11 @@ class Order(db.Model):
         return self.status == "pending"
 
     @property
+    def can_receive(self):
+        """Đơn mua đã duyệt mà chưa nhận đủ hàng thì mới lập được phiếu nhập."""
+        return self.is_purchase and self.status in ("approved", "partially_received")
+
+    @property
     def total(self):
         return sum(line.amount for line in self.lines)
 

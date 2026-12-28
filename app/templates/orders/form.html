@@ -11,31 +11,6 @@
 {% endblock %}
 {% block page_js %}<script src="{{ url_for('static', filename='js/order_form.js') }}"></script>{% endblock %}
 
-{# Một dòng sản phẩm. Các dòng dùng chung tên ô, server ghép lại theo thứ tự #}
-{% macro line_row(line, error='') %}
-<div class="line{% if error %} is-error{% endif %}" data-line>
-  <select class="quick-select" name="product_id" aria-label="Sản phẩm" data-product data-csel>
-    <option value="">Chọn sản phẩm</option>
-    {% for product in products %}
-    <option value="{{ product.id }}" data-unit="{{ product.unit }}" data-price="{{ product.price|money|replace(' đ', '') }}"
-      {%- if line.product_id == product.id|string %} selected{% endif %}>{{ product.name }} ({{ product.code }}){{ '' if product.is_active else ' – ngừng kinh doanh' }}</option>
-    {% endfor %}
-  </select>
-  <div class="field__control">
-    <input class="field__input" name="quantity" value="{{ line.quantity }}" inputmode="numeric" maxlength="9" placeholder="Số lượng" aria-label="Số lượng" data-quantity>
-    <span class="line__unit" data-unit-label></span>
-  </div>
-  <div class="field__control">
-    <input class="field__input" name="unit_price" value="{{ line.unit_price }}" inputmode="numeric" maxlength="13" placeholder="Đơn giá" aria-label="Đơn giá (đồng)" data-price-input>
-  </div>
-  <output class="line__amount" data-amount></output>
-  <button class="icon-btn" type="button" aria-label="Bỏ dòng này" title="Bỏ dòng này" data-remove>
-    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-close"/></svg>
-  </button>
-  {% if error %}<p class="field__msg line__msg" role="alert">{{ error }}</p>{% endif %}
-</div>
-{% endmacro %}
-
 {% block content %}
 <section class="card form-page order-page" aria-labelledby="title-order-form">
   <div class="card__head">
@@ -51,7 +26,7 @@
   <p class="action__text">Chưa có sản phẩm nào đang kinh doanh.
     {% if current_user.is_admin %}<a class="link" href="{{ url_for('products.create') }}">Thêm sản phẩm trước</a>{% else %}Hãy nhờ quản lý thêm trước.{% endif %}</p>
   {% else %}
-  <form class="form-page__grid" method="post" autocomplete="off" data-order-form="{{ order_type }}">
+  <form class="form-page__grid" method="post" autocomplete="off" data-order-form{{ ' data-fill-price' if order_type == 'sales' }}>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
     {% if order_type == 'purchase' %}
@@ -72,22 +47,7 @@
     {% endif %}
     {{ text_field('note', 'Ghi chú', data, errors, required=false, attrs={'maxlength': 500}) }}
 
-    <fieldset class="lines">
-      <legend class="field__label">Sản phẩm</legend>
-      {% if errors.lines %}<p class="field__msg" role="alert">{{ errors.lines }}</p>{% endif %}
-      <div class="lines__list" data-lines>
-        {% for line in data.lines or [{}] %}
-        {{ line_row(line, (errors.rows or {}).get(loop.index0, '')) }}
-        {% endfor %}
-      </div>
-      <div class="lines__foot">
-        <button class="btn btn--ghost" type="button" data-add>
-          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"/></svg>Thêm dòng
-        </button>
-        <p>Tổng tiền: <output data-total>0 đ</output></p>
-      </div>
-      <template data-line-template>{{ line_row({}) }}</template>
-    </fieldset>
+    {% include 'partials/lines_field.html' %}
 
     <div class="form-page__buttons">
       <button class="btn btn--primary" type="submit">{{ 'Lưu thay đổi' if order else 'Tạo đơn' }}</button>

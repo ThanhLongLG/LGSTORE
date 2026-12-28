@@ -1,5 +1,9 @@
 from app.extensions import db
 
+# Giá trị trong database -> nhãn hiện trên giao diện
+TYPES = {"import": "Phiếu nhập", "export": "Phiếu xuất", "adjustment": "Phiếu điều chỉnh"}
+STATUSES = {"pending": "Chờ duyệt", "approved": "Đã duyệt", "cancelled": "Đã hủy"}
+
 
 class StockDocument(db.Model):
     """Phiếu nhập, xuất, điều chỉnh chung một bảng, phân biệt bằng type (UC-01)."""
@@ -74,6 +78,19 @@ class StockDocument(db.Model):
     def is_pending(self):
         return self.status == "pending"
 
+    @property
+    def status_label(self):
+        return STATUSES[self.status]
+
+    @property
+    def order(self):
+        """Đơn hàng của phiếu, None nếu phiếu không theo đơn."""
+        return self.purchase_order or self.sales_order
+
+    @property
+    def total(self):
+        return sum(line.amount for line in self.lines)
+
     def __repr__(self):
         return f"<StockDocument {self.code}>"
 
@@ -99,6 +116,10 @@ class StockDocumentLine(db.Model):
     reason = db.Column(db.String(255))                  # bắt buộc với phiếu điều chỉnh (BR-27)
 
     product = db.relationship("Product")
+
+    @property
+    def amount(self):
+        return self.quantity * (self.unit_price or 0)
 
     def __repr__(self):
         return f"<StockDocumentLine document={self.document_id} product={self.product_id}: {self.quantity}>"

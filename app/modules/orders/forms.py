@@ -24,6 +24,19 @@ LABELS = {
 }
 LIMITS = {"recipient_name": 100, "shipping_address": 255, "note": 500}
 
+# Có người vừa xóa sản phẩm, sau lúc ta kiểm tra và trước lúc ta lưu
+CONFLICT = "Có sản phẩm vừa bị xóa. Hãy kiểm tra lại các dòng."
+
+
+def load_options(model, chosen):
+    """Mục cho ô chọn: những mục còn dùng được, cộng mục đang chọn để không bị mất khi sửa."""
+    chosen = [int(i) for i in chosen if ID_RE.fullmatch(i)]
+    return db.session.scalars(
+        db.select(model)
+        .where(db.or_(model.status == "active", model.id.in_(chosen)))
+        .order_by(model.name, model.id)
+    ).all()
+
 
 def read_order(order_type):
     """Lấy các ô từ form, giữ nguyên dạng chữ để hiện lại nếu có lỗi."""
@@ -45,9 +58,9 @@ def read_order(order_type):
     return data
 
 
-def order_to_form(order):
-    """Dữ liệu trong database -> chữ để điền sẵn vào form sửa."""
-    data = {name: str(getattr(order, name) or "") for name in FIELDS[order.type]}
+def order_to_form(order, fields=None):
+    """Dữ liệu trong database -> chữ để điền sẵn vào form sửa. Phiếu nhập cũng dùng, với fields riêng."""
+    data = {name: str(getattr(order, name) or "") for name in fields or FIELDS[order.type]}
     data["lines"] = [
         {
             "product_id": str(line.product_id), "quantity": str(line.quantity),
@@ -90,7 +103,7 @@ def validate_order(order_type, data):
 
     values["lines"], rows = validate_lines(data["lines"])
     if not data["lines"]:
-        errors["lines"] = "Đơn phải có ít nhất một sản phẩm."
+        errors["lines"] = "Phải có ít nhất một sản phẩm."
     if rows:
         errors["rows"] = rows
     return values, errors

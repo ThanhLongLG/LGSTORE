@@ -1,0 +1,61 @@
+{# Dùng cho cả lập (document = None) và sửa, cho cả phiếu theo đơn mua và không theo đơn (order = None) #}
+{% extends "base.html" %}
+{% from "partials/form_fields.html" import text_field %}
+{% set active_page = 'documents' %}
+{% set page_title = 'Sửa phiếu nhập ' ~ document.code if document else 'Lập phiếu nhập' %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/form.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/order.css') }}">
+{% endblock %}
+{% block page_js %}<script src="{{ url_for('static', filename='js/order_form.js') }}"></script>{% endblock %}
+
+{% block content %}
+<section class="card form-page order-page" aria-labelledby="title-import-form">
+  <div class="card__head">
+    <h1 class="card__title" id="title-import-form">{{ page_title }}</h1>
+  </div>
+
+  {% if errors.form %}<p class="flash flash--error" role="alert">{{ errors.form }}</p>{% endif %}
+
+  {% if order %}
+  <dl class="facts">
+    <div><dt>Theo đơn</dt><dd><a class="link" href="{{ url_for('orders.detail', order_id=order.id) }}">{{ order.code }}</a></dd></div>
+    <div><dt>Nhà cung cấp</dt><dd>{{ order.supplier.name }}</dd></div>
+  </dl>
+  {% endif %}
+
+  {% if not order and not suppliers %}
+  <p class="action__text">Phiếu nhập phải có nhà cung cấp, mà hiện chưa có nhà cung cấp nào đang hợp tác.
+    {% if current_user.is_admin %}<a class="link" href="{{ url_for('suppliers.create') }}">Thêm nhà cung cấp trước</a>{% else %}Hãy nhờ quản lý thêm trước.{% endif %}</p>
+  {% elif not products %}
+  <p class="action__text">Chưa có sản phẩm nào đang kinh doanh.
+    {% if current_user.is_admin %}<a class="link" href="{{ url_for('products.create') }}">Thêm sản phẩm trước</a>{% else %}Hãy nhờ quản lý thêm trước.{% endif %}</p>
+  {% else %}
+  <form class="form-page__grid" method="post" autocomplete="off" data-order-form{{ ' data-fill-price' if order }}>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    {% if not order %}
+    <div class="field{% if errors.supplier_id %} is-error{% endif %}">
+      <label class="field__label" for="f-supplier_id">Nhà cung cấp</label>
+      <select class="quick-select" id="f-supplier_id" name="supplier_id" data-csel>
+        <option value="">Chọn nhà cung cấp</option>
+        {% for supplier in suppliers %}
+        <option value="{{ supplier.id }}"{% if data.supplier_id == supplier.id|string %} selected{% endif %}>{{ supplier.name }}{{ '' if supplier.is_active else ' (dừng hợp tác)' }}</option>
+        {% endfor %}
+      </select>
+      {% if errors.supplier_id %}<p class="field__msg">{{ errors.supplier_id }}</p>{% endif %}
+    </div>
+    {% endif %}
+    {{ text_field('note', 'Ghi chú', data, errors, required=false, attrs={'maxlength': 500}) }}
+
+    {% include 'partials/lines_field.html' %}
+
+    <div class="form-page__buttons">
+      <button class="btn btn--primary" type="submit">{{ 'Lưu thay đổi' if document else 'Lập phiếu' }}</button>
+      <a class="btn btn--ghost" href="{{ url_for('documents.detail', document_id=document.id) if document else (url_for('orders.detail', order_id=order.id) if order else url_for('documents.index')) }}">Hủy</a>
+    </div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -30,6 +30,11 @@
     {% if order.approver %}
     <div><dt>Ngày duyệt</dt><dd>{{ order.approved_at.strftime('%d/%m/%Y') }}, {{ order.approver.full_name }}</dd></div>
     {% endif %}
+    {% if documents %}
+    <div class="no-print"><dt>Phiếu kho</dt>
+      {% for document in documents %}<dd><a class="link" href="{{ url_for('documents.detail', document_id=document.id) }}">{{ document.code }}</a> ({{ document.status_label|lower }})</dd>{% endfor %}
+    </div>
+    {% endif %}
     {% if order.note %}<div><dt>Ghi chú</dt><dd>{{ order.note }}</dd></div>{% endif %}
   </dl>
 
@@ -61,6 +66,7 @@
 
   <div class="form-page__buttons order-buttons no-print">
     {% if order.is_pending %}<a class="btn btn--primary" href="{{ url_for('orders.edit', order_id=order.id) }}">Sửa</a>{% endif %}
+    {% if order.can_receive %}<a class="btn btn--primary" href="{{ url_for('documents.create_import', order=order.id) }}">Lập phiếu nhập</a>{% endif %}
     <button class="btn btn--ghost" type="button" data-print>In đơn</button>
     <a class="btn btn--ghost" href="{{ url_for('orders.index') }}">Về danh sách</a>
   </div>
