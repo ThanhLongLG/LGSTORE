@@ -12,6 +12,15 @@ def total_stock(product_id):
     return db.session.scalar(query)
 
 
+def stock_quantities(product_ids):
+    """Tổng tồn của nhiều sản phẩm bằng một câu truy vấn. Sản phẩm chưa có dòng tồn nào thì không có trong dict."""
+    return dict(db.session.execute(
+        db.select(Stock.product_id, db.func.sum(Stock.quantity))
+        .where(Stock.product_id.in_(product_ids))
+        .group_by(Stock.product_id)
+    ).all())
+
+
 def lock_stocks(warehouse_id, product_ids):
     """Khóa dòng tồn của các sản phẩm. Trả về {id sản phẩm: Stock}. (BR-02, NFR-05)"""
     product_ids = sorted(product_ids)

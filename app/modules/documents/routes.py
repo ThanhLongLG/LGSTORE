@@ -9,10 +9,11 @@ from app.formatting import format_money
 from app.modules.auth.decorators import admin_required
 from app.modules.documents import documents_bp, services
 from app.modules.documents.models import STATUSES, TYPES, StockDocument, StockDocumentLine
-from app.modules.orders.forms import CONFLICT, load_options, order_to_form, read_order, validate_order
-from app.modules.orders.models import Order
+from app.modules.orders.forms import CONFLICT, LIMITS, load_options, order_to_form, read_order, validate_order
+from app.modules.orders.models import Order, OrderLine
 from app.modules.products.models import Product
 from app.modules.suppliers.models import Supplier
+from app.modules.warehouses.services import stock_quantities
 from app.search import matches
 
 PER_PAGE = 20
@@ -137,6 +138,77 @@ def create_import():
     return render_import_form(None, order, data, errors), 400
 
 
+# ---- Phiếu xuất ----
+
+def read_export():
+    """Phiếu xuất chỉ có ô ghi chú: sản phẩm và số lượng luôn chép từ đơn (BR-24)."""
+    note = " ".join(request.form.get("note", "").split())
+    errors = {"note": f"Tối đa {LIMITS['note']} ký tự."} if len(note) > LIMITS["note"] else {}
+    return {"note": note}, {"note": note or None}, errors
+
+
+def render_export_form(document, order, data, errors):
+    stocks = stock_quantities([line.product_id for line in order.lines])
+    rows = [
+        {
+            "product": line.product, "quantity": line.quantity, "stock": stocks.get(line.product_id, 0),
+            "missing": max(line.quantity - stocks.get(line.product_id, 0), 0),
+        }
+        for line in order.lines
+    ]
+    return render_template(
+        "documents/export_form.html", document=document, order=order, rows=rows, data=data, errors=errors,
+    )
+
+
+def get_order_to_ship(order_id):
+    return db.get_or_404(Order, order_id, options=[selectinload(Order.lines).joinedload(OrderLine.product)])
+
+
+@documents_bp.route("/new/export", methods=["GET", "POST"])
+@login_required
+def create_export():
+    """UC-01.3: mọi người đều lập được. Phải có ?order=<id> là đơn bán cần xuất."""
+    order = get_order_to_ship(request.args.get("order", type=int) or 0)
+    data, values, errors = read_export()
+    if errors:
+        return render_export_form(None, order, data, errors), 400
+
+    try:
+        if request.method == "GET":
+            services.require_can_ship(order)
+            services.require_no_pending_export(order)
+            return render_export_form(None, order, data, errors)
+        document = services.create_export(order.id, values)
+        db.session.commit()
+    except BusinessError as error:
+        # Lỗi nằm ở đơn, sửa form không giải quyết được, nên quay về trang đơn
+        db.session.rollback()
+        flash(str(error), "error")
+        return redirect(url_for("orders.detail", order_id=order.id))
+    flash(f"Đã lập phiếu {document.code}.", "success")
+    return redirect(url_for("documents.detail", document_id=document.id))
+
+
+def edit_export(document):
+    order = get_order_to_ship(document.sales_order_id)
+    if request.method == "GET":
+        return render_export_form(document, order, {"note": document.note}, {})
+
+    data, values, errors = read_export()
+    if errors:
+        return render_export_form(document, order, data, errors), 400
+    changed = services.update_export(document, values)
+    db.session.commit()
+    if changed:
+        flash(f"Đã lưu phiếu {document.code}.", "success")
+    else:
+        flash("Không có gì thay đổi.", "info")
+    return redirect(url_for("documents.detail", document_id=document.id))
+
+
+# ---- Sửa phiếu ----
+
 @documents_bp.route("/<int:document_id>/edit", methods=["GET", "POST"])
 @login_required
 def edit(document_id):
@@ -153,6 +225,9 @@ def edit(document_id):
         db.session.rollback()
         flash(str(error), "error")
         return redirect(url_for("documents.detail", document_id=document_id))
+
+    if document.type == "export":
+        return edit_export(document)
 
     order = document.purchase_order
     if request.method == "GET":

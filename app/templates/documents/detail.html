@@ -21,6 +21,10 @@
     {% if document.order %}
     <div><dt>Theo đơn</dt><dd><a class="link" href="{{ url_for('orders.detail', order_id=document.order.id) }}">{{ document.order.code }}</a></dd></div>
     {% endif %}
+    {% if document.sales_order %}
+    <div><dt>Người nhận</dt><dd>{{ document.sales_order.recipient_name }}, {{ document.sales_order.recipient_phone }}</dd></div>
+    <div><dt>Địa chỉ giao</dt><dd>{{ document.sales_order.shipping_address }}</dd></div>
+    {% endif %}
     <div><dt>Kho</dt><dd>{{ document.warehouse.name }} ({{ document.warehouse.code }})</dd></div>
     <div><dt>Ngày lập</dt><dd>{{ document.created_at.strftime('%d/%m/%Y') }}, {{ document.creator.full_name }}</dd></div>
     {% if document.approver %}

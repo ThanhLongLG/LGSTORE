@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.modules.activity.models import ActivityLog
+from app.modules.orders import services
 from app.modules.orders.models import Order, OrderLine
 
 RECIPIENT = {"recipient_name": "Chị Hoa", "recipient_phone": "0901234567", "shipping_address": "12 Lê Lợi"}
@@ -451,6 +452,18 @@ def test_tc83_approve_and_cancel_lock_the_order(admin_client, make_any_order, co
         admin_client.post(f"/orders/{order_id}/{action}")
 
     assert any("FROM orders" in q and "FOR UPDATE" in q for q in queries)
+
+
+def test_tc131_locking_an_order_reads_its_latest_status(app, make_any_order):
+    """Đã đọc đơn từ trước, rồi có người khác hủy đơn: sau khi khóa phải thấy trạng thái mới."""
+    order_id = make_any_order("sales", "approved")
+    with app.app_context():
+        before = db.session.get(Order, order_id)        # giữ lại trong biến, không thì session quên mất
+        assert before.status == "approved"
+        with db.engine.begin() as other:                # người khác, kết nối khác
+            other.execute(db.update(Order.__table__).values(status="cancelled"))
+
+        assert services.get_for_update(order_id).status == "cancelled"
 
 
 @pytest.mark.parametrize("status, can_edit", [("pending", True), ("approved", False), ("cancelled", False)])
