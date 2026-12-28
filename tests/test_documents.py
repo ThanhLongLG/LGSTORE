@@ -497,3 +497,42 @@ def test_tc117_concurrent_approvals_cannot_exceed_order(app, make_user, login, i
     assert sorted(d["status"] for d in get_documents()) == ["approved", "pending"]
     stocks, movements = get_stock()
     assert (stocks, len(movements)) == ({ids["water"]: 6}, 1)
+
+
+# ---- Trạng thái đơn mua theo số hàng đã nhận ----
+
+@pytest.fixture
+def approve_import(admin_client, app, ids, make_document):
+    """Trả về một hàm lập phiếu nhập theo đơn, duyệt, rồi trả về trạng thái mới của đơn."""
+    def _approve_import(code, order_id, lines):
+        document_id = make_document(
+            code, ids["user"], ids["warehouse"], {product_id: (quantity, 5000) for product_id, quantity in lines.items()},
+            supplier_id=ids["supplier"], purchase_order_id=order_id,
+        )
+        page = admin_client.post(f"/documents/{document_id}/approve", follow_redirects=True).text
+        assert "flash--success" in page
+        with app.app_context():
+            return db.session.get(Order, order_id).status
+    return _approve_import
+
+
+def test_tc119_order_status_follows_received_quantity(admin_client, ids, approve_import):
+    """Đơn cần 10 hộp: nhận 4 là nhận một phần, nhận thêm 6 là hoàn thành."""
+    order_id, water = ids["purchase"], ids["water"]
+    import_url = f"/documents/new/import?order={order_id}"
+
+    assert approve_import("PN-0001", order_id, {water: 4}) == "partially_received"
+    assert import_url in admin_client.get(f"/orders/{order_id}").text
+
+    assert approve_import("PN-0002", order_id, {water: 6}) == "completed"
+    assert import_url not in admin_client.get(f"/orders/{order_id}").text       # đủ hàng rồi thì hết nút Lập phiếu nhập
+
+
+def test_tc120_order_is_completed_only_when_every_product_is_received(ids, make_order, approve_import):
+    """Đủ nước suối nhưng trà đá chưa về thì đơn vẫn là nhận một phần."""
+    water, tea = ids["water"], ids["tea"]
+    order_id = make_order("DM-0003", ids["user"], {water: (10, 5000), tea: (5, 3000)},
+                          supplier_id=ids["supplier"], status="approved")
+
+    assert approve_import("PN-0001", order_id, {water: 10}) == "partially_received"
+    assert approve_import("PN-0002", order_id, {tea: 5}) == "completed"

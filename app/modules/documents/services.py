@@ -145,6 +145,16 @@ def apply_to_stock(document):
                 created_by = current_user.id
             )
         )
+        
+def update_received_status(order):
+    """Đổi trạng thái đơn mua theo số hàng đã nhận."""
+    
+    remaining = remaining_quantities(order)
+    if all(quantity == 0 for quantity in remaining.values()):
+        order.status = "completed"
+    else:
+        order.status = "partially_received"
+
 def approve(document):
     """UC-01.2. Trả về câu thông báo thành công."""
     require_pending(document)
@@ -157,5 +167,7 @@ def approve(document):
     document.status = 'approved'
     document.approved_by = current_user.id
     document.approved_at = db.func.now()
+    if document.purchase_order_id:
+        update_received_status(order)
     log_action("approve_document","stock_document",document.id,f"Duyệt {document.code}")
     return f"Đã duyệt phiếu {document.code}"
