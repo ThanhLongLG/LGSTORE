@@ -1,4 +1,5 @@
 """Sản phẩm: UC-02, BR-05, BR-06, BR-28, NFR-07."""
+import re
 from decimal import Decimal
 
 import pytest
@@ -242,6 +243,24 @@ def test_tc88_cannot_delete_product_in_order(
     assert "flash--error" in admin_client.get(response.location).text
     assert get_product("SP01") is not None
     assert "SP01" not in admin_client.get("/activity-logs").text        # bị từ chối thì không ghi nhật ký
+
+
+@pytest.mark.parametrize("status", ["pending", "cancelled"])      # phiếu đã hủy cũng là lịch sử
+def test_tc125_cannot_delete_product_in_voucher(
+    admin_client, make_category, make_product, make_user, make_supplier, make_warehouse, make_document, get_product, status
+):
+    """BR-06. Sản phẩm nhập không theo đơn, nên chỉ có trong phiếu chứ không có trong đơn nào."""
+    product_id = make_product("SP01", make_category("Đồ uống"))
+    make_document("PN-0001", make_user("lan"), make_warehouse(), {product_id: (10, 5000)}, status=status,
+                  supplier_id=make_supplier("Lavie", "0123456789"))
+
+    response = admin_client.post(f"/products/{product_id}/delete")
+
+    assert response.location == f"/products/{product_id}"
+    [message] = re.findall(r"flash--error.*?</", admin_client.get(response.location).text, re.DOTALL)
+    assert "phiếu kho" in message
+    assert get_product("SP01") is not None
+    assert "SP01" not in admin_client.get("/activity-logs").text
 
 
 @pytest.mark.parametrize("action", ["discontinue", "reactivate", "delete"])
