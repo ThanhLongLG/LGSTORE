@@ -10,6 +10,7 @@ from app.extensions import db
 from app.modules.activity.services import log_action
 from app.modules.products.models import Product
 from app.modules.warehouses.services import total_stock
+from app.modules.orders.models import OrderLine
 
 
 def get_for_update(product_id):
@@ -45,7 +46,10 @@ def reactivate(product):
 
 
 def delete(product):
-    """UC-02.6. Khi có bảng phiếu sẽ kiểm tra thêm: đã có phiếu thì không xóa (BR-06)."""
+    """UC-02.6, BR-06: đã có trong đơn hàng thì không xóa. Khi có bảng phiếu sẽ kiểm tra thêm phiếu."""    
+    line = db.session.scalar(db.select(OrderLine.id).where(OrderLine.product_id == product.id).limit(1))
+    if line:
+        raise BusinessError("Sản phẩm đã có trong đơn hàng nên không xóa được. Hãy ngừng kinh doanh thay vì xóa.")
     log_action("delete_product", "product", product.id, f"Xóa {product.code}: {product.name}")
     db.session.delete(product)
     return f"Đã xóa sản phẩm {product.name}."

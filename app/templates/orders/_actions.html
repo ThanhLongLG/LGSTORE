@@ -1,0 +1,27 @@
+{# Thao tác của admin trong trang chi tiết. Quy tắc được kiểm tra lại trong orders/services.py #}
+<section class="card form-page order-page no-print" aria-label="Thao tác với đơn hàng">
+  {% if order.is_pending %}
+  <form class="action" action="{{ url_for('orders.approve', order_id=order.id) }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <h2 class="field__label action__title">Duyệt đơn</h2>
+      <p class="action__text">Duyệt rồi thì không sửa được nữa. Tồn kho chưa thay đổi cho tới khi duyệt phiếu {{ 'nhập' if order.is_purchase else 'xuất' }}.</p>
+    </div>
+    <div class="action__controls">
+      <button class="btn btn--primary" type="submit">Duyệt đơn</button>
+    </div>
+  </form>
+  {% endif %}
+
+  <form class="action" action="{{ url_for('orders.cancel', order_id=order.id) }}" method="post" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <h2 class="field__label action__title">Hủy đơn</h2>
+      <p class="action__text">Đơn vẫn nằm trong danh sách, nhưng hủy rồi không mở lại được.</p>
+      <label class="check"><input type="checkbox" required> <span>Tôi chắc chắn muốn hủy đơn này</span></label>
+    </div>
+    <div class="action__controls">
+      <button class="btn btn--ghost action__danger" type="submit">Hủy đơn</button>
+    </div>
+  </form>
+</section>

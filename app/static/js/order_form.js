@@ -1,0 +1,68 @@
+/* Form đơn hàng: thêm, bỏ dòng sản phẩm và tính tiền để người dùng xem trước.
+   Server luôn kiểm tra và tính lại, không tin số tiền tính ở đây. */
+(function () {
+  'use strict';
+
+  var form = document.querySelector('[data-order-form]');
+  if (!form) return;
+  var isSales = form.dataset.orderForm === 'sales';
+  var list = form.querySelector('[data-lines]');
+  var template = form.querySelector('[data-line-template]');
+
+  // Cùng quy tắc với parse_money trong app/formatting.py: "25000" hoặc "25.000"
+  function parseMoney(text) {
+    text = text.trim();
+    return /^([0-9]+|[0-9]{1,3}(\.[0-9]{3})+)$/.test(text) ? Number(text.replace(/\./g, '')) : null;
+  }
+  function formatMoney(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đ';
+  }
+
+  function refresh() {
+    var total = 0;
+    list.querySelectorAll('[data-line]').forEach(function (line) {
+      var option = line.querySelector('[data-product]').selectedOptions[0];
+      var quantity = line.querySelector('[data-quantity]').value.trim();
+      var price = parseMoney(line.querySelector('[data-price-input]').value);
+      var valid = /^[0-9]+$/.test(quantity) && price !== null;
+      var amount = valid ? Number(quantity) * price : 0;
+      line.querySelector('[data-unit-label]').textContent = (option && option.dataset.unit) || '';
+      line.querySelector('[data-amount]').textContent = valid ? formatMoney(amount) : '';
+      total += amount;
+    });
+    form.querySelector('[data-total]').textContent = formatMoney(total);
+  }
+
+  function addLine() {
+    list.appendChild(template.content.cloneNode(true));
+    // base.js chỉ đổi giao diện các ô chọn có sẵn lúc mở trang, dòng thêm sau phải tự gọi
+    KhoUI.enhanceSelect(list.lastElementChild.querySelector('[data-product]'));
+  }
+
+  form.querySelector('[data-add]').addEventListener('click', function () {
+    addLine();
+    list.lastElementChild.querySelector('.csel__btn').focus();
+    refresh();
+  });
+
+  list.addEventListener('click', function (e) {
+    var button = e.target.closest('[data-remove]');
+    if (!button) return;
+    button.closest('[data-line]').remove();
+    if (!list.querySelector('[data-line]')) addLine();
+    refresh();
+  });
+
+  list.addEventListener('change', function (e) {
+    if (!e.target.matches('[data-product]')) return;
+    // Đơn bán: điền sẵn giá bán, sửa lại được. Đơn mua thì không, vì giá nhập khác giá bán
+    if (isSales) {
+      var input = e.target.closest('[data-line]').querySelector('[data-price-input]');
+      input.value = e.target.selectedOptions[0].dataset.price || '';
+    }
+    refresh();
+  });
+
+  list.addEventListener('input', refresh);
+  refresh();
+})();

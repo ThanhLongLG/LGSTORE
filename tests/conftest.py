@@ -9,6 +9,7 @@ from app.config import TestConfig
 from app.extensions import db
 from app.modules.auth.models import User
 from app.modules.categories.models import Category
+from app.modules.orders.models import Order, OrderLine
 from app.modules.products.models import Product
 from app.modules.suppliers.models import Supplier
 from app.modules.warehouses.models import Stock, Warehouse
@@ -157,6 +158,33 @@ def make_stock(app):
             db.session.add(Stock(product_id=product_id, warehouse_id=warehouse_id, quantity=quantity))
             db.session.commit()
     return _make_stock
+
+
+@pytest.fixture
+def make_order(app):
+    """Trả về một hàm tạo đơn, vd: make_order("DM-0001", user_id, {product_id: (10, 5000)}, supplier_id=1).
+
+    Có supplier_id là đơn mua, không có là đơn bán.
+    """
+    def _make_order(code, user_id, lines, **fields):
+        if "supplier_id" in fields:
+            values = {"type": "purchase"}
+        else:
+            values = {"type": "sales", "recipient_name": "Chị Hoa", "recipient_phone": "0901234567",
+                      "shipping_address": "12 Lê Lợi"}
+        values |= fields
+        if values.get("status", "pending") not in ("pending", "cancelled"):     # đã duyệt thì phải có người duyệt
+            values |= {"approved_by": user_id, "approved_at": db.func.now()}
+        with app.app_context():
+            order = Order(code=code, created_by=user_id, **values)
+            order.lines = [
+                OrderLine(product_id=product_id, quantity=quantity, unit_price=price)
+                for product_id, (quantity, price) in lines.items()
+            ]
+            db.session.add(order)
+            db.session.commit()
+            return order.id
+    return _make_order
 
 
 @pytest.fixture

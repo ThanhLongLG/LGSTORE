@@ -7,6 +7,7 @@
    5. Command Palette toàn cục (Ctrl+K / ⌘K / /) hỗ trợ tìm tiếng Việt không dấu
    6. Hệ Toast vận đơn & tiện ích sao chép mã nhanh (window.KhoUI)
    7. Ô chọn tùy biến thay <select> gốc (thuộc tính data-csel)
+   8. Nút in trang (thuộc tính data-print), dùng kèm css/print.css
    ===================================================================== */
 (function () {
   'use strict';
@@ -663,6 +664,8 @@
     var isMono = sel.classList.contains('mono');
     var label = sel.id ? document.querySelector('label[for="' + sel.id + '"]') : null;
 
+    var ariaLabel = label ? null : sel.getAttribute('aria-label');
+
     var wrap = document.createElement('div');
     wrap.className = 'csel';
     var iconSvg = function (id, cls) {
@@ -704,12 +707,16 @@
       label.htmlFor = btn.id;
       list.setAttribute('aria-labelledby', label.id);
       btn.setAttribute('aria-labelledby', label.id + ' ' + btn.id);
+    } else if (ariaLabel) {
+      list.setAttribute('aria-label', ariaLabel);
     }
 
     function render() {
       var idx = sel.selectedIndex;
       var o = opts[idx];
       valueEl.textContent = o ? o.textContent : '';
+      // Không có <label> thì trình đọc màn hình đọc aria-label của <select> kèm mục đang chọn
+      if (ariaLabel) btn.setAttribute('aria-label', ariaLabel + ': ' + valueEl.textContent);
       leadEl.innerHTML = o && o.dataset.icon ? iconSvg(o.dataset.icon, '') : '';
       leadEl.hidden = !(o && o.dataset.icon);
       items.forEach(function (li, i) { li.setAttribute('aria-selected', String(i === idx)); });
@@ -844,5 +851,8 @@
     initLiquidGlass();
     // Thẻ <select data-csel> có sẵn trong trang; phần tạo sau bằng JS thì tự gọi KhoUI.enhanceSelect
     document.querySelectorAll('select[data-csel]').forEach(enhanceSelect);
+    document.querySelectorAll('[data-print]').forEach(function (btn) {
+      btn.addEventListener('click', function () { window.print(); });
+    });
   });
 })();
