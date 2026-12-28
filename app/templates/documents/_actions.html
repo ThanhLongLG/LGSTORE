@@ -10,4 +10,16 @@
       <button class="btn btn--primary" type="submit">Duyệt phiếu</button>
     </div>
   </form>
+
+  <form class="action" action="{{ url_for('documents.cancel', document_id=document.id) }}" method="post" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <h2 class="field__label action__title">Hủy phiếu</h2>
+      <p class="action__text">Tồn kho không thay đổi. Phiếu vẫn nằm trong danh sách, nhưng hủy rồi không mở lại được.</p>
+      <label class="check"><input type="checkbox" required> <span>Tôi chắc chắn muốn hủy phiếu này</span></label>
+    </div>
+    <div class="action__controls">
+      <button class="btn btn--ghost action__danger" type="submit">Hủy phiếu</button>
+    </div>
+  </form>
 </section>

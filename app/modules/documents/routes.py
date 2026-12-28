@@ -190,9 +190,15 @@ def run_action(document_id, action):
     return redirect(url_for("documents.detail", document_id=document_id))
 
 
-# Thao tác dưới đây đổi dữ liệu nên chỉ nhận POST (NFR-06)
+# Các thao tác dưới đây đổi dữ liệu nên chỉ nhận POST (NFR-06)
 
 @documents_bp.post("/<int:document_id>/approve")
 @admin_required
 def approve(document_id):
     return run_action(document_id, services.approve)
+
+
+@documents_bp.post("/<int:document_id>/cancel")
+@admin_required
+def cancel(document_id):
+    return run_action(document_id, services.cancel)

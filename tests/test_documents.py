@@ -463,9 +463,10 @@ def test_tc114_order_is_checked_again(admin_client, app, ids, make_import, get_d
     assert get_stock() == ({}, [])
 
 
-def test_tc115_staff_cannot_approve(staff_client, make_import, get_documents):
+@pytest.mark.parametrize("action", ["approve", "cancel"])
+def test_tc115_staff_cannot_approve_or_cancel(staff_client, make_import, get_documents, action):
     document_id = make_import()
-    url = f"/documents/{document_id}/approve"
+    url = f"/documents/{document_id}/{action}"
 
     assert url not in staff_client.get(f"/documents/{document_id}").text
     assert staff_client.post(url).status_code == 403
@@ -536,3 +537,36 @@ def test_tc120_order_is_completed_only_when_every_product_is_received(ids, make_
 
     assert approve_import("PN-0001", order_id, {water: 10}) == "partially_received"
     assert approve_import("PN-0002", order_id, {tea: 5}) == "completed"
+
+
+# ---- Hủy phiếu ----
+
+def test_tc121_cancel_keeps_stock_and_order(admin_client, app, ids, make_import, make_stock, get_documents, get_stock):
+    """UC-01.8, BR-03. Phiếu hủy vẫn nằm trong danh sách, đơn mua vẫn chờ nhận hàng."""
+    make_stock(ids["water"], ids["warehouse"], 12)
+    document_id = make_import()
+    [before] = get_documents()
+    url = f"/documents/{document_id}/cancel"
+    assert url in admin_client.get(f"/documents/{document_id}").text
+
+    page = admin_client.post(url, follow_redirects=True).text
+
+    assert "flash--success" in page and "PN-0001" in page
+    assert url not in page                                              # hủy rồi thì hết nút Hủy
+    assert get_documents() == [before | {"status": "cancelled"}]
+    assert get_stock() == ({ids["water"]: 12}, [])
+    with app.app_context():
+        assert db.session.get(Order, ids["purchase"]).status == "approved"
+    assert "PN-0001" in admin_client.get("/activity-logs?action=cancel_document").text
+
+
+@pytest.mark.parametrize("status", ["approved", "cancelled"])
+def test_tc122_only_pending_vouchers_can_be_cancelled(admin_client, make_import, get_documents, status):
+    """BR-04: phiếu đã duyệt mà sai thì lập phiếu điều chỉnh, không hủy."""
+    document_id = make_import(status=status)
+    before = get_documents()
+
+    page = admin_client.post(f"/documents/{document_id}/cancel", follow_redirects=True).text
+
+    assert "không còn chờ duyệt" in page
+    assert get_documents() == before

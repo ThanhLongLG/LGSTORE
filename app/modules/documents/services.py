@@ -171,3 +171,10 @@ def approve(document):
         update_received_status(order)
     log_action("approve_document","stock_document",document.id,f"Duyệt {document.code}")
     return f"Đã duyệt phiếu {document.code}"
+
+def cancel(document):
+    """UC-01.8, BR-04. Trả về câu thông báo thành công."""
+    require_pending(document)
+    document.status = "cancelled"
+    log_action("cancel_document","stock_document",document.id,f"Hủy {document.code}")
+    return f"Đã hủy phiếu {document.code}"
