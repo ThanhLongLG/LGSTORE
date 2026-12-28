@@ -48,7 +48,7 @@ Before the first run: copy `.env.example` to `.env` and create the PostgreSQL da
 - `auth_bp` deliberately has no `url_prefix`: the path is `/login`, while the endpoint is `auth.login`.
 - Modules with many rules are split like `users`: `routes.py` handles requests and calls `commit`; `services.py` checks the rules and changes data, never commits, and raises `BusinessError` (`app/errors.py`) when a rule is broken; `forms.py` reads and validates forms.
 
-**Existing modules:** `auth` (login, `User` model), `users` (`/users`: UC-07 and UC-08; reuses the `User` model, so it has no `models.py`), `activity` (`/activity-logs`: activity log, read-only, BR-21), `categories` (`/categories`: UC-02.7, admin only), `products` (`/products`: UC-02; everyone can view, admins can add, edit, discontinue, resume selling and delete), `suppliers` (`/suppliers`: UC-06, admin only; the tax code is normalized and must be unique, BR-15; stopped suppliers can be resumed, BR-29), `warehouses` (`/warehouses`: UC-09.1 and UC-09.3, admin only; also holds the `Stock` model and `total_stock` in `services.py`).
+**Existing modules:** `auth` (login, `User` model), `users` (`/users`: UC-07 and UC-08; reuses the `User` model, so it has no `models.py`), `activity` (`/activity-logs`: activity log, read-only, BR-21), `categories` (`/categories`: UC-02.7, admin only), `products` (`/products`: UC-02; everyone can view, admins can add, edit, discontinue, resume selling and delete), `suppliers` (`/suppliers`: UC-06, admin only; the tax code is normalized and must be unique, BR-15; a supplier with unfinished orders cannot be stopped, BR-16; stopped suppliers can be resumed, BR-29), `warehouses` (`/warehouses`: UC-09.1 and UC-09.3, admin only; also holds the `Stock` model and `total_stock` in `services.py`), `orders` (`/orders`: UC-03; purchase and sales orders share one table, told apart by `type`; everyone can view, create, edit and print, admins can approve and cancel; only pending orders can be edited, BR-09).
 
 **Authorization:** admin-only routes must have `@admin_required` (`auth/decorators.py`), placed **directly below** the `@..._bp.route` line; it has no effect above it. Hiding a sidebar link does not replace the server-side check (NFR-02).
 
@@ -59,6 +59,8 @@ Before the first run: copy `.env.example` to `.env` and create the PostgreSQL da
 **Money and product codes:** display prices with the `|money` filter and read them from forms with `parse_money` (`app/formatting.py`; accepts `25000` or `25.000`, rejects `25.50`). Product codes are always converted to uppercase before the duplicate check and before saving (BR-05).
 
 **List pages:** filter and paginate through URL parameters (`db.paginate`), following `users/index.html`; reuse `partials/pagination.html` and `css/list.css`. Accent-insensitive search uses `matches()` in `app/search.py` (built on PostgreSQL's `translate()`). Pages that show data from related tables use `joinedload` to avoid N+1 queries.
+
+**Printing:** pages that can be printed load `css/print.css` with `media="print"` and have a button with the `data-print` attribute (handled in `base.js`). Add the `no-print` class to anything inside the page content that must not be printed.
 
 **Warehouses and stock:** phase 1 has a single warehouse, `WH-01`, created by the migration; its code cannot be edited and there is no add or delete page. A product that has never been received has no row in `stocks`, so always read its total through `total_stock` (returns 0 in that case).
 
@@ -76,14 +78,14 @@ Before the first run: copy `.env.example` to `.env` and create the PostgreSQL da
 
 - Tests run on PostgreSQL, not SQLite, because the code needs `translate()` and `SELECT ... FOR UPDATE`. `conftest.py` stops immediately if the database name does not end in `_test`. Tables are created with `db.create_all()`, so the tests do **not** check migration files.
 - `TestConfig` (`app/config.py`) disables CSRF, so tests cannot catch a form that is missing `csrf_token`; check that in a browser.
-- Shared fixtures in `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`, `make_category`, `make_product`, `make_supplier`, `make_warehouse` (tests do not run migrations, so `WH-01` does not exist until created), `make_stock`, `count_queries` (counts SQL queries, to catch N+1). Data is wiped after each test.
-- Function names: `test_tcXX_<English description>`. TC-02 to TC-63 are taken; TC-01 is reserved for "Editing an approved voucher is rejected". Number new tests from TC-64. For admin-only GET pages, add the path to `ADMIN_PAGES` (`tests/test_auth.py`).
+- Shared fixtures in `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`, `make_category`, `make_product`, `make_supplier`, `make_warehouse` (tests do not run migrations, so `WH-01` does not exist until created), `make_stock`, `make_order`, `count_queries` (counts SQL queries, to catch N+1). Data is wiped after each test.
+- Function names: `test_tcXX_<English description>`. TC-02 to TC-89 are taken; TC-01 is reserved for "Editing an approved voucher is rejected". Number new tests from TC-90. For admin-only GET pages, add the path to `ADMIN_PAGES` (`tests/test_auth.py`).
 - After writing a test, break the code on purpose to confirm the test fails, then restore the code.
 
 ## Not finished yet
 
-- `products/services.py` does not yet check "cannot delete a product that has vouchers" (BR-06), and `suppliers/services.py` does not yet check "cannot stop a supplier that still has unfinished orders" (BR-16), because the voucher and order tables do not exist yet. **Add these checks when creating those tables.**
-- Orders, stock vouchers and reports do not exist yet, so nothing in the app can change stock. Their sidebar links return 404, and the dashboard still uses sample data.
+- The voucher tables do not exist yet, so two checks are still missing: `delete` in `products/services.py` only checks orders, not vouchers (BR-06), and `cancel` in `orders/services.py` does not block orders that still have pending vouchers (BR-10). **Add these checks when creating those tables.**
+- Stock vouchers and reports do not exist yet, so nothing in the app can change stock, and orders cannot go past `approved`. Their sidebar links return 404, and the dashboard still uses sample data.
 - `login` always redirects to `home` and ignores `?next=`; when adding support for it, block redirects to other sites (open redirect).
 - `docs/README.md` lists files `01_` to `12_`, but most do not exist yet; the current ones are `PROJECT_OVERVIEW.md`, `02_USE_CASE.md`, `03_CLASS_DIAGRAM.md` and `04_DATABASE_ERD.md`.
 
