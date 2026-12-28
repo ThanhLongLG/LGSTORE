@@ -157,3 +157,48 @@ def test_tc57_staff_cannot_run_actions(staff_client, make_supplier, get_supplier
 
     assert staff_client.post(f"/suppliers/{supplier_id}/{action}").status_code == 403
     assert get_supplier("0123456789").status == status
+
+
+# ---- BR-16: còn đơn chưa hoàn thành thì không được dừng ----
+
+@pytest.fixture
+def make_purchase(make_supplier, make_user, make_category, make_product, make_order):
+    """Trả về một hàm tạo nhà cung cấp kèm một đơn mua DM-0001, vd: make_purchase("approved")."""
+    def _make_purchase(status):
+        supplier_id = make_supplier("Nước Vĩnh Hảo", "0123456789")
+        product_id = make_product("SP001", make_category("Đồ uống"))
+        make_order("DM-0001", make_user("lan"), {product_id: (10, 5000)},
+                   supplier_id=supplier_id, status=status)
+        return supplier_id
+    return _make_purchase
+
+
+@pytest.mark.parametrize("status", ["pending", "approved", "partially_received"])
+def test_tc85_cannot_stop_with_unfinished_orders(admin_client, make_purchase, get_supplier, status):
+    supplier_id = make_purchase(status)
+
+    response = admin_client.post(f"/suppliers/{supplier_id}/stop", follow_redirects=True)
+
+    assert "flash--error" in response.text
+    assert "DM-0001" in response.text                   # báo rõ đơn nào còn dở
+    assert get_supplier("0123456789").status == "active"
+
+
+@pytest.mark.parametrize("status", ["completed", "cancelled"])
+def test_tc86_can_stop_when_orders_are_finished(admin_client, make_purchase, get_supplier, status):
+    supplier_id = make_purchase(status)
+
+    admin_client.post(f"/suppliers/{supplier_id}/stop")
+
+    assert get_supplier("0123456789").status == "stopped"
+
+
+def test_tc87_orders_of_other_suppliers_do_not_block(
+    admin_client, make_purchase, make_supplier, get_supplier
+):
+    make_purchase("pending")
+    other_id = make_supplier("Bánh kẹo Hữu Nghị", "0999999999")
+
+    admin_client.post(f"/suppliers/{other_id}/stop")
+
+    assert get_supplier("0999999999").status == "stopped"

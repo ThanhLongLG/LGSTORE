@@ -9,6 +9,9 @@ from app.errors import BusinessError
 from app.extensions import db
 from app.modules.activity.services import log_action
 from app.modules.suppliers.models import Supplier
+from app.modules.orders.models import Order
+
+UNFINISHED = ("pending","approved","partially_received")
 
 
 def get_for_update(supplier_id):
@@ -20,10 +23,14 @@ def get_for_update(supplier_id):
 
 
 def stop_cooperation(supplier):
-    """UC-06.6. Khi có bảng đơn hàng sẽ kiểm tra thêm: còn đơn chưa hoàn thành thì không dừng (BR-16)."""
+    """UC-06.6. Còn đơn chưa hoàn thành thì không cho dừng (BR-16)."""
     if not supplier.is_active:
         raise BusinessError("Nhà cung cấp này đã dừng hợp tác rồi.")
-    supplier.status = "stopped"
+    
+    codes =  db.session.scalars(db.select(Order.code).where(Order.supplier_id == supplier.id,Order.status.in_(UNFINISHED))).all()
+    if codes:
+        raise BusinessError(f"Không thể dừng hợp tác: còn đơn chưa hoàn thành ({', '.join(codes)}).")        
+    supplier.status = "stopped" 
     log_action("stop_supplier", "supplier", supplier.id,
                f"Dừng hợp tác {supplier.name}, mã số thuế {supplier.tax_code}")
     return f"Đã dừng hợp tác với {supplier.name}."
