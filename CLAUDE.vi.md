@@ -48,7 +48,7 @@ Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database 
 - `auth_bp` cố ý không có `url_prefix`: đường dẫn là `/login`, còn endpoint là `auth.login`.
 - Module có nhiều quy tắc thì tách như `users`: `routes.py` nhận request và `commit`; `services.py` kiểm tra quy tắc, sửa dữ liệu, không commit, sai quy tắc thì báo `BusinessError` (`app/errors.py`); `forms.py` đọc và kiểm tra form.
 
-**Các module hiện có:** `auth` (đăng nhập, model `User`), `users` (`/users`: UC-07 và UC-08, dùng lại model `User` nên không có `models.py`), `activity` (`/activity-logs`: nhật ký, chỉ xem, BR-21), `categories` (`/categories`: UC-02.7, chỉ admin), `products` (`/products`: UC-02; mọi người xem, admin thêm, sửa, ngừng kinh doanh, bán lại, xóa), `suppliers` (`/suppliers`: UC-06, chỉ admin; mã số thuế được chuẩn hóa và không được trùng, BR-15; còn đơn chưa hoàn thành thì không dừng được, BR-16; đã dừng thì mở hợp tác lại được, BR-29), `warehouses` (`/warehouses`: UC-09.1 và UC-09.3, chỉ admin; chứa cả model `Stock` và hàm `total_stock` trong `services.py`), `orders` (`/orders`: UC-03; đơn mua và đơn bán chung một bảng, phân biệt bằng `type`; mọi người xem, tạo, sửa, in, admin duyệt và hủy; chỉ sửa được đơn đang chờ duyệt, BR-09).
+**Các module hiện có:** `auth` (đăng nhập, model `User`), `users` (`/users`: UC-07 và UC-08, dùng lại model `User` nên không có `models.py`), `activity` (`/activity-logs`: nhật ký, chỉ xem, BR-21), `categories` (`/categories`: UC-02.7, chỉ admin), `products` (`/products`: UC-02; mọi người xem, admin thêm, sửa, ngừng kinh doanh, bán lại, xóa), `suppliers` (`/suppliers`: UC-06, chỉ admin; mã số thuế được chuẩn hóa và không được trùng, BR-15; còn đơn chưa hoàn thành thì không dừng được, BR-16; đã dừng thì mở hợp tác lại được, BR-29), `warehouses` (`/warehouses`: UC-09.1 và UC-09.3, chỉ admin; chứa cả model `Stock`, và hàm `total_stock`, `lock_stocks` trong `services.py`), `orders` (`/orders`: UC-03; đơn mua và đơn bán chung một bảng, phân biệt bằng `type`; mọi người xem, tạo, sửa, in, admin duyệt và hủy; chỉ sửa được đơn đang chờ duyệt, BR-09; còn phiếu chờ duyệt thì không hủy được đơn, BR-10), `documents` (`/documents`: UC-01; ba loại phiếu chung một bảng, phân biệt bằng `type`; hiện mới lập được phiếu nhập; mọi người xem, lập, sửa, admin duyệt và hủy), `stock_movements` (`/stock-movements`: UC-01.10, chỉ xem, BR-26; model `StockMovement` nằm trong `documents/models.py`; `?product=<id>` là thẻ kho của một sản phẩm).
 
 **Phân quyền:** route chỉ dành cho admin phải có `@admin_required` (`auth/decorators.py`), đặt **ngay dưới** dòng `@..._bp.route`; đặt phía trên thì không có tác dụng. Ẩn link trên sidebar không thay được việc chặn ở server (NFR-02).
 
@@ -64,6 +64,10 @@ Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database 
 
 **Kho và tồn kho:** GĐ1 chỉ có một kho `WH-01`, do migration tạo sẵn; không sửa được mã kho, không có trang thêm hoặc xóa kho. Sản phẩm chưa từng nhập thì không có dòng nào trong `stocks`, nên luôn lấy tổng tồn qua `total_stock` (trường hợp này trả về 0).
 
+**Duyệt phiếu:** `approve` trong `documents/services.py` là chỗ duy nhất làm đổi tồn kho, thông qua `apply_to_stock` (cập nhật `stocks` và ghi `stock_movements`). Luôn khóa dòng theo cùng thứ tự để tránh deadlock: phiếu, đơn, rồi các dòng tồn theo `product_id` (`lock_stocks` tạo luôn dòng còn thiếu). Lúc duyệt thì khóa đơn bằng `FOR UPDATE`; lập hoặc sửa phiếu chỉ cần `FOR SHARE` (`lock_order_to_receive`). `remaining_quantities` chỉ tính phiếu đã duyệt, nên gọi `check_remaining` trước khi đổi trạng thái phiếu và gọi `update_received_status` sau khi đổi.
+
+**Import vòng:** `orders`, `products` và `documents` import lẫn nhau. Trong `documents/services.py`, giữ `from app.modules.orders import services as order_services` và gọi hàm qua tên đó lúc chạy, không import thẳng từng hàm.
+
 **CSRF bật toàn cục:** mọi form POST phải có `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">`, nếu không sẽ bị lỗi 400.
 
 **Đăng nhập:** ô `identity` nhận email (so khớp chữ thường) hoặc username, nên email phải lưu dạng chữ thường. Mật khẩu được trộn với `PASSWORD_PEPPER` bằng HMAC-SHA256 rồi mới băm (scrypt), nên luôn đi qua `User.set_password` / `check_password`, không gọi thẳng `generate_password_hash`. Có 2 vai trò: `admin` và `staff`. Khóa tài khoản bằng `is_active_account = False` thay vì xóa (BR-18). Khi `must_change_password` bật, hook `require_password_change` (`before_app_request` trong `auth/routes.py`) chuyển mọi trang về `/change-password` (BR-20); route mới của module khác không cần làm gì thêm, nhưng endpoint nào phải vào được trong lúc đó thì thêm vào `ALLOWED_WHILE_MUST_CHANGE`.
@@ -78,14 +82,14 @@ Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database 
 
 - Test chạy trên PostgreSQL, không dùng SQLite, vì code cần `translate()` và `SELECT ... FOR UPDATE`. `conftest.py` dừng ngay nếu tên database không kết thúc bằng `_test`. Bảng được tạo bằng `db.create_all()` nên test **không** kiểm tra file migration.
 - `TestConfig` (`app/config.py`) tắt CSRF, vì vậy test không phát hiện được form thiếu `csrf_token`; phải thử trên trình duyệt.
-- Fixture dùng chung trong `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`, `make_category`, `make_product`, `make_supplier`, `make_warehouse` (test không chạy migration nên phải tự tạo `WH-01`), `make_stock`, `make_order`, `count_queries` (đếm câu SQL, chống N+1). Dữ liệu bị xóa sau mỗi test.
-- Tên hàm: `test_tcXX_<mô tả tiếng Anh>`. Đã dùng TC-02 đến TC-89; TC-01 để dành cho "Sửa phiếu đã duyệt bị từ chối". Test mới đánh số tiếp từ TC-90. Trang GET chỉ dành cho admin thì thêm đường dẫn vào `ADMIN_PAGES` (`tests/test_auth.py`).
+- Fixture dùng chung trong `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`, `make_category`, `make_product`, `make_supplier`, `make_warehouse` (test không chạy migration nên phải tự tạo `WH-01`), `make_stock`, `make_order`, `make_document` (ghi thẳng phiếu vào database, nên phiếu `approved` tạo ở đây **không** làm đổi tồn kho), `count_queries` (đếm câu SQL, chống N+1). Dữ liệu bị xóa sau mỗi test.
+- Tên hàm: `test_tcXX_<mô tả tiếng Anh>`. Đã dùng TC-01 đến TC-130; test mới đánh số tiếp từ TC-131. Trang GET chỉ dành cho admin thì thêm đường dẫn vào `ADMIN_PAGES` (`tests/test_auth.py`).
 - Viết xong nên thử làm hỏng code để chắc chắn test báo đỏ, rồi trả code lại như cũ.
 
 ## Phần chưa hoàn thiện
 
-- Chưa có bảng phiếu nên còn thiếu 2 chỗ kiểm tra: `delete` trong `products/services.py` mới kiểm tra đơn hàng, chưa kiểm tra phiếu (BR-06); `cancel` trong `orders/services.py` chưa chặn khi đơn còn phiếu chờ duyệt (BR-10). **Thêm khi tạo các bảng đó.**
-- Chưa có phiếu kho và báo cáo, nên trong app chưa có gì làm thay đổi tồn kho, và đơn hàng chỉ đi được tới `approved`. Các mục này trên sidebar bấm vào còn báo 404; trang Tổng quan còn dùng dữ liệu mẫu.
+- Chưa có phiếu xuất (UC-01.3), phiếu điều chỉnh (UC-01.11) và in phiếu (UC-01.5), nên tồn kho mới chỉ tăng được và đơn bán chỉ đi được tới `approved`. `apply_to_stock` đã xử lý được cả ba loại phiếu, nhưng `approve` mới kiểm tra lại đơn mua: **thêm phần kiểm tra đơn bán (BR-24) khi làm phiếu xuất.**
+- Chưa có báo cáo: mục này trên sidebar bấm vào còn báo 404; trang Tổng quan còn dùng dữ liệu mẫu.
 - Hàm `login` luôn chuyển về `home` và bỏ qua `?next=`; khi xử lý phải chặn chuyển hướng ra ngoài site (open redirect).
 - `docs/README.md` liệt kê các file `01_` đến `12_` nhưng phần lớn chưa tồn tại; hiện có `PROJECT_OVERVIEW.md`, `02_USE_CASE.md`, `03_CLASS_DIAGRAM.md`, `04_DATABASE_ERD.md`.
 
