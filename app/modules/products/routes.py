@@ -176,7 +176,12 @@ def reactivate(product_id):
 def delete(product_id):
     # Không dùng run_action: xóa xong thì trang chi tiết không còn, phải về danh sách
     product = services.get_for_update(product_id)
-    message = services.delete(product)
-    db.session.commit()
-    flash(message, "success")
+    try:
+        message = services.delete(product)
+        db.session.commit()
+        flash(message, "success")
+    except BusinessError as error:
+        db.session.rollback()
+        flash(str(error), "error")
+        return redirect(url_for("products.detail", product_id=product_id))
     return redirect(url_for("products.index"))

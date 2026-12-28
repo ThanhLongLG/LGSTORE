@@ -229,6 +229,21 @@ def test_tc43_delete(admin_client, make_category, make_product, get_product):
     assert "SP01" in admin_client.get("/activity-logs?action=delete_product").text
 
 
+@pytest.mark.parametrize("status", ["pending", "cancelled"])      # đơn đã hủy vẫn là lịch sử, không được mất
+def test_tc88_cannot_delete_product_in_order(
+    admin_client, make_category, make_product, make_user, make_order, get_product, status
+):
+    product_id = make_product("SP01", make_category("Đồ uống"))
+    make_order("DB-0001", make_user("lan"), {product_id: (10, 5000)}, status=status)
+
+    response = admin_client.post(f"/products/{product_id}/delete")
+
+    assert response.location == f"/products/{product_id}"       # sản phẩm còn đó nên ở lại trang chi tiết
+    assert "flash--error" in admin_client.get(response.location).text
+    assert get_product("SP01") is not None
+    assert "SP01" not in admin_client.get("/activity-logs").text        # bị từ chối thì không ghi nhật ký
+
+
 @pytest.mark.parametrize("action", ["discontinue", "reactivate", "delete"])
 def test_tc44_staff_cannot_run_actions(staff_client, make_category, make_product, get_product, action):
     product_id = make_product("SP01", make_category("Đồ uống"))
