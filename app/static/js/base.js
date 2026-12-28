@@ -7,6 +7,7 @@
    5. Command Palette toàn cục (Ctrl+K / ⌘K / /) hỗ trợ tìm tiếng Việt không dấu
    6. Hệ Toast vận đơn & tiện ích sao chép mã nhanh (window.KhoUI)
    7. Ô chọn tùy biến thay <select> gốc (thuộc tính data-csel)
+   8. Nút in trang (thuộc tính data-print), dùng kèm css/print.css
    ===================================================================== */
 (function () {
   'use strict';
@@ -850,5 +851,8 @@
     initLiquidGlass();
     // Thẻ <select data-csel> có sẵn trong trang; phần tạo sau bằng JS thì tự gọi KhoUI.enhanceSelect
     document.querySelectorAll('select[data-csel]').forEach(enhanceSelect);
+    document.querySelectorAll('[data-print]').forEach(function (btn) {
+      btn.addEventListener('click', function () { window.print(); });
+    });
   });
 })();

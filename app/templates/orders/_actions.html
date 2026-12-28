@@ -1,5 +1,5 @@
 {# Thao tác của admin trong trang chi tiết. Quy tắc được kiểm tra lại trong orders/services.py #}
-<section class="card form-page order-page" aria-label="Thao tác với đơn hàng">
+<section class="card form-page order-page no-print" aria-label="Thao tác với đơn hàng">
   {% if order.is_pending %}
   <form class="action" action="{{ url_for('orders.approve', order_id=order.id) }}" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

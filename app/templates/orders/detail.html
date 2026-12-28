@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/list.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/form.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/order.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/print.css') }}" media="print">
 {% endblock %}
 
 {% block content %}
@@ -58,8 +59,9 @@
     </table>
   </div>
 
-  <div class="form-page__buttons order-buttons">
+  <div class="form-page__buttons order-buttons no-print">
     {% if order.is_pending %}<a class="btn btn--primary" href="{{ url_for('orders.edit', order_id=order.id) }}">Sửa</a>{% endif %}
+    <button class="btn btn--ghost" type="button" data-print>In đơn</button>
     <a class="btn btn--ghost" href="{{ url_for('orders.index') }}">Về danh sách</a>
   </div>
 </section>

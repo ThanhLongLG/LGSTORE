@@ -1,4 +1,5 @@
 """Đơn hàng: UC-03, BR-09, BR-10, BR-25."""
+import re
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -413,3 +414,13 @@ def test_tc84_edit_link_is_shown_only_for_pending_orders(staff_client, make_any_
 
     for url in ["/orders", f"/orders/{order_id}"]:
         assert (f'href="/orders/{order_id}/edit"' in staff_client.get(url).text) == can_edit
+
+
+@pytest.mark.parametrize("order_type", ["purchase", "sales"])
+def test_tc89_detail_page_can_be_printed(admin_client, make_any_order, order_type):
+    """UC-03.6: có nút in, có CSS cho bản in, và khối duyệt/hủy không lọt vào bản in."""
+    page = admin_client.get(f"/orders/{make_any_order(order_type, 'pending')}").text
+
+    assert "data-print" in page
+    assert re.search(r'css/print\.css[^>]*media="print"', page)
+    assert 'order-page no-print" aria-label="Thao tác' in page

@@ -1,0 +1,34 @@
+/* Bản in dùng chung cho đơn hàng và phiếu. Nạp bằng media="print" nên không ảnh hưởng khi xem trên màn hình */
+@page { size: A4; margin: 14mm; }
+
+/* Luôn in chữ đen nền trắng, kể cả khi đang bật giao diện tối */
+:root[data-theme] {
+  --ink: #000; --ink-2: #444; --ink-3: #666; --line: #BBB; --surface: #FFF; --bg: #FFF;
+  color-scheme: light;
+}
+:root[data-theme] body { background: none; }
+
+/* Chỉ giữ nội dung trang: ẩn sidebar, topbar, footer, thông báo, bảng lệnh và những phần có class no-print */
+body > :not(.app), .app > :not(.app-body), .app-body > :not(.app-main), .app-body::before,
+.flash, .no-print { display: none !important; }
+
+.app, .app-body { display: block; min-height: 0; overflow: visible; }
+.app-main { padding: 0; }
+.card.form-page {
+  max-width: none; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+
+/* Khổ giấy hẹp hơn 768px nên phải bỏ độ rộng tối thiểu của màn hình điện thoại, không thì bảng bị cắt */
+.list__scroll { overflow: visible; }
+.list-table { min-width: 0; }
+.list-table tr { break-inside: avoid; }
+.list-table tfoot { display: table-row-group; }    /* dòng tổng chỉ in một lần, ở cuối bảng */
+.list-table td { padding-block: 6px; }
+.list-table a { color: inherit; }
+
+/* Trình duyệt mặc định không in màu nền, nên nhãn trạng thái phải là chữ đen có viền */
+.card__head .tag {
+  color: #000; background: none; border: 1px solid #000; box-shadow: none; text-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
