@@ -12,6 +12,7 @@ from app.modules.categories.models import Category
 from app.modules.products import products_bp, services
 from app.modules.products.forms import LABELS, product_to_form, read_product, validate_product
 from app.modules.products.models import Product
+from app.modules.warehouses.services import total_stock
 from app.search import matches
 
 PER_PAGE = 20
@@ -63,7 +64,9 @@ def index():
 def detail(product_id):
     """UC-02.3"""
     product = db.get_or_404(Product, product_id)
-    return render_template("products/detail.html", product=product, statuses=STATUSES)
+    return render_template(
+        "products/detail.html", product=product, statuses=STATUSES, stock=total_stock(product.id),
+    )
 
 
 def render_form(product, data, errors):

@@ -6,8 +6,9 @@ from sqlalchemy.orm import contains_eager, joinedload, selectinload
 from app.errors import BusinessError
 from app.extensions import db
 from app.modules.auth.decorators import admin_required
+from app.modules.documents.models import StockDocument
 from app.modules.orders import orders_bp, services
-from app.modules.orders.forms import order_to_form, read_order, validate_order
+from app.modules.orders.forms import CONFLICT, load_options, order_to_form, read_order, validate_order
 from app.modules.orders.models import Order, OrderLine
 from app.modules.products.models import Product
 from app.modules.suppliers.models import Supplier
@@ -21,9 +22,6 @@ STATUSES = {
     "pending": "Chờ duyệt", "approved": "Đã duyệt", "partially_received": "Đã nhận một phần",
     "completed": "Hoàn thành", "shipped": "Đã xuất kho", "cancelled": "Đã hủy",
 }
-
-# Có người vừa xóa sản phẩm, sau lúc ta kiểm tra và trước lúc ta lưu
-CONFLICT = "Có sản phẩm vừa bị xóa. Hãy kiểm tra lại các dòng."
 
 
 @orders_bp.get("")
@@ -65,23 +63,21 @@ def detail(order_id):
         joinedload(Order.supplier), joinedload(Order.creator), joinedload(Order.approver),
         selectinload(Order.lines).joinedload(OrderLine.product),
     ])
-    return render_template("orders/detail.html", order=order, types=TYPES, statuses=STATUSES)
+    documents = db.session.scalars(
+        db.select(StockDocument)
+        .where(db.or_(StockDocument.purchase_order_id == order_id, StockDocument.sales_order_id == order_id))
+        .order_by(StockDocument.id)
+    ).all()
+    return render_template(
+        "orders/detail.html", order=order, types=TYPES, statuses=STATUSES, documents=documents,
+    )
 
 
 def render_form(order_type, order, data, errors):
-    """Ô chọn chỉ có mục còn dùng được, cộng mục đang nằm trong đơn để không bị mất khi sửa."""
-    def options(model, chosen):
-        chosen = [int(i) for i in chosen if i.isdecimal() and len(i) < 10]
-        return db.session.scalars(
-            db.select(model)
-            .where(db.or_(model.status == "active", model.id.in_(chosen)))
-            .order_by(model.name, model.id)
-        ).all()
-
     return render_template(
         "orders/form.html", order=order, order_type=order_type, data=data, errors=errors,
-        products=options(Product, [line["product_id"] for line in data["lines"]]),
-        suppliers=options(Supplier, [data["supplier_id"]]) if order_type == "purchase" else [],
+        products=load_options(Product, [line["product_id"] for line in data["lines"]]),
+        suppliers=load_options(Supplier, [data["supplier_id"]]) if order_type == "purchase" else [],
     )
 
 

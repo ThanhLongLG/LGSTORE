@@ -9,6 +9,7 @@ from app.config import TestConfig
 from app.extensions import db
 from app.modules.auth.models import User
 from app.modules.categories.models import Category
+from app.modules.documents.models import StockDocument, StockDocumentLine
 from app.modules.orders.models import Order, OrderLine
 from app.modules.products.models import Product
 from app.modules.suppliers.models import Supplier
@@ -185,6 +186,31 @@ def make_order(app):
             db.session.commit()
             return order.id
     return _make_order
+
+
+@pytest.fixture
+def make_document(app):
+    """Trả về một hàm tạo phiếu, vd: make_document("PN-0001", user_id, warehouse_id, {product_id: (10, 5000)},
+    supplier_id=1, purchase_order_id=2). Có supplier_id là phiếu nhập, có sales_order_id là phiếu xuất.
+
+    Chỉ ghi thẳng phiếu vào database: phiếu "approved" tạo ở đây KHÔNG làm đổi tồn kho.
+    """
+    def _make_document(code, user_id, warehouse_id, lines, **fields):
+        document_type = "import" if "supplier_id" in fields else "export" if "sales_order_id" in fields else "adjustment"
+        if fields.get("status") == "approved":
+            fields |= {"approved_by": user_id, "approved_at": db.func.now()}
+        with app.app_context():
+            document = StockDocument(
+                code=code, type=document_type, created_by=user_id, warehouse_id=warehouse_id, **fields
+            )
+            document.lines = [
+                StockDocumentLine(product_id=product_id, quantity=quantity, unit_price=price)
+                for product_id, (quantity, price) in lines.items()
+            ]
+            db.session.add(document)
+            db.session.commit()
+            return document.id
+    return _make_document
 
 
 @pytest.fixture

@@ -386,6 +386,52 @@ def test_tc81_received_or_shipped_orders_cannot_be_cancelled(
     assert get_logs() == []
 
 
+@pytest.fixture
+def make_voucher(ids, make_warehouse, make_document):
+    """Trả về một hàm lập phiếu nhập hoặc phiếu xuất theo đơn cho trước."""
+    warehouse = make_warehouse()
+
+    def _make_voucher(code, order_type, order_id, status="pending"):
+        fields = ({"supplier_id": ids["supplier"], "purchase_order_id": order_id} if order_type == "purchase"
+                  else {"sales_order_id": order_id})
+        return make_document(code, ids["user"], warehouse, {ids["water"]: (1, 5000)}, status=status, **fields)
+    return _make_voucher
+
+
+@pytest.mark.parametrize("order_type", ["purchase", "sales"])
+def test_tc123_cannot_cancel_order_with_pending_vouchers(
+    admin_client, make_any_order, make_voucher, get_orders, get_logs, order_type
+):
+    """BR-10: báo rõ mã những phiếu còn chờ duyệt, để biết phải hủy phiếu nào trước."""
+    order_id = make_any_order(order_type, "approved")
+    for code, status in [("PK-0001", "pending"), ("PK-0002", "cancelled"), ("PK-0003", "pending")]:
+        make_voucher(code, order_type, order_id, status)
+    before = get_orders()
+
+    page = admin_client.post(f"/orders/{order_id}/cancel", follow_redirects=True).text
+
+    # Chỉ tìm trong câu thông báo, vì trang chi tiết đơn vốn đã liệt kê mọi phiếu
+    [message] = re.findall(r'flash--error.*?</', page, re.DOTALL)
+    assert re.findall(r"PK-\d+", message) == ["PK-0001", "PK-0003"]
+    assert get_orders() == before
+    assert get_logs() == []
+
+
+def test_tc124_cancelled_or_unrelated_vouchers_do_not_block(
+    admin_client, ids, make_any_order, make_order, make_voucher, get_orders
+):
+    order_id = make_any_order("purchase", "approved")
+    other_id = make_order("DM-0002", ids["user"], {ids["water"]: (3, 5000)}, status="approved", supplier_id=ids["supplier"])
+    make_voucher("PK-0001", "purchase", order_id, "cancelled")
+    make_voucher("PK-0002", "purchase", other_id)           # phiếu của đơn khác
+    make_voucher("PK-0003", "purchase", None)               # phiếu không theo đơn
+
+    page = admin_client.post(f"/orders/{order_id}/cancel", follow_redirects=True).text
+
+    assert "flash--success" in page
+    assert {order["status"] for order in get_orders()} == {"cancelled", "approved"}
+
+
 @pytest.mark.parametrize("action", ["approve", "cancel"])
 def test_tc82_staff_cannot_approve_or_cancel(staff_client, make_any_order, get_orders, action):
     order_id = make_any_order("sales", "pending")

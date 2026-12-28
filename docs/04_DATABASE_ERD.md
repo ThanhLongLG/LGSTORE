@@ -378,6 +378,7 @@ Những quy tắc sau cần đọc bảng khác hoặc đếm nhiều dòng, nê
 | `purchase_order_id` phải là đơn `type = 'purchase'`, trạng thái `approved` hoặc `partially_received` | Lập phiếu nhập và lúc duyệt | UC-01.1 |
 | `sales_order_id` phải là đơn `type = 'sales'`, trạng thái `approved` | Lập phiếu xuất và lúc duyệt | BR-24, BR-10 |
 | Phiếu nhập theo đơn: `supplier_id` = `orders.supplier_id` của đơn | Lập và sửa phiếu nhập | UC-01.1 |
+| Phiếu nhập theo đơn: chỉ sản phẩm có trên đơn, không quá số lượng còn thiếu | Lập, sửa và lúc duyệt phiếu nhập | BR-30 |
 | Phiếu xuất: dòng phiếu trùng đúng sản phẩm và số lượng trên đơn bán | Lập phiếu xuất | BR-24 |
 | Dấu `quantity` của dòng phiếu đúng theo loại phiếu | Lập và sửa phiếu | BR-27 |
 | `reason` bắt buộc với dòng phiếu điều chỉnh | Lập và sửa phiếu điều chỉnh | BR-27 |

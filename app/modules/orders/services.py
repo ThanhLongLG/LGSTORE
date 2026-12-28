@@ -14,6 +14,7 @@ from app.modules.orders.forms import FIELDS, LABELS
 from app.modules.orders.models import Order, OrderLine
 from app.modules.products.models import Product
 from app.modules.suppliers.models import Supplier
+from app.modules.documents.models import StockDocument
 
 PREFIXES = {"purchase": "DM", "sales": "DB"}
 
@@ -63,8 +64,11 @@ def require_pending(order):
         raise BusinessError(f"Đơn {order.code} không còn chờ duyệt.")
 
 
-def sync_lines(order, lines):
-    """Sửa order.lines cho khớp với lines, dạng {id sản phẩm: (số lượng, đơn giá)}."""
+def sync_lines(order, lines, line_model=OrderLine):
+    """Sửa order.lines cho khớp với lines, dạng {id sản phẩm: (số lượng, đơn giá)}.
+
+    Phiếu kho cũng dùng hàm này, với line_model=StockDocumentLine.
+    """
     old = {line.product_id: line for line in order.lines}
     for product_id, line in old.items():
         if product_id not in lines:
@@ -73,7 +77,8 @@ def sync_lines(order, lines):
             line.quantity, line.unit_price = lines[product_id]
     for product_id, line in lines.items():
         if product_id not in old:
-             order.lines.append(OrderLine(product_id = product_id, quantity = line[0] , unit_price = line[1]))
+            order.lines.append(line_model(product_id=product_id, quantity=line[0], unit_price=line[1]))
+
 
 def update_order(order, values):
     """UC-03.7. Trả về False nếu không có gì thay đổi."""
@@ -104,14 +109,27 @@ def cancel(order):
     """UC-03.9, BR-10. Trả về câu thông báo thành công."""
     if order.status not in ("pending", "approved"):
         raise BusinessError(f"Không thể hủy đơn {order.code}: đơn đã hủy, hoặc đã nhập/xuất kho.")
+    codes = db.session.scalars(
+        db.select(StockDocument.code)
+        .where(StockDocument.status == "pending", db.or_(
+                StockDocument.purchase_order_id == order.id,
+                StockDocument.sales_order_id == order.id,
+            ),)
+        .order_by(StockDocument.id)
+    ).all()
+    if codes:
+        raise BusinessError(f"Không thể hủy đơn {order.code}: còn phiếu {', '.join(codes)} chờ duyệt.")
     order.status = "cancelled"
     log_action("cancel_order","order",order.id,f"Hủy {order.code}")
     return f"Đã hủy đơn {order.code}"
 
-def describe_changes(order, values):
-    """Danh sách câu mô tả thay đổi để ghi nhật ký, vd: 'Nước suối: 10 × 5.000 đ → 12 × 5.000 đ'."""
+def describe_changes(order, values, fields=None):
+    """Danh sách câu mô tả thay đổi để ghi nhật ký, vd: 'Nước suối: 10 × 5.000 đ → 12 × 5.000 đ'.
+
+    Phiếu nhập cũng dùng hàm này, với fields riêng.
+    """
     changes = []
-    for name in FIELDS[order.type]:
+    for name in fields or FIELDS[order.type]:
         before, after = getattr(order, name), values[name]
         if before != after:
             if name == "supplier_id":      # ghi tên, không ghi số id

@@ -54,6 +54,9 @@ def Create_app(config_class=Config):
     from app.modules.orders import orders_bp
     app.register_blueprint(orders_bp)
 
+    from app.modules.documents import documents_bp
+    app.register_blueprint(documents_bp)
+
     @app.get("/")
     @login_required
     def home():

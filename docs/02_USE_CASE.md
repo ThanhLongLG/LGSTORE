@@ -97,13 +97,13 @@ Manager -- UC09
 
 | Mã | Use case | Actor | Quan hệ | Quy tắc | GĐ |
 |---|---|---|---|---|---|
-| UC-01.1 | Lập phiếu nhập kho | User | `<<include>>` UC-01.2 | | GĐ1 |
+| UC-01.1 | Lập phiếu nhập kho | User | `<<include>>` UC-01.2 | BR-30 | GĐ1 |
 | UC-01.2 | Chọn nhà cung cấp | – | | | GĐ1 |
 | UC-01.3 | Lập phiếu xuất kho | User | | BR-02, BR-24 | GĐ1 |
 | UC-01.4 | Xem phiếu | User | | | GĐ1 |
 | UC-01.5 | In phiếu | – | `<<extend>>` UC-01.4 | | GĐ1 |
-| UC-01.6 | Sửa phiếu | User | | BR-01, BR-27 | GĐ1 |
-| UC-01.7 | Duyệt phiếu | Manager | | BR-03, BR-10, BR-26 | GĐ1 |
+| UC-01.6 | Sửa phiếu | User | | BR-01, BR-27, BR-30 | GĐ1 |
+| UC-01.7 | Duyệt phiếu | Manager | | BR-03, BR-10, BR-26, BR-30 | GĐ1 |
 | UC-01.8 | Hủy phiếu | Manager | | BR-04 | GĐ1 |
 | UC-01.9 | Chuyển kho | Manager | `<<include>>` UC-01.3 | BR-02 | GĐ3 |
 | UC-01.10 | Xem lịch sử biến động kho | User | | BR-26 | GĐ1 |
@@ -699,6 +699,7 @@ end note
 | BR-27 | Chỉ Manager được lập và sửa phiếu điều chỉnh. Mỗi dòng bắt buộc ghi lý do; số lượng khác 0 (dương là tăng, âm là giảm). | UC-01.6, UC-01.11 | GĐ1 |
 | BR-28 | Sản phẩm "Ngừng kinh doanh" được Manager mở bán lại; giữ nguyên mã và lịch sử, không tạo sản phẩm mới. | UC-02.6 | GĐ1 |
 | BR-29 | Nhà cung cấp đã dừng hợp tác được Manager mở hợp tác lại; giữ nguyên thông tin và lịch sử. | UC-06.6 | GĐ1 |
+| BR-30 | Phiếu nhập theo đơn mua chỉ gồm sản phẩm có trên đơn, và không nhập quá số lượng còn thiếu. Hàng giao dư hoặc ngoài đơn thì lập phiếu nhập riêng, không theo đơn. | UC-01.1, UC-01.6, UC-01.7 | GĐ1 |
 
 ---
 

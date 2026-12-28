@@ -1,4 +1,5 @@
 """Sản phẩm: UC-02, BR-05, BR-06, BR-28, NFR-07."""
+import re
 from decimal import Decimal
 
 import pytest
@@ -244,6 +245,24 @@ def test_tc88_cannot_delete_product_in_order(
     assert "SP01" not in admin_client.get("/activity-logs").text        # bị từ chối thì không ghi nhật ký
 
 
+@pytest.mark.parametrize("status", ["pending", "cancelled"])      # phiếu đã hủy cũng là lịch sử
+def test_tc125_cannot_delete_product_in_voucher(
+    admin_client, make_category, make_product, make_user, make_supplier, make_warehouse, make_document, get_product, status
+):
+    """BR-06. Sản phẩm nhập không theo đơn, nên chỉ có trong phiếu chứ không có trong đơn nào."""
+    product_id = make_product("SP01", make_category("Đồ uống"))
+    make_document("PN-0001", make_user("lan"), make_warehouse(), {product_id: (10, 5000)}, status=status,
+                  supplier_id=make_supplier("Lavie", "0123456789"))
+
+    response = admin_client.post(f"/products/{product_id}/delete")
+
+    assert response.location == f"/products/{product_id}"
+    [message] = re.findall(r"flash--error.*?</", admin_client.get(response.location).text, re.DOTALL)
+    assert "phiếu kho" in message
+    assert get_product("SP01") is not None
+    assert "SP01" not in admin_client.get("/activity-logs").text
+
+
 @pytest.mark.parametrize("action", ["discontinue", "reactivate", "delete"])
 def test_tc44_staff_cannot_run_actions(staff_client, make_category, make_product, get_product, action):
     product_id = make_product("SP01", make_category("Đồ uống"))
@@ -262,3 +281,12 @@ def test_tc46_reactivate_keeps_the_same_product(admin_client, make_category, mak
     product = get_product("SP01")
     assert (product.id, product.status) == (product_id, "active")
     assert "flash--error" in again.text
+
+
+def test_tc118_detail_shows_stock(staff_client, make_category, make_product, make_warehouse, make_stock):
+    category_id = make_category("Đồ uống")
+    water, tea = make_product("SP01", category_id, unit="chai"), make_product("SP02", category_id)
+    make_stock(water, make_warehouse(), 12)
+
+    assert "<dt>Tồn kho</dt><dd>12 chai</dd>" in staff_client.get(f"/products/{water}").text
+    assert "<dt>Tồn kho</dt><dd>0 hộp</dd>" in staff_client.get(f"/products/{tea}").text      # chưa từng nhập kho
