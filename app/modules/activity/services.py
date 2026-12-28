@@ -32,6 +32,7 @@ ACTIONS = {
     "cancel_order": "Hủy đơn hàng",
     "create_document": "Lập phiếu kho",
     "update_document": "Sửa phiếu kho",
+    "approve_document": "Duyệt phiếu kho",
 }
 
 

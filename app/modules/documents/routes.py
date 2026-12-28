@@ -6,6 +6,7 @@ from sqlalchemy.orm import contains_eager, joinedload, selectinload
 from app.errors import BusinessError
 from app.extensions import db
 from app.formatting import format_money
+from app.modules.auth.decorators import admin_required
 from app.modules.documents import documents_bp, services
 from app.modules.documents.models import STATUSES, TYPES, StockDocument, StockDocumentLine
 from app.modules.orders.forms import CONFLICT, load_options, order_to_form, read_order, validate_order
@@ -174,3 +175,24 @@ def edit(document_id):
             return redirect(url_for("documents.detail", document_id=document_id))
 
     return render_import_form(document, order, data, errors), 400
+
+
+def run_action(document_id, action):
+    """Chạy một thao tác trong services.py, rồi quay về trang chi tiết kèm thông báo."""
+    document = services.get_for_update(document_id)
+    try:
+        message = action(document)
+        db.session.commit()
+        flash(message, "success")
+    except BusinessError as error:
+        db.session.rollback()
+        flash(str(error), "error")
+    return redirect(url_for("documents.detail", document_id=document_id))
+
+
+# Thao tác dưới đây đổi dữ liệu nên chỉ nhận POST (NFR-06)
+
+@documents_bp.post("/<int:document_id>/approve")
+@admin_required
+def approve(document_id):
+    return run_action(document_id, services.approve)

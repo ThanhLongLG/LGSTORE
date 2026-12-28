@@ -1,12 +1,19 @@
 """Phiếu kho: UC-01, BR-01, BR-24, BR-30."""
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from decimal import Decimal
 
 import pytest
+from flask_login import login_user
 from sqlalchemy.exc import IntegrityError
 
+from app.errors import BusinessError
 from app.extensions import db
+from app.modules.auth.models import User
+from app.modules.documents import services
 from app.modules.documents.models import StockDocument, StockDocumentLine, StockMovement
+from app.modules.orders.models import Order
+from app.modules.warehouses.models import Stock
 
 NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
@@ -327,3 +334,166 @@ def test_tc105_edit_locks_document_order_and_supplier(staff_client, ids, make_im
 
     locks = [q for q in queries if "FOR UPDATE" in q or "FOR SHARE" in q]
     assert ["FROM stock_documents" in locks[0], "FROM orders" in locks[1], "FROM suppliers" in locks[2]] == [True] * 3
+
+
+# ---- Duyệt phiếu: đổi tồn kho và ghi thẻ kho (BR-02, BR-03, BR-26) ----
+
+@pytest.fixture
+def apply(app, make_user):
+    """Trả về một hàm chạy apply_to_stock dưới tên người duyệt "sep" rồi lưu lại."""
+    approver = make_user("sep", role="admin")
+
+    def _apply(document_id):
+        with app.test_request_context():
+            login_user(db.session.get(User, approver))
+            services.apply_to_stock(db.session.get(StockDocument, document_id))
+            db.session.commit()
+    return _apply
+
+
+@pytest.fixture
+def get_stock(app):
+    """Trả về một hàm đọc (tồn kho, thẻ kho) từ database, đều xếp theo id sản phẩm."""
+    def _get_stock():
+        with app.app_context():
+            stocks = {s.product_id: s.quantity for s in db.session.scalars(db.select(Stock))}
+            movements = [
+                (m.product_id, m.type, m.quantity, m.balance_after, m.creator.username, m.document.code)
+                for m in db.session.scalars(db.select(StockMovement).order_by(StockMovement.product_id))
+            ]
+            return stocks, movements
+    return _get_stock
+
+
+def test_tc109_import_adds_stock_and_movements(ids, make_document, make_stock, apply, get_stock):
+    """Nước suối đang còn 12, trà đá chưa từng nhập kho."""
+    water, tea = ids["water"], ids["tea"]
+    make_stock(water, ids["warehouse"], 12)
+
+    apply(make_document("PN-0001", ids["user"], ids["warehouse"], {water: (5, 5000), tea: (3, 3000)},
+                        supplier_id=ids["supplier"]))
+
+    assert get_stock() == ({water: 17, tea: 3}, [
+        (water, "import", 5, 17, "sep", "PN-0001"),     # người ghi là người duyệt, không phải người lập
+        (tea, "import", 3, 3, "sep", "PN-0001"),
+    ])
+
+
+@pytest.mark.parametrize("document_type, quantity, change", [
+    ("export", 3, -3),
+    ("export", 12, -12),            # xuất vừa hết kho thì vẫn được
+    ("adjustment", -2, -2),         # phiếu điều chỉnh đã mang sẵn dấu (BR-27)
+    ("adjustment", 4, 4),
+])
+def test_tc110_movement_quantity_is_signed(ids, make_document, make_stock, apply, get_stock,
+                                           document_type, quantity, change):
+    water = ids["water"]
+    make_stock(water, ids["warehouse"], 12)
+    fields = {"sales_order_id": ids["sales"]} if document_type == "export" else {}
+
+    apply(make_document("PK-0001", ids["user"], ids["warehouse"], {water: (quantity, 5000)}, **fields))
+
+    assert get_stock() == ({water: 12 + change},
+                           [(water, document_type, change, 12 + change, "sep", "PK-0001")])
+
+
+@pytest.mark.parametrize("document_type, quantity", [("export", 13), ("adjustment", -13)])
+def test_tc111_stock_cannot_go_negative(ids, make_document, make_stock, apply, get_stock, document_type, quantity):
+    """BR-02: báo tên sản phẩm và số còn trong kho, không để lộ lỗi của database."""
+    water = ids["water"]
+    make_stock(water, ids["warehouse"], 12)
+    fields = {"sales_order_id": ids["sales"]} if document_type == "export" else {}
+    document_id = make_document("PK-0001", ids["user"], ids["warehouse"], {water: (quantity, 5000)}, **fields)
+
+    with pytest.raises(BusinessError, match="Nước suối.* 12 hộp"):
+        apply(document_id)
+    assert get_stock() == ({water: 12}, [])
+
+
+@pytest.mark.parametrize("order", ["purchase", None])
+def test_tc112_approve_import(admin_client, app, ids, make_import, make_stock, get_stock, order):
+    """UC-01.2, BR-03. Nhập đủ 10 hộp của đơn: phiếu không được tự tính chính nó là đã nhận."""
+    make_stock(ids["water"], ids["warehouse"], 12)
+    document_id = make_import(quantity=10, order=order)
+    url = f"/documents/{document_id}/approve"
+    assert url in admin_client.get(f"/documents/{document_id}").text
+
+    page = admin_client.post(url, follow_redirects=True).text
+
+    assert "flash--success" in page and "PN-0001" in page
+    assert url not in page          # duyệt rồi thì hết nút Duyệt
+    with app.app_context():
+        document = db.session.get(StockDocument, document_id)
+        assert (document.status, document.approver.username) == ("approved", "admin")
+        assert document.approved_at is not None
+    assert get_stock() == ({ids["water"]: 22}, [(ids["water"], "import", 10, 22, "admin", "PN-0001")])
+    assert "PN-0001" in admin_client.get("/activity-logs?action=approve_document").text
+
+
+@pytest.mark.parametrize("status", ["approved", "cancelled"])
+def test_tc113_only_pending_vouchers_can_be_approved(admin_client, make_import, get_stock, status):
+    """BR-04"""
+    document_id = make_import(status=status)
+
+    page = admin_client.post(f"/documents/{document_id}/approve", follow_redirects=True).text
+
+    assert "không còn chờ duyệt" in page
+    assert get_stock() == ({}, [])
+
+
+@pytest.mark.parametrize("problem, message", [
+    ("order cancelled", "không ở trạng thái nhận hàng"),            # BR-10
+    ("order already received", "chỉ còn thiếu 3 hộp"),              # BR-30
+])
+def test_tc114_order_is_checked_again(admin_client, app, ids, make_import, get_documents, get_stock,
+                                      problem, message):
+    """Lúc lập phiếu thì hợp lệ, nhưng tới lúc duyệt thì đơn đã khác."""
+    document_id = make_import(quantity=4)
+    if problem == "order cancelled":
+        with app.app_context():
+            db.session.get(Order, ids["purchase"]).status = "cancelled"
+            db.session.commit()
+    else:
+        make_import("PN-0002", quantity=7, status="approved")
+
+    page = admin_client.post(f"/documents/{document_id}/approve", follow_redirects=True).text
+
+    assert message in page
+    assert get_documents()[0]["status"] == "pending"
+    assert get_stock() == ({}, [])
+
+
+def test_tc115_staff_cannot_approve(staff_client, make_import, get_documents):
+    document_id = make_import()
+    url = f"/documents/{document_id}/approve"
+
+    assert url not in staff_client.get(f"/documents/{document_id}").text
+    assert staff_client.post(url).status_code == 403
+    assert get_documents()[0]["status"] == "pending"
+
+
+def test_tc116_approve_locks_document_order_and_stocks(admin_client, make_import, count_queries):
+    """Đơn phải khóa bằng FOR UPDATE: với FOR SHARE, hai phiếu cùng đơn sẽ cùng lọt qua BR-30."""
+    document_id = make_import()
+
+    with count_queries() as queries:
+        admin_client.post(f"/documents/{document_id}/approve")
+
+    locks = [q for q in queries if "FOR UPDATE" in q or "FOR SHARE" in q]
+    assert ["FROM stock_documents" in locks[0], "FROM orders" in locks[1], "FROM stocks" in locks[2]] == [True] * 3
+    assert "FOR UPDATE" in locks[1]
+
+
+def test_tc117_concurrent_approvals_cannot_exceed_order(app, make_user, login, ids, make_import, get_documents, get_stock):
+    """BR-30, NFR-05: đơn cần 10, hai admin cùng lúc duyệt hai phiếu, mỗi phiếu 6. Chỉ một phiếu được duyệt."""
+    jobs = []
+    for number in (1, 2):
+        make_user(f"admin{number}", role="admin")
+        jobs.append((login(f"admin{number}"), make_import(f"PN-000{number}", quantity=6)))
+
+    with ThreadPoolExecutor() as pool:
+        list(pool.map(lambda job: job[0].post(f"/documents/{job[1]}/approve"), jobs))
+
+    assert sorted(d["status"] for d in get_documents()) == ["approved", "pending"]
+    stocks, movements = get_stock()
+    assert (stocks, len(movements)) == ({ids["water"]: 6}, 1)

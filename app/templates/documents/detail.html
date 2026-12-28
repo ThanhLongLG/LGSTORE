@@ -60,4 +60,6 @@
     <a class="btn btn--ghost" href="{{ url_for('documents.index') }}">Về danh sách</a>
   </div>
 </section>
+
+{% if current_user.is_admin and document.is_pending %}{% include 'documents/_actions.html' %}{% endif %}
 {% endblock %}

@@ -9,10 +9,11 @@ from flask_login import current_user
 from app.errors import BusinessError
 from app.extensions import db
 from app.modules.activity.services import log_action
-from app.modules.documents.models import StockDocument, StockDocumentLine
+from app.modules.documents.models import StockDocument, StockDocumentLine, StockMovement
 from app.modules.orders import services as order_services
 from app.modules.orders.models import Order
 from app.modules.warehouses.models import Warehouse
+from app.modules.warehouses.services import lock_stocks
 
 PREFIXES = {"import": "PN", "export": "PX", "adjustment": "DC"}
 IMPORT_FIELDS = ["supplier_id", "note"]
@@ -118,3 +119,43 @@ def update_import(document, values):
     order_services.sync_lines(document, values["lines"], StockDocumentLine)
     log_action("update_document", "stock_document", document.id, f"{document.code}: " + "; ".join(changes))
     return True
+
+
+def apply_to_stock(document):
+    """Đổi tồn kho theo phiếu và ghi thẻ kho. (BR-02, BR-03, BR-26)"""
+    product_ids = [line.product_id for line in document.lines]
+    stocks = lock_stocks(document.warehouse_id,product_ids)
+    for line in document.lines:
+        stock = stocks[line.product_id]
+        if document.type == "export":
+            change = -line.quantity 
+        else:
+            change = line.quantity
+        if (stock.quantity + change) < 0:
+            raise BusinessError(f"{ line.product.name} chỉ còn {stock.quantity} { line.product.unit} trong kho")
+        stock.quantity += change
+        db.session.add(
+            StockMovement(
+                product_id = line.product_id,
+                warehouse_id = document.warehouse_id,
+                document_id =document.id,
+                type = document.type,
+                quantity = change,
+                balance_after = stock.quantity,
+                created_by = current_user.id
+            )
+        )
+def approve(document):
+    """UC-01.2. Trả về câu thông báo thành công."""
+    require_pending(document)
+    if document.purchase_order_id:
+        order = order_services.get_for_update(document.purchase_order_id)
+        require_can_receive(order)  
+        quantities ={line.product_id:line.quantity  for line in document.lines }
+        check_remaining(order, quantities)
+    apply_to_stock(document)
+    document.status = 'approved'
+    document.approved_by = current_user.id
+    document.approved_at = db.func.now()
+    log_action("approve_document","stock_document",document.id,f"Duyệt {document.code}")
+    return f"Đã duyệt phiếu {document.code}"
