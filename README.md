@@ -29,7 +29,9 @@ Currently in **phase 1 (MVP)**.
 | Activity log (admin only) | ✅ Done |
 | Categories and products: search, filters, create, edit, discontinue, resale | ✅ Done |
 | Warehouses, suppliers | ✅ Done |
-| Purchase orders / stock-in, sales orders / stock-out, stock adjustments, stock movements | ⏳ Not started |
+| Purchase and sales orders: create, edit, approve, cancel, print | ✅ Done |
+| Stock-in vouchers with approval, stock movements | ✅ Done |
+| Stock-out and adjustment vouchers, voucher printing | ⏳ Not started |
 | Reports | ⏳ Not started |
 | API for the online store (phase 2) | ⏳ Not started |
 

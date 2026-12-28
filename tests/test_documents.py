@@ -412,7 +412,7 @@ def test_tc111_stock_cannot_go_negative(ids, make_document, make_stock, apply, g
 
 @pytest.mark.parametrize("order", ["purchase", None])
 def test_tc112_approve_import(admin_client, app, ids, make_import, make_stock, get_stock, order):
-    """UC-01.2, BR-03. Nhập đủ 10 hộp của đơn: phiếu không được tự tính chính nó là đã nhận."""
+    """UC-01.7, BR-03. Nhập đủ 10 hộp của đơn: phiếu không được tự tính chính nó là đã nhận."""
     make_stock(ids["water"], ids["warehouse"], 12)
     document_id = make_import(quantity=10, order=order)
     url = f"/documents/{document_id}/approve"
