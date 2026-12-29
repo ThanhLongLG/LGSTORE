@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/list.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/form.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/order.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/print.css') }}" media="print">
 {% endblock %}
 
 {% block content %}
@@ -80,8 +81,16 @@
     {% endif %}
   </div>
 
-  <div class="form-page__buttons order-buttons">
+  {# Chỗ ký tên, chỉ hiện trên bản in #}
+  <div class="signatures">
+    {% for signer in ['Người lập phiếu', {'import': 'Người giao hàng', 'export': 'Người nhận hàng', 'adjustment': 'Người duyệt'}[document.type], 'Thủ kho'] %}
+    <p><b>{{ signer }}</b><br>(Ký, ghi rõ họ tên)</p>
+    {% endfor %}
+  </div>
+
+  <div class="form-page__buttons order-buttons no-print">
     {% if document.is_pending and document.editable_by(current_user) %}<a class="btn btn--primary" href="{{ url_for('documents.edit', document_id=document.id) }}">Sửa</a>{% endif %}
+    <button class="btn btn--ghost" type="button" data-print>In phiếu</button>
     <a class="btn btn--ghost" href="{{ url_for('documents.index') }}">Về danh sách</a>
   </div>
 </section>

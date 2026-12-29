@@ -1,4 +1,5 @@
 """Phiếu kho: UC-01, BR-01, BR-24, BR-30."""
+import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -190,6 +191,24 @@ def test_tc96_query_count_does_not_grow(staff_client, ids, make_import, make_sup
         make_import(f"PN-{i}")
 
     assert count() == few
+
+
+@pytest.mark.parametrize("document_type, signer", [
+    ("import", "Người giao hàng"), ("export", "Người nhận hàng"), ("adjustment", "Người duyệt"),
+])
+def test_tc163_detail_page_can_be_printed(admin_client, ids, make_document, document_type, signer):
+    """UC-01.5: ba loại phiếu đều in được, chỗ ký tên đúng với từng loại."""
+    fields = {"import": {"supplier_id": ids["supplier"]}, "export": {"sales_order_id": ids["sales"]}}
+    document_id = make_document("PK-0001", ids["user"], ids["warehouse"], {ids["water"]: (3, 5000)},
+                                **fields.get(document_type, {}))
+
+    page = admin_client.get(f"/documents/{document_id}").text
+
+    assert "data-print" in page
+    assert re.search(r'css/print\.css[^>]*media="print"', page)
+    assert re.findall(r"<p><b>(.*?)</b>", page) == ["Người lập phiếu", signer, "Thủ kho"]
+    # Nút bấm và phần duyệt, hủy không được lọt vào bản in
+    assert 'order-buttons no-print"' in page and 'order-page no-print" aria-label="Thao tác' in page
 
 
 # ---- Lập phiếu nhập ----

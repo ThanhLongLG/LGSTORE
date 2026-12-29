@@ -25,10 +25,18 @@ body > :not(.app), .app > :not(.app-body), .app-body > :not(.app-main), .app-bod
 .list-table tr { break-inside: avoid; }
 .list-table tfoot { display: table-row-group; }    /* dòng tổng chỉ in một lần, ở cuối bảng */
 .list-table td { padding-block: 6px; }
-.list-table a { color: inherit; }
+.form-page a { color: inherit; }     /* màu link của giao diện tối gần như trắng, in ra không đọc được */
 
 /* Trình duyệt mặc định không in màu nền, nên nhãn trạng thái phải là chữ đen có viền */
 .card__head .tag {
   color: #000; background: none; border: 1px solid #000; box-shadow: none; text-shadow: none;
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
+
+/* Chỗ ký tên: chừa khoảng trống để ký, và không để bị cắt đôi sang trang sau */
+.signatures {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  min-height: 34mm; margin-top: 10mm; text-align: center; break-inside: avoid;
+}
+.signatures p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+.signatures b { color: var(--ink); }
