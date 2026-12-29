@@ -1,10 +1,14 @@
 """Phiếu xuất kho theo đơn bán: UC-01.3, BR-02, BR-24."""
 import re
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 
 import pytest
 
 from app.extensions import db
 from app.modules.documents.models import StockDocument
+from app.modules.orders.models import Order
+from app.modules.warehouses.models import Stock
 
 
 @pytest.fixture
@@ -117,6 +121,59 @@ def test_tc137_query_count_does_not_grow(staff_client, ids, make_category, make_
     many = make_order("DB-0003", ids["user"], {product: (1, 5000) for product in products}, status="approved")
 
     assert count(many) == count(few)
+
+
+# ---- Lập phiếu ----
+
+def test_tc141_export_copies_every_order_line(admin_client, app, ids, get_exports):
+    """BR-24: xuất đủ số lượng trên đơn, gửi kèm số lượng khác thì cũng bị bỏ qua. BR-03: lập phiếu chưa đổi tồn."""
+    response = admin_client.post(new_url(ids["sales"]), data={
+        "note": "Giao buổi sáng", "product_id": ids["water"], "quantity": "1", "unit_price": "1",
+    })
+
+    [export] = get_exports()
+    assert re.fullmatch(r"PX-\d{4,}", export.pop("code"))
+    assert export == {
+        "status": "pending", "order_id": ids["sales"], "note": "Giao buổi sáng", "creator": "admin",
+        "lines": {ids["water"]: (3, Decimal("5000")), ids["tea"]: (2, Decimal("3000"))},
+    }
+    assert "flash--success" in admin_client.get(response.location).text
+    assert "PX-" in admin_client.get("/activity-logs?action=create_document").text
+    with app.app_context():
+        assert db.session.get(Order, ids["sales"]).status == "approved"
+        assert db.session.scalars(db.select(Stock)).all() == []
+
+
+def test_tc142_order_is_checked_when_creating(staff_client, ids, make_order, make_export, get_exports):
+    """Mở form lúc đơn còn hợp lệ, nhưng tới lúc bấm Lập phiếu thì đơn đã khác."""
+    shipped = make_order("DB-0009", ids["user"], {ids["water"]: (1, 5000)}, status="shipped")
+    assert "không xuất được" in flash_error(staff_client.post(new_url(shipped), follow_redirects=True).text)
+
+    make_export("PX-0001")
+    assert "PX-0001" in flash_error(staff_client.post(new_url(ids["sales"]), follow_redirects=True).text)
+
+    assert [export["code"] for export in get_exports()] == ["PX-0001"]
+
+
+def test_tc143_creating_locks_the_order(staff_client, ids, count_queries):
+    """Phải là FOR UPDATE: với FOR SHARE, hai người cùng thấy "chưa có phiếu nào" rồi cùng lập."""
+    with count_queries() as queries:
+        staff_client.post(new_url(ids["sales"]))
+
+    assert any("FROM orders" in q and "FOR UPDATE" in q for q in queries)
+
+
+def test_tc144_concurrent_requests_create_one_export(make_user, login, ids, get_exports):
+    """Hai người cùng bấm Lập phiếu cho một đơn: chỉ được một phiếu."""
+    clients = []
+    for name in ("mai", "nam"):
+        make_user(name)
+        clients.append(login(name))
+
+    with ThreadPoolExecutor() as pool:
+        list(pool.map(lambda client: client.post(new_url(ids["sales"])), clients))
+
+    assert len(get_exports()) == 1
 
 
 # ---- Sửa phiếu ----

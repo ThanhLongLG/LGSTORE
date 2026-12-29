@@ -147,6 +147,20 @@ def update_import(document, values):
 
 # ---- Phiếu xuất ----
 
+def create_export(order_id, values):
+    """UC-01.3. Xuất đủ số lượng trên đơn (BR-24). values chỉ có ghi chú."""
+    order = order_services.get_for_update(order_id)
+    require_can_ship(order)
+    require_no_pending_export(order)
+    document = new_document("export", sales_order_id=order_id, note=values["note"])
+    lines = {line.product_id: (line.quantity,line.unit_price) for line in order.lines}
+    order_services.sync_lines(document,lines,StockDocumentLine)
+    db.session.add(document)
+    log_action("create_document", "stock_document", document.id,
+                f"Lập {document.code}: {len(document.lines)} sản phẩm")
+    return document
+
+
 def update_export(document, values):
     """UC-01.6. Chỉ sửa được ghi chú: số lượng luôn theo đơn (BR-24). Trả về False nếu không có gì thay đổi."""
     require_pending(document)
