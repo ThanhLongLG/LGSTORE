@@ -218,12 +218,17 @@ def approve(document):
         require_can_receive(order)
         quantities = {line.product_id: line.quantity for line in document.lines}
         check_remaining(order, quantities)
+    if document.sales_order_id:
+        order = order_services.get_for_update(document.sales_order_id)
+        require_can_ship(order)
     apply_to_stock(document)
     document.status = "approved"
     document.approved_by = current_user.id
     document.approved_at = db.func.now()
     if document.purchase_order_id:
         update_received_status(order)
+    if document.sales_order_id:
+        order.status = "shipped"
     log_action("approve_document", "stock_document", document.id, f"Duyệt {document.code}")
     return f"Đã duyệt phiếu {document.code}"
 

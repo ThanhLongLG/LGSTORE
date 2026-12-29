@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from app.extensions import db
-from app.modules.documents.models import StockDocument
+from app.modules.documents.models import StockDocument, StockMovement
 from app.modules.orders.models import Order
 from app.modules.warehouses.models import Stock
 
@@ -216,3 +216,126 @@ def test_tc140_only_pending_exports_can_be_edited(staff_client, make_export, get
                      staff_client.post(url, data={"note": "Sửa"}, follow_redirects=True)]:
         assert "không còn chờ duyệt" in flash_error(response.text)
     assert get_exports() == before
+
+
+# ---- Duyệt phiếu ----
+
+@pytest.fixture
+def get_state(app, ids):
+    """Trả về một hàm đọc (trạng thái đơn DB-0001, tồn kho, thẻ kho)."""
+    def _get_state():
+        with app.app_context():
+            return (
+                db.session.get(Order, ids["sales"]).status,
+                {s.product_id: s.quantity for s in db.session.scalars(db.select(Stock))},
+                [(m.product_id, m.type, m.quantity, m.balance_after)
+                 for m in db.session.scalars(db.select(StockMovement).order_by(StockMovement.product_id))],
+            )
+    return _get_state
+
+
+def test_tc145_approve_export_ships_the_order(admin_client, ids, make_export, make_stock, get_exports, get_state):
+    """UC-01.7, BR-03, BR-24. Trà đá xuất vừa hết kho vẫn được."""
+    water, tea = ids["water"], ids["tea"]
+    make_stock(water, ids["warehouse"], 10)
+    make_stock(tea, ids["warehouse"], 2)
+
+    page = admin_client.post(f"/documents/{make_export()}/approve", follow_redirects=True).text
+
+    assert "flash--success" in page and "PX-0001" in page
+    assert [export["status"] for export in get_exports()] == ["approved"]
+    shipped = ("shipped", {water: 7, tea: 0}, [(water, "export", -3, 7), (tea, "export", -2, 0)])
+    assert get_state() == shipped
+
+    # BR-10: đơn đã xuất kho thì không lập thêm phiếu và không hủy được nữa
+    assert new_url(ids["sales"]) not in admin_client.get(f"/orders/{ids['sales']}").text
+    assert "Không thể hủy" in flash_error(
+        admin_client.post(f"/orders/{ids['sales']}/cancel", follow_redirects=True).text)
+    assert get_state() == shipped
+
+
+def test_tc146_shortage_changes_nothing(admin_client, ids, make_export, make_stock, get_exports, get_state):
+    """BR-02: nước suối đủ, trà đá thiếu. Không được trừ nước suối rồi mới báo lỗi."""
+    make_stock(ids["water"], ids["warehouse"], 10)
+    make_stock(ids["tea"], ids["warehouse"], 1)
+
+    page = admin_client.post(f"/documents/{make_export()}/approve", follow_redirects=True).text
+
+    assert "Trà đá chỉ còn 1 hộp" in flash_error(page)
+    assert [export["status"] for export in get_exports()] == ["pending"]
+    assert get_state() == ("approved", {ids["water"]: 10, ids["tea"]: 1}, [])
+
+
+@pytest.mark.parametrize("status", ["cancelled", "shipped"])
+def test_tc147_order_is_checked_again_when_approving(admin_client, app, ids, make_export, make_stock, get_exports,
+                                                     get_state, status):
+    """BR-10, BR-24: lúc lập phiếu thì hợp lệ, nhưng tới lúc duyệt thì đơn đã khác."""
+    make_stock(ids["water"], ids["warehouse"], 10)
+    make_stock(ids["tea"], ids["warehouse"], 10)
+    document_id = make_export()
+    with app.app_context():
+        db.session.get(Order, ids["sales"]).status = status
+        db.session.commit()
+
+    page = admin_client.post(f"/documents/{document_id}/approve", follow_redirects=True).text
+
+    assert "không xuất được" in flash_error(page)
+    assert [export["status"] for export in get_exports()] == ["pending"]
+    assert get_state() == (status, {ids["water"]: 10, ids["tea"]: 10}, [])
+
+
+def test_tc148_approve_locks_document_order_and_stocks(admin_client, make_export, count_queries):
+    """Khóa phiếu, rồi đơn, rồi tồn kho, giống phiếu nhập. Khác thứ tự thì hai người duyệt có thể kẹt nhau."""
+    document_id = make_export()
+
+    with count_queries() as queries:
+        admin_client.post(f"/documents/{document_id}/approve")
+
+    locks = [q for q in queries if "FOR UPDATE" in q or "FOR SHARE" in q]
+    assert [table for q in locks for table in ("stock_documents", "orders", "stocks") if f"FROM {table} " in
+            q.replace("\n", " ")] == ["stock_documents", "orders", "stocks"]
+    assert "FOR UPDATE" in locks[1]
+
+
+@pytest.fixture
+def approve_together(make_user, login):
+    """Trả về một hàm cho mỗi phiếu một admin, rồi cùng lúc bấm Duyệt."""
+    def _approve_together(*document_ids):
+        jobs = []
+        for number, document_id in enumerate(document_ids):
+            make_user(f"admin{number}", role="admin")
+            jobs.append((login(f"admin{number}"), document_id))
+        with ThreadPoolExecutor() as pool:
+            return [r.status_code for r in pool.map(lambda job: job[0].post(f"/documents/{job[1]}/approve"), jobs)]
+    return _approve_together
+
+
+def test_tc149_concurrent_approvals_ship_the_order_once(ids, make_export, make_stock, approve_together, get_exports,
+                                                        get_state):
+    """BR-24: lỡ có hai phiếu cho một đơn thì chỉ một phiếu được duyệt, phiếu kia báo lỗi chứ không sập trang."""
+    make_stock(ids["water"], ids["warehouse"], 10)
+    make_stock(ids["tea"], ids["warehouse"], 10)
+
+    assert approve_together(make_export("PX-0001"), make_export("PX-0002")) == [302, 302]
+
+    assert sorted(export["status"] for export in get_exports()) == ["approved", "pending"]
+    status, stocks, movements = get_state()
+    assert (status, stocks, len(movements)) == ("shipped", {ids["water"]: 7, ids["tea"]: 8}, 2)
+
+
+def test_tc150_concurrent_exports_cannot_oversell(ids, make_order, make_document, make_stock, approve_together,
+                                                  get_exports, get_state):
+    """BR-02, NFR-05: kho còn 5 hộp, hai đơn khác nhau mỗi đơn cần 3. Chỉ một đơn được xuất."""
+    lines = {ids["water"]: (3, 5000)}
+    make_stock(ids["water"], ids["warehouse"], 5)
+    documents = []
+    for number in (1, 2):
+        order_id = make_order(f"DB-001{number}", ids["user"], lines, status="approved")
+        documents.append(
+            make_document(f"PX-000{number}", ids["user"], ids["warehouse"], lines, sales_order_id=order_id))
+
+    assert approve_together(*documents) == [302, 302]
+
+    assert sorted(export["status"] for export in get_exports()) == ["approved", "pending"]
+    _, stocks, movements = get_state()
+    assert (stocks, movements) == ({ids["water"]: 2}, [(ids["water"], "export", -3, 2)])
