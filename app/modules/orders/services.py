@@ -21,7 +21,8 @@ PREFIXES = {"purchase": "DM", "sales": "DB"}
 
 def get_for_update(order_id):
     """Khóa dòng đơn hàng và đọc dữ liệu mới nhất, để hai người không thao tác chồng lên nhau."""
-    order = db.session.get(Order, order_id, with_for_update=True)
+    # populate_existing: lỡ đã đọc đơn từ trước thì vẫn phải lấy lại dữ liệu mới nhất sau khi khóa
+    order = db.session.get(Order, order_id, with_for_update=True, populate_existing=True)
     if order is None:
         abort(404)
     return order

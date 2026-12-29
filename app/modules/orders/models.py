@@ -75,6 +75,11 @@ class Order(db.Model):
         return self.is_purchase and self.status in ("approved", "partially_received")
 
     @property
+    def can_ship(self):
+        """BR-24: đơn bán đã duyệt mà chưa xuất kho thì mới lập được phiếu xuất."""
+        return not self.is_purchase and self.status == "approved"
+
+    @property
     def total(self):
         return sum(line.amount for line in self.lines)
 

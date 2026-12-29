@@ -77,6 +77,35 @@ def check_remaining(order, quantities):
             )
 
 
+# ---- Đơn bán ----
+
+def require_can_ship(order):
+    if not order.can_ship:
+        raise BusinessError(f"Đơn {order.code} không ở trạng thái chờ xuất kho nên không xuất được.")
+
+
+def require_no_pending_export(order):
+    """Mỗi phiếu xuất cả đơn (BR-24), nên đã có phiếu chờ duyệt thì phiếu thứ hai luôn thừa."""
+    code = db.session.scalar(
+        db.select(StockDocument.code)
+        .where(StockDocument.sales_order_id == order.id, StockDocument.status == "pending")
+        .limit(1)
+    )
+    if code:
+        raise BusinessError(f"Đơn {order.code} đã có phiếu xuất {code} đang chờ duyệt.")
+
+
+def new_document(document_type, **fields):
+    """Tạo phiếu mới kèm mã, chưa có dòng sản phẩm và chưa thêm vào session."""
+    # Lấy trước số id kế tiếp để làm mã phiếu. Hai người cùng lập cũng không bao giờ nhận trùng số
+    document_id = db.session.scalar(db.select(db.func.nextval("stock_documents_id_seq")))
+    return StockDocument(
+        id=document_id, code=f"{PREFIXES[document_type]}-{document_id:04d}", type=document_type,
+        warehouse_id=db.session.scalars(db.select(Warehouse.id)).one(),     # GĐ1 chỉ có một kho
+        created_by=current_user.id, **fields,
+    )
+
+
 # ---- Phiếu nhập ----
 
 def check_import(order_id, values):
@@ -91,17 +120,12 @@ def check_import(order_id, values):
 def create_import(order_id, values):
     """UC-01.1. order_id là None nếu nhập không theo đơn. values là kết quả của validate_order."""
     check_import(order_id, values)
-    # Lấy trước số id kế tiếp để làm mã phiếu. Hai người cùng lập cũng không bao giờ nhận trùng số
-    document_id = db.session.scalar(db.select(db.func.nextval("stock_documents_id_seq")))
-    document = StockDocument(
-        id=document_id, code=f"{PREFIXES['import']}-{document_id:04d}", type="import",
-        warehouse_id=db.session.scalars(db.select(Warehouse.id)).one(),     # GĐ1 chỉ có một kho
-        purchase_order_id=order_id, created_by=current_user.id,
-        **{name: values[name] for name in IMPORT_FIELDS},
+    document = new_document(
+        "import", purchase_order_id=order_id, **{name: values[name] for name in IMPORT_FIELDS},
     )
     order_services.sync_lines(document, values["lines"], StockDocumentLine)
     db.session.add(document)
-    log_action("create_document", "stock_document", document_id,
+    log_action("create_document", "stock_document", document.id,
                f"Lập {document.code}: {len(document.lines)} sản phẩm")
     return document
 
@@ -120,6 +144,36 @@ def update_import(document, values):
     log_action("update_document", "stock_document", document.id, f"{document.code}: " + "; ".join(changes))
     return True
 
+
+# ---- Phiếu xuất ----
+
+def create_export(order_id, values):
+    """UC-01.3. Xuất đủ số lượng trên đơn (BR-24). values chỉ có ghi chú."""
+    order = order_services.get_for_update(order_id)
+    require_can_ship(order)
+    require_no_pending_export(order)
+    document = new_document("export", sales_order_id=order_id, note=values["note"])
+    lines = {line.product_id: (line.quantity,line.unit_price) for line in order.lines}
+    order_services.sync_lines(document,lines,StockDocumentLine)
+    db.session.add(document)
+    log_action("create_document", "stock_document", document.id,
+                f"Lập {document.code}: {len(document.lines)} sản phẩm")
+    return document
+
+
+def update_export(document, values):
+    """UC-01.6. Chỉ sửa được ghi chú: số lượng luôn theo đơn (BR-24). Trả về False nếu không có gì thay đổi."""
+    require_pending(document)
+    before, after = document.note, values["note"]
+    if before == after:
+        return False
+    document.note = after
+    log_action("update_document", "stock_document", document.id,
+               f"{document.code}: ghi chú: {before or 'trống'} → {after or 'trống'}")
+    return True
+
+
+# ---- Duyệt và hủy ----
 
 def apply_to_stock(document):
     """Đổi tồn kho theo phiếu và ghi thẻ kho. (BR-02, BR-03, BR-26)"""
@@ -164,12 +218,17 @@ def approve(document):
         require_can_receive(order)
         quantities = {line.product_id: line.quantity for line in document.lines}
         check_remaining(order, quantities)
+    if document.sales_order_id:
+        order = order_services.get_for_update(document.sales_order_id)
+        require_can_ship(order)
     apply_to_stock(document)
     document.status = "approved"
     document.approved_by = current_user.id
     document.approved_at = db.func.now()
     if document.purchase_order_id:
         update_received_status(order)
+    if document.sales_order_id:
+        order.status = "shipped"
     log_action("approve_document", "stock_document", document.id, f"Duyệt {document.code}")
     return f"Đã duyệt phiếu {document.code}"
 

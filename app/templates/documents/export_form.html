@@ -1,0 +1,62 @@
+{# Dùng cho cả lập (document = None) và sửa. BR-24: xuất đủ số lượng trên đơn nên chỉ nhập được ghi chú #}
+{% extends "base.html" %}
+{% from "partials/form_fields.html" import text_field %}
+{% set active_page = 'documents' %}
+{% set page_title = 'Sửa phiếu xuất ' ~ document.code if document else 'Lập phiếu xuất' %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/list.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/form.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/order.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="card form-page order-page" aria-labelledby="title-export-form">
+  <div class="card__head">
+    <h1 class="card__title" id="title-export-form">{{ page_title }}</h1>
+  </div>
+
+  {% if rows|selectattr('missing')|list %}
+  <p class="flash flash--info" role="status">Kho chưa đủ hàng. Vẫn lưu được phiếu, nhưng chỉ duyệt được khi đã đủ hàng.</p>
+  {% endif %}
+
+  <dl class="facts">
+    <div><dt>Theo đơn</dt><dd><a class="link" href="{{ url_for('orders.detail', order_id=order.id) }}">{{ order.code }}</a></dd></div>
+    <div><dt>Người nhận</dt><dd>{{ order.recipient_name }}</dd></div>
+    <div><dt>Địa chỉ giao</dt><dd>{{ order.shipping_address }}</dd></div>
+  </dl>
+
+  <div class="list__scroll">
+    <table class="list-table order-table">
+      <thead>
+        <tr>
+          <th scope="col">Sản phẩm</th>
+          <th scope="col">Số lượng xuất</th>
+          <th scope="col">Tồn kho</th>
+          <th scope="col">Còn thiếu</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.product.name }}<small>{{ row.product.code }}</small></td>
+          <td>{{ row.quantity }} {{ row.product.unit }}</td>
+          <td>{{ row.stock }}</td>
+          <td>{% if row.missing %}<span class="tag tag--danger">Thiếu {{ row.missing }}</span>{% else %}–{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <form class="form-page__grid order-buttons" method="post" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ text_field('note', 'Ghi chú', data, errors, required=false, attrs={'maxlength': 500}) }}
+
+    <div class="form-page__buttons">
+      <button class="btn btn--primary" type="submit">{{ 'Lưu thay đổi' if document else 'Lập phiếu' }}</button>
+      <a class="btn btn--ghost" href="{{ url_for('documents.detail', document_id=document.id) if document else url_for('orders.detail', order_id=order.id) }}">Hủy</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
