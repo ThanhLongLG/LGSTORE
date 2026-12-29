@@ -12,6 +12,7 @@ from app.modules.activity.services import log_action
 from app.modules.documents.models import StockDocument, StockDocumentLine, StockMovement
 from app.modules.orders import services as order_services
 from app.modules.orders.models import Order
+from app.modules.products.models import Product
 from app.modules.warehouses.models import Warehouse
 from app.modules.warehouses.services import lock_stocks
 
@@ -177,13 +178,57 @@ def update_export(document, values):
 def create_adjustment(values):
     """UC-01.11, BR-27. values["lines"] có dạng {id sản phẩm: (số lượng tăng giảm, lý do)}."""
     document = new_document("adjustment", note=values["note"])
-    for product_id, (quantity, reason) in values["lines"].items(): 
+    for product_id, (quantity, reason) in values["lines"].items():
         document.lines.append(StockDocumentLine(product_id=product_id, quantity=quantity, reason=reason))
     db.session.add(document)
     log_action("create_document", "stock_document", document.id,
-                f"Lập {document.code}: {len(document.lines)} sản phẩm")
+               f"Lập {document.code}: {len(document.lines)} sản phẩm")
     return document
 
+
+def describe_adjustment_changes(document, values):
+    """Danh sách câu mô tả thay đổi để ghi nhật ký, vd: 'Nước suối: -2 (Vỡ chai) → -3 (Vỡ thùng)'. Rỗng là không đổi gì."""
+    changes = []
+    if document.note != values["note"]:
+        changes.append(f"ghi chú: {document.note or 'trống'} → {values['note'] or 'trống'}")
+
+    old = {line.product_id: (line.quantity, line.reason) for line in document.lines}
+    new = values["lines"]
+    names = dict(db.session.execute(
+        db.select(Product.id, Product.name).where(Product.id.in_(old.keys() | new.keys()))
+    ).all())
+
+    def text(line):
+        return f"{line[0]:+d} ({line[1]})" if line else "không có"
+
+    for product_id in [*old, *(i for i in new if i not in old)]:
+        before, after = old.get(product_id), new.get(product_id)
+        if before != after:
+            changes.append(f"{names[product_id]}: {text(before)} → {text(after)}")
+    return changes
+
+def update_adjustment(document, values):
+    """UC-01.6, BR-27. Trả về False nếu không có gì thay đổi."""
+    require_pending(document)
+    changes = describe_adjustment_changes(document, values)
+    if not changes:
+        return False
+    document.note = values['note']
+    old = {line.product_id: line for line in document.lines}
+    for product_id, line in old.items():
+        if product_id not in values["lines"]:    
+            document.lines.remove(line)
+    for product_id, (quantity, reason) in values["lines"].items():
+        if product_id in old:
+            line = old[product_id]
+            line.quantity = quantity
+            line.reason = reason
+        else:
+            document.lines.append(StockDocumentLine(product_id=product_id, quantity=quantity, reason=reason))
+    log_action("update_document", "stock_document", document.id, f"{document.code}: " + "; ".join(changes))
+    return True
+
+            
 # ---- Duyệt và hủy ----
 
 def apply_to_stock(document):

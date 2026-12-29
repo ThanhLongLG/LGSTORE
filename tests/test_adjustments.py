@@ -4,7 +4,7 @@ import re
 import pytest
 
 from app.extensions import db
-from app.modules.documents.models import StockDocument
+from app.modules.documents.models import StockDocument, StockMovement
 from app.modules.products.models import Product
 from app.modules.warehouses.models import Stock
 
@@ -140,6 +140,105 @@ def test_tc155_duplicate_and_discontinued_products_are_rejected(admin_client, ap
     assert "Nước suối đã có ở dòng trên" in response.text and "Trà đá đã ngừng kinh doanh" in response.text
     assert 'value="-2"' in response.text and 'value="Vỡ chai"' in response.text
     assert get_adjustments() == []
+
+
+# ---- Sửa phiếu ----
+
+def test_tc157_edit_updates_and_adds_lines(admin_client, ids, make_adjustment, get_adjustments):
+    """Nước suối đổi số lượng và lý do, thêm trà đá."""
+    url = f"/documents/{make_adjustment()}/edit"
+    page = admin_client.get(url).text
+    assert "Sửa phiếu điều chỉnh DC-0001" in page and 'value="-2"' in page and 'value="Vỡ chai"' in page
+    [before] = get_adjustments()
+
+    page = admin_client.post(url, follow_redirects=True, data={
+        "note": "Kiểm lại", "product_id": [ids["water"], ids["tea"]], "quantity": ["-3", "4"],
+        "reason": ["Vỡ thùng", "Nhập thiếu"],
+    }).text
+
+    assert "flash--success" in page
+    assert get_adjustments() == [before | {
+        "note": "Kiểm lại", "lines": {ids["water"]: (-3, "Vỡ thùng", None), ids["tea"]: (4, "Nhập thiếu", None)},
+    }]
+    log = admin_client.get("/activity-logs?action=update_document").text
+    for text in ["ghi chú: trống → Kiểm lại", "Nước suối: -2 (Vỡ chai) → -3 (Vỡ thùng)",
+                 "Trà đá: không có → +4 (Nhập thiếu)"]:
+        assert text in log
+
+
+def test_tc158_edit_removes_missing_lines(admin_client, ids, make_adjustment, get_adjustments):
+    """Chọn nhầm sản phẩm: đổi nước suối thành trà đá thì dòng nước suối phải mất."""
+    url = f"/documents/{make_adjustment()}/edit"
+
+    admin_client.post(url, data=adjustment_form(ids, product_id=[ids["tea"]], quantity=["1"], reason=["Tìm thấy"]))
+
+    assert get_adjustments()[0]["lines"] == {ids["tea"]: (1, "Tìm thấy", None)}
+
+
+def test_tc159_unchanged_or_invalid_edit_saves_nothing(admin_client, ids, make_adjustment, get_adjustments):
+    url = f"/documents/{make_adjustment()}/edit"
+    before = get_adjustments()
+
+    assert "Không có gì thay đổi" in admin_client.post(url, data=adjustment_form(ids), follow_redirects=True).text
+    assert admin_client.post(url, data=adjustment_form(ids, reason=[""])).status_code == 400
+
+    assert get_adjustments() == before
+    assert "DC-0001" not in admin_client.get("/activity-logs").text
+
+
+@pytest.mark.parametrize("status", ["approved", "cancelled"])
+def test_tc160_only_pending_adjustments_can_be_edited(admin_client, ids, make_adjustment, get_adjustments, status):
+    """BR-01"""
+    url = f"/documents/{make_adjustment(status=status)}/edit"
+    before = get_adjustments()
+
+    for response in [admin_client.get(url, follow_redirects=True),
+                     admin_client.post(url, data=adjustment_form(ids, quantity=["-9"]), follow_redirects=True)]:
+        assert "không còn chờ duyệt" in response.text
+    assert get_adjustments() == before
+
+
+# ---- Duyệt phiếu ----
+
+@pytest.fixture
+def get_stock(app):
+    """Trả về một hàm đọc (tồn kho, thẻ kho) từ database."""
+    def _get_stock():
+        with app.app_context():
+            return (
+                {s.product_id: s.quantity for s in db.session.scalars(db.select(Stock))},
+                [(m.product_id, m.type, m.quantity, m.balance_after)
+                 for m in db.session.scalars(db.select(StockMovement).order_by(StockMovement.product_id))],
+            )
+    return _get_stock
+
+
+def test_tc161_approve_adjustment_changes_stock(admin_client, ids, get_adjustments, get_stock):
+    """BR-03, BR-26. Nước suối giảm vừa hết kho vẫn được, trà đá chưa từng nhập thì bắt đầu từ 0."""
+    water, tea = ids["water"], ids["tea"]
+    created = admin_client.post(NEW_URL, data={
+        "product_id": [water, tea], "quantity": ["-12", "4"], "reason": ["Hết hạn", "Nhập thiếu"],
+    })
+    assert get_stock() == ({water: 12}, [])
+
+    page = admin_client.post(f"{created.location}/approve", follow_redirects=True).text
+
+    assert "flash--success" in page
+    assert [adjustment["status"] for adjustment in get_adjustments()] == ["approved"]
+    assert get_stock() == ({water: 0, tea: 4}, [(water, "adjustment", -12, 0), (tea, "adjustment", 4, 4)])
+
+
+def test_tc162_adjustment_cannot_make_stock_negative(admin_client, ids, get_adjustments, get_stock):
+    """BR-02: một dòng giảm quá tồn thì cả phiếu không được duyệt."""
+    created = admin_client.post(NEW_URL, data={
+        "product_id": [ids["tea"], ids["water"]], "quantity": ["4", "-13"], "reason": ["Nhập thiếu", "Vỡ chai"],
+    })
+
+    page = admin_client.post(f"{created.location}/approve", follow_redirects=True).text
+
+    assert "Nước suối chỉ còn 12 hộp" in page
+    assert [adjustment["status"] for adjustment in get_adjustments()] == ["pending"]
+    assert get_stock() == ({ids["water"]: 12}, [])
 
 
 # ---- Xem phiếu ----
