@@ -26,8 +26,10 @@ Dự án chỉ làm phần **kho**. Web bán hàng là hệ thống riêng, sẽ
 | Nhân viên và tài khoản: thêm nhân viên (tạo luôn tài khoản), phân quyền, khóa, cho nghỉ việc, đặt lại mật khẩu | ✅ Xong |
 | Nhật ký hoạt động (chỉ admin xem) | ✅ Xong |
 | Danh mục và sản phẩm: tìm, lọc, thêm, sửa, ngừng kinh doanh, bán lại | ✅ Xong |
-| Kho, nhà cung cấp | ⏳ Chưa làm |
-| Đơn mua / phiếu nhập, đơn bán / phiếu xuất, phiếu điều chỉnh, biến động kho | ⏳ Chưa làm |
+| Kho, nhà cung cấp | ✅ Xong |
+| Đơn mua và đơn bán: tạo, sửa, duyệt, hủy, in | ✅ Xong |
+| Phiếu nhập và phiếu xuất (có duyệt), biến động kho | ✅ Xong |
+| Phiếu điều chỉnh, in phiếu kho | ⏳ Chưa làm |
 | Báo cáo | ⏳ Chưa làm |
 | API cho web bán hàng (giai đoạn 2) | ⏳ Chưa làm |
 

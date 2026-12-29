@@ -30,8 +30,8 @@ Currently in **phase 1 (MVP)**.
 | Categories and products: search, filters, create, edit, discontinue, resale | ✅ Done |
 | Warehouses, suppliers | ✅ Done |
 | Purchase and sales orders: create, edit, approve, cancel, print | ✅ Done |
-| Stock-in vouchers with approval, stock movements | ✅ Done |
-| Stock-out and adjustment vouchers, voucher printing | ⏳ Not started |
+| Stock-in and stock-out vouchers with approval, stock movements | ✅ Done |
+| Adjustment vouchers, voucher printing | ⏳ Not started |
 | Reports | ⏳ Not started |
 | API for the online store (phase 2) | ⏳ Not started |
 
