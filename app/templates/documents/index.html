@@ -15,6 +15,7 @@
       <a class="btn btn--primary" href="{{ url_for('documents.create_import') }}">
         <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"/></svg>Phiếu nhập
       </a>
+      {% if current_user.is_admin %}<a class="btn btn--ghost" href="{{ url_for('documents.create_adjustment') }}">Phiếu điều chỉnh</a>{% endif %}
     </div>
   </div>
 
@@ -65,7 +66,7 @@
           <td>{{ document.supplier.name if document.supplier else '–' }}</td>
           <td>{{ document.created_at.strftime('%d/%m/%Y') }}</td>
           <td>{{ status_tag(document, statuses) }}</td>
-          <td class="list-table__action">{% if document.is_pending %}<a class="link" href="{{ url_for('documents.edit', document_id=document.id) }}" aria-label="Sửa {{ document.code }}">Sửa</a>{% endif %}</td>
+          <td class="list-table__action">{% if document.is_pending and document.editable_by(current_user) %}<a class="link" href="{{ url_for('documents.edit', document_id=document.id) }}" aria-label="Sửa {{ document.code }}">Sửa</a>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>

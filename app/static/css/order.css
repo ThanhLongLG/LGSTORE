@@ -13,6 +13,8 @@
 .line {
   display: grid; grid-template-columns: minmax(0, 1fr) 150px 140px 130px 40px; gap: 8px 10px; align-items: center;
 }
+/* Phiếu điều chỉnh: ô lý do thay cho đơn giá và thành tiền */
+.line--adjust { grid-template-columns: minmax(0, 1fr) 170px minmax(0, 1fr) 40px; }
 .line :is(.quick-select, .csel__btn) { height: 46px; }
 .line.is-error :is(.quick-select, .csel__btn, .field__control) { border-color: var(--danger); }
 .line__unit { padding-right: 12px; font-size: 13.5px; color: var(--ink-2); white-space: nowrap; }
@@ -22,11 +24,12 @@
 .lines__foot output { font-weight: 700; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 767.98px) {
-  .line {
+  .line, .line--adjust {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
     padding-bottom: 12px; border-bottom: 1px solid var(--line);
   }
   .line > :is(.quick-select, .csel) { grid-column: 1 / 3; }
   .line [data-remove] { grid-column: 3; grid-row: 1; }
+  .line--adjust > .field__control { grid-column: 1 / -1; }
   .line__amount { grid-column: 1 / -1; }
 }

@@ -172,6 +172,17 @@ def update_export(document, values):
                f"{document.code}: ghi chú: {before or 'trống'} → {after or 'trống'}")
     return True
 
+# ---- Phiếu điều chỉnh ----
+
+def create_adjustment(values):
+    """UC-01.11, BR-27. values["lines"] có dạng {id sản phẩm: (số lượng tăng giảm, lý do)}."""
+    document = new_document("adjustment", note=values["note"])
+    for product_id, (quantity, reason) in values["lines"].items(): 
+        document.lines.append(StockDocumentLine(product_id=product_id, quantity=quantity, reason=reason))
+    db.session.add(document)
+    log_action("create_document", "stock_document", document.id,
+                f"Lập {document.code}: {len(document.lines)} sản phẩm")
+    return document
 
 # ---- Duyệt và hủy ----
 
