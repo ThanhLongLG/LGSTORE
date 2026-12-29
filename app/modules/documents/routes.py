@@ -1,5 +1,5 @@
-from flask import flash, redirect, render_template, request, url_for
-from flask_login import login_required
+from flask import abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import contains_eager, joinedload, selectinload
 
@@ -8,6 +8,7 @@ from app.extensions import db
 from app.formatting import format_money
 from app.modules.auth.decorators import admin_required
 from app.modules.documents import documents_bp, services
+from app.modules.documents.forms import adjustment_to_form, read_adjustment, validate_adjustment
 from app.modules.documents.models import STATUSES, TYPES, StockDocument, StockDocumentLine
 from app.modules.orders.forms import CONFLICT, LIMITS, load_options, order_to_form, read_order, validate_order
 from app.modules.orders.models import Order, OrderLine
@@ -207,6 +208,65 @@ def edit_export(document):
     return redirect(url_for("documents.detail", document_id=document.id))
 
 
+# ---- Phiếu điều chỉnh ----
+
+def render_adjustment_form(document, data, errors):
+    products = load_options(Product, [line["product_id"] for line in data["lines"]])
+    return render_template(
+        "documents/adjustment_form.html", document=document, data=data, errors=errors, products=products,
+        stocks=stock_quantities([product.id for product in products]),
+    )
+
+
+@documents_bp.route("/new/adjustment", methods=["GET", "POST"])
+@admin_required
+def create_adjustment():
+    """UC-01.11, BR-27: chỉ admin được lập."""
+    if request.method == "GET":
+        return render_adjustment_form(None, {"note": "", "lines": []}, {})
+
+    data = read_adjustment()
+    values, errors = validate_adjustment(data)
+
+    if not errors:
+        try:
+            document = services.create_adjustment(values)
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            errors["form"] = CONFLICT
+        else:
+            flash(f"Đã lập phiếu {document.code}.", "success")
+            return redirect(url_for("documents.detail", document_id=document.id))
+
+    return render_adjustment_form(None, data, errors), 400
+
+
+def edit_adjustment(document):
+    if request.method == "GET":
+        return render_adjustment_form(document, adjustment_to_form(document), {})
+
+    document_id = document.id
+    data = read_adjustment()
+    values, errors = validate_adjustment(data)
+
+    if not errors:
+        try:
+            changed = services.update_adjustment(document, values)
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            errors["form"] = CONFLICT
+        else:
+            if changed:
+                flash(f"Đã lưu phiếu {document.code}.", "success")
+            else:
+                flash("Không có gì thay đổi.", "info")
+            return redirect(url_for("documents.detail", document_id=document_id))
+
+    return render_adjustment_form(document, data, errors), 400
+
+
 # ---- Sửa phiếu ----
 
 @documents_bp.route("/<int:document_id>/edit", methods=["GET", "POST"])
@@ -218,6 +278,8 @@ def edit(document_id):
         document = services.get_for_update(document_id)
     else:
         document = db.get_or_404(StockDocument, document_id)
+    if not document.editable_by(current_user):       # BR-27
+        abort(403)
 
     try:
         services.require_pending(document)       # BR-01
@@ -228,6 +290,8 @@ def edit(document_id):
 
     if document.type == "export":
         return edit_export(document)
+    if document.type == "adjustment":
+        return edit_adjustment(document)
 
     order = document.purchase_order
     if request.method == "GET":

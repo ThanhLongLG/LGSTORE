@@ -1,0 +1,75 @@
+{# Dùng cho cả lập (document = None) và sửa. BR-27: số lượng dương là tăng, âm là giảm, dòng nào cũng phải có lý do #}
+{% extends "base.html" %}
+{% from "partials/form_fields.html" import text_field %}
+{% set active_page = 'documents' %}
+{% set page_title = 'Sửa phiếu điều chỉnh ' ~ document.code if document else 'Lập phiếu điều chỉnh' %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/form.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/order.css') }}">
+{% endblock %}
+{% block page_js %}<script src="{{ url_for('static', filename='js/order_form.js') }}"></script>{% endblock %}
+
+{# Không để inputmode="numeric" cho ô số lượng, vì bàn phím số trên iPhone không có dấu trừ #}
+{% macro line_row(line, error='') %}
+<div class="line line--adjust{% if error %} is-error{% endif %}" data-line>
+  <select class="quick-select" name="product_id" aria-label="Sản phẩm" data-product data-csel>
+    <option value="">Chọn sản phẩm</option>
+    {% for product in products %}
+    <option value="{{ product.id }}" data-unit="{{ product.unit }}"
+      {%- if line.product_id == product.id|string %} selected{% endif %}>{{ product.name }} ({{ product.code }}){{ '' if product.is_active else ' – ngừng kinh doanh' }} – tồn {{ stocks.get(product.id, 0) }}</option>
+    {% endfor %}
+  </select>
+  <div class="field__control">
+    <input class="field__input" name="quantity" value="{{ line.quantity }}" maxlength="12" placeholder="+5 hoặc -5" aria-label="Số lượng tăng hoặc giảm" data-quantity>
+    <span class="line__unit" data-unit-label></span>
+  </div>
+  <div class="field__control">
+    <input class="field__input" name="reason" value="{{ line.reason }}" maxlength="255" placeholder="Lý do, ví dụ: hàng vỡ" aria-label="Lý do">
+  </div>
+  <button class="icon-btn" type="button" aria-label="Bỏ dòng này" title="Bỏ dòng này" data-remove>
+    <svg class="icon icon--sm" aria-hidden="true"><use href="#i-close"/></svg>
+  </button>
+  {% if error %}<p class="field__msg line__msg" role="alert">{{ error }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% block content %}
+<section class="card form-page order-page" aria-labelledby="title-adjustment-form">
+  <div class="card__head">
+    <h1 class="card__title" id="title-adjustment-form">{{ page_title }}</h1>
+  </div>
+
+  {% if errors.form %}<p class="flash flash--error" role="alert">{{ errors.form }}</p>{% endif %}
+
+  {% if not products %}
+  <p class="action__text">Chưa có sản phẩm nào đang kinh doanh. <a class="link" href="{{ url_for('products.create') }}">Thêm sản phẩm trước</a></p>
+  {% else %}
+  <form class="form-page__grid" method="post" autocomplete="off" data-order-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ text_field('note', 'Ghi chú', data, errors, required=false, attrs={'maxlength': 500}) }}
+
+    <fieldset class="lines">
+      <legend class="field__label">Sản phẩm <small>(số dương là tăng, số âm là giảm)</small></legend>
+      {% if errors.lines %}<p class="field__msg" role="alert">{{ errors.lines }}</p>{% endif %}
+      <div class="lines__list" data-lines>
+        {% for line in data.lines or [{}] %}
+        {{ line_row(line, (errors.rows or {}).get(loop.index0, '')) }}
+        {% endfor %}
+      </div>
+      <div class="lines__foot">
+        <button class="btn btn--ghost" type="button" data-add>
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"/></svg>Thêm dòng
+        </button>
+      </div>
+      <template data-line-template>{{ line_row({}) }}</template>
+    </fieldset>
+
+    <div class="form-page__buttons">
+      <button class="btn btn--primary" type="submit">{{ 'Lưu thay đổi' if document else 'Lập phiếu' }}</button>
+      <a class="btn btn--ghost" href="{{ url_for('documents.detail', document_id=document.id) if document else url_for('documents.index') }}">Hủy</a>
+    </div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

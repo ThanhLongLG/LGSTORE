@@ -34,6 +34,26 @@
   </dl>
 
   <div class="list__scroll">
+    {% if document.type == 'adjustment' %}
+    <table class="list-table">
+      <thead>
+        <tr>
+          <th scope="col">Sản phẩm</th>
+          <th scope="col">Tăng, giảm</th>
+          <th scope="col">Lý do</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in document.lines %}
+        <tr>
+          <td><a class="link" href="{{ url_for('products.detail', product_id=line.product_id) }}">{{ line.product.name }}</a><small>{{ line.product.code }}</small></td>
+          <td><b>{{ '%+d'|format(line.quantity) }} {{ line.product.unit }}</b></td>
+          <td>{{ line.reason }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
     <table class="list-table order-table">
       <thead>
         <tr>
@@ -57,10 +77,11 @@
         <tr><th scope="row" colspan="3">Tổng tiền</th><td>{{ document.total|money }}</td></tr>
       </tfoot>
     </table>
+    {% endif %}
   </div>
 
   <div class="form-page__buttons order-buttons">
-    {% if document.is_pending %}<a class="btn btn--primary" href="{{ url_for('documents.edit', document_id=document.id) }}">Sửa</a>{% endif %}
+    {% if document.is_pending and document.editable_by(current_user) %}<a class="btn btn--primary" href="{{ url_for('documents.edit', document_id=document.id) }}">Sửa</a>{% endif %}
     <a class="btn btn--ghost" href="{{ url_for('documents.index') }}">Về danh sách</a>
   </div>
 </section>

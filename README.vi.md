@@ -28,8 +28,8 @@ Dự án chỉ làm phần **kho**. Web bán hàng là hệ thống riêng, sẽ
 | Danh mục và sản phẩm: tìm, lọc, thêm, sửa, ngừng kinh doanh, bán lại | ✅ Xong |
 | Kho, nhà cung cấp | ✅ Xong |
 | Đơn mua và đơn bán: tạo, sửa, duyệt, hủy, in | ✅ Xong |
-| Phiếu nhập và phiếu xuất (có duyệt), biến động kho | ✅ Xong |
-| Phiếu điều chỉnh, in phiếu kho | ⏳ Chưa làm |
+| Phiếu nhập, phiếu xuất, phiếu điều chỉnh (có duyệt), biến động kho | ✅ Xong |
+| In phiếu kho | ⏳ Chưa làm |
 | Báo cáo | ⏳ Chưa làm |
 | API cho web bán hàng (giai đoạn 2) | ⏳ Chưa làm |
 

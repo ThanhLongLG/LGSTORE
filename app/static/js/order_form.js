@@ -1,4 +1,5 @@
-/* Form đơn hàng và phiếu nhập: thêm, bỏ dòng sản phẩm và tính tiền để người dùng xem trước.
+/* Form đơn hàng, phiếu nhập và phiếu điều chỉnh: thêm, bỏ dòng sản phẩm và tính tiền để người dùng xem trước.
+   Phiếu điều chỉnh không có đơn giá nên không tính tiền.
    Server luôn kiểm tra và tính lại, không tin số tiền tính ở đây. */
 (function () {
   'use strict';
@@ -8,6 +9,7 @@
   var fillPrice = form.hasAttribute('data-fill-price');
   var list = form.querySelector('[data-lines]');
   var template = form.querySelector('[data-line-template]');
+  var totalBox = form.querySelector('[data-total]');
 
   // Cùng quy tắc với parse_money trong app/formatting.py: "25000" hoặc "25.000"
   function parseMoney(text) {
@@ -22,15 +24,16 @@
     var total = 0;
     list.querySelectorAll('[data-line]').forEach(function (line) {
       var option = line.querySelector('[data-product]').selectedOptions[0];
+      line.querySelector('[data-unit-label]').textContent = (option && option.dataset.unit) || '';
+      if (!totalBox) return;
       var quantity = line.querySelector('[data-quantity]').value.trim();
       var price = parseMoney(line.querySelector('[data-price-input]').value);
       var valid = /^[0-9]+$/.test(quantity) && price !== null;
       var amount = valid ? Number(quantity) * price : 0;
-      line.querySelector('[data-unit-label]').textContent = (option && option.dataset.unit) || '';
       line.querySelector('[data-amount]').textContent = valid ? formatMoney(amount) : '';
       total += amount;
     });
-    form.querySelector('[data-total]').textContent = formatMoney(total);
+    if (totalBox) totalBox.textContent = formatMoney(total);
   }
 
   function addLine() {

@@ -78,6 +78,10 @@ class StockDocument(db.Model):
     def is_pending(self):
         return self.status == "pending"
 
+    def editable_by(self, user):
+        """BR-27: chỉ admin được sửa phiếu điều chỉnh. Phiếu nhập, xuất thì ai cũng sửa được."""
+        return self.type != "adjustment" or user.is_admin
+
     @property
     def status_label(self):
         return STATUSES[self.status]
