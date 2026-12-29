@@ -60,7 +60,7 @@ Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database 
 
 **Trang danh sách:** lọc và phân trang bằng tham số trên URL (`db.paginate`), theo mẫu `users/index.html`; dùng lại `partials/pagination.html` và `css/list.css`. Tìm kiếm không phân biệt dấu dùng `matches()` trong `app/search.py` (dựa vào `translate()` của PostgreSQL). Trang có hiện dữ liệu từ bảng liên quan thì dùng `joinedload` để tránh N+1.
 
-**In trang:** trang in được thì nạp `css/print.css` với `media="print"` và có nút mang thuộc tính `data-print` (xử lý trong `base.js`). Phần nào trong nội dung trang không được in thì thêm class `no-print`.
+**In trang:** trang in được thì nạp `css/print.css` với `media="print"` và có nút mang thuộc tính `data-print` (xử lý trong `base.js`). Phần nào trong nội dung trang không được in thì thêm class `no-print`. Chỗ ký tên trên phiếu kho (`.signatures`) thì ngược lại: `order.css` ẩn trên màn hình, `print.css` hiện khi in.
 
 **Kho và tồn kho:** GĐ1 chỉ có một kho `WH-01`, do migration tạo sẵn; không sửa được mã kho, không có trang thêm hoặc xóa kho. Sản phẩm chưa từng nhập thì không có dòng nào trong `stocks`, nên luôn lấy tổng tồn qua `total_stock` (trường hợp này trả về 0).
 
@@ -83,12 +83,11 @@ Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database 
 - Test chạy trên PostgreSQL, không dùng SQLite, vì code cần `translate()` và `SELECT ... FOR UPDATE`. `conftest.py` dừng ngay nếu tên database không kết thúc bằng `_test`. Bảng được tạo bằng `db.create_all()` nên test **không** kiểm tra file migration.
 - `TestConfig` (`app/config.py`) tắt CSRF, vì vậy test không phát hiện được form thiếu `csrf_token`; phải thử trên trình duyệt.
 - Fixture dùng chung trong `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`, `make_category`, `make_product`, `make_supplier`, `make_warehouse` (test không chạy migration nên phải tự tạo `WH-01`), `make_stock`, `make_order`, `make_document` (ghi thẳng phiếu vào database, nên phiếu `approved` tạo ở đây **không** làm đổi tồn kho), `count_queries` (đếm câu SQL, chống N+1). Dữ liệu bị xóa sau mỗi test.
-- Tên hàm: `test_tcXX_<mô tả tiếng Anh>`. Đã dùng TC-01 đến TC-162; test mới đánh số tiếp từ TC-163. Trang GET chỉ dành cho admin thì thêm đường dẫn vào `ADMIN_PAGES` (`tests/test_auth.py`).
+- Tên hàm: `test_tcXX_<mô tả tiếng Anh>`. Đã dùng TC-01 đến TC-163; test mới đánh số tiếp từ TC-164. Trang GET chỉ dành cho admin thì thêm đường dẫn vào `ADMIN_PAGES` (`tests/test_auth.py`).
 - Viết xong nên thử làm hỏng code để chắc chắn test báo đỏ, rồi trả code lại như cũ.
 
 ## Phần chưa hoàn thiện
 
-- Chưa in được phiếu kho (UC-01.5).
 - Chưa có báo cáo: mục này trên sidebar bấm vào còn báo 404; trang Tổng quan còn dùng dữ liệu mẫu.
 - Hàm `login` luôn chuyển về `home` và bỏ qua `?next=`; khi xử lý phải chặn chuyển hướng ra ngoài site (open redirect).
 - `docs/README.md` liệt kê các file `01_` đến `12_` nhưng phần lớn chưa tồn tại; hiện có `PROJECT_OVERVIEW.md`, `02_USE_CASE.md`, `03_CLASS_DIAGRAM.md`, `04_DATABASE_ERD.md`.

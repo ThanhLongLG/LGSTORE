@@ -60,7 +60,7 @@ Before the first run: copy `.env.example` to `.env` and create the PostgreSQL da
 
 **List pages:** filter and paginate through URL parameters (`db.paginate`), following `users/index.html`; reuse `partials/pagination.html` and `css/list.css`. Accent-insensitive search uses `matches()` in `app/search.py` (built on PostgreSQL's `translate()`). Pages that show data from related tables use `joinedload` to avoid N+1 queries.
 
-**Printing:** pages that can be printed load `css/print.css` with `media="print"` and have a button with the `data-print` attribute (handled in `base.js`). Add the `no-print` class to anything inside the page content that must not be printed.
+**Printing:** pages that can be printed load `css/print.css` with `media="print"` and have a button with the `data-print` attribute (handled in `base.js`). Add the `no-print` class to anything inside the page content that must not be printed. The signature block on vouchers (`.signatures`) is the opposite: hidden on screen by `order.css`, shown by `print.css`.
 
 **Warehouses and stock:** phase 1 has a single warehouse, `WH-01`, created by the migration; its code cannot be edited and there is no add or delete page. A product that has never been received has no row in `stocks`, so always read its total through `total_stock` (returns 0 in that case).
 
@@ -83,12 +83,11 @@ Before the first run: copy `.env.example` to `.env` and create the PostgreSQL da
 - Tests run on PostgreSQL, not SQLite, because the code needs `translate()` and `SELECT ... FOR UPDATE`. `conftest.py` stops immediately if the database name does not end in `_test`. Tables are created with `db.create_all()`, so the tests do **not** check migration files.
 - `TestConfig` (`app/config.py`) disables CSRF, so tests cannot catch a form that is missing `csrf_token`; check that in a browser.
 - Shared fixtures in `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`, `make_category`, `make_product`, `make_supplier`, `make_warehouse` (tests do not run migrations, so `WH-01` does not exist until created), `make_stock`, `make_order`, `make_document` (writes the voucher directly, so an `approved` one does **not** change stock), `count_queries` (counts SQL queries, to catch N+1). Data is wiped after each test.
-- Function names: `test_tcXX_<English description>`. TC-01 to TC-162 are taken; number new tests from TC-163. For admin-only GET pages, add the path to `ADMIN_PAGES` (`tests/test_auth.py`).
+- Function names: `test_tcXX_<English description>`. TC-01 to TC-163 are taken; number new tests from TC-164. For admin-only GET pages, add the path to `ADMIN_PAGES` (`tests/test_auth.py`).
 - After writing a test, break the code on purpose to confirm the test fails, then restore the code.
 
 ## Not finished yet
 
-- Voucher printing (UC-01.5) does not exist yet.
 - Reports do not exist yet: the sidebar link returns 404, and the dashboard still uses sample data.
 - `login` always redirects to `home` and ignores `?next=`; when adding support for it, block redirects to other sites (open redirect).
 - `docs/README.md` lists files `01_` to `12_`, but most do not exist yet; the current ones are `PROJECT_OVERVIEW.md`, `02_USE_CASE.md`, `03_CLASS_DIAGRAM.md` and `04_DATABASE_ERD.md`.
