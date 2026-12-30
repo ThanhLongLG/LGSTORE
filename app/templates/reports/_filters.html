@@ -1,0 +1,35 @@
+{# Form lọc dùng chung cho mọi báo cáo (UC-05.7). Có start, end thì hiện thêm hai ô chọn ngày #}
+<form class="list__filters" action="{{ url_for(request.endpoint) }}" method="get" role="search" autocomplete="off">
+  <div class="field list__search">
+    <label class="field__label" for="filter-q">Tìm kiếm</label>
+    <div class="field__control">
+      <input class="field__input" id="filter-q" name="q" type="search" value="{{ filters.q }}" placeholder="Mã hoặc tên sản phẩm">
+    </div>
+  </div>
+
+  <div class="field">
+    <label class="field__label" for="filter-category">Danh mục</label>
+    <select class="quick-select" id="filter-category" name="category" data-csel>
+      <option value="">Tất cả</option>
+      {% for category in categories %}
+      <option value="{{ category.id }}"{% if filters.category == category.id %} selected{% endif %}>{{ category.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  {% if start is defined %}
+  {% for name, label, value in [('from', 'Từ ngày', start), ('to', 'Đến ngày', end)] %}
+  <div class="field">
+    <label class="field__label" for="filter-{{ name }}">{{ label }}</label>
+    <div class="field__control">
+      <input class="field__input" id="filter-{{ name }}" name="{{ name }}" type="date" value="{{ value.isoformat() }}">
+    </div>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  <div class="list__buttons">
+    <button class="btn btn--primary" type="submit">Lọc</button>
+    {% if request.args %}<a class="btn btn--ghost" href="{{ url_for(request.endpoint) }}">Xóa lọc</a>{% endif %}
+  </div>
+</form>

@@ -1,3 +1,5 @@
+from datetime import date
+
 from flask import redirect, render_template, request, url_for
 from sqlalchemy.orm import selectinload
 
@@ -30,6 +32,17 @@ def filter_products(stmt):
     return stmt, {k: v for k, v in {"q": q, "category": category_id}.items() if v}
 
 
+def read_period():
+    """UC-05.7: đọc ?from=2026-12-01&to=2026-12-31, trả về (từ ngày, đến ngày), tính cả hai ngày đó.
+
+    Thiếu hoặc sai định dạng thì lấy từ đầu tháng đến hôm nay. Ngày kết thúc ở tương lai thì đổi thành hôm nay.
+    """
+    today = date.today()
+    end = min(request.args.get("to", today, type=date.fromisoformat), today)
+    start = request.args.get("from", end.replace(day=1), type=date.fromisoformat)
+    return start, end
+
+
 def render_stock_report(low_only):
     stmt, filters = filter_products(services.stock_report(low_only))
     # selectinload lấy danh mục bằng một câu riêng: joinedload sẽ thêm cột vào câu đang GROUP BY và bị lỗi
@@ -54,3 +67,25 @@ def stock():
 def low_stock():
     """UC-05.5"""
     return render_stock_report(low_only=True)
+
+
+@reports_bp.get("/movements")
+@admin_required
+def movements():
+    """UC-05.3"""
+    start, end = read_period()
+    if start > end:
+        return render_template(
+            "reports/movements.html", start=start, end=end, filters={}, categories=list_categories(), pagination=None,
+            error="Ngày bắt đầu phải trước hoặc trùng ngày kết thúc, và không được ở tương lai.",
+        )
+    stmt, filters = filter_products(services.movement_report(start, end))
+    pagination = RowPagination(
+        stmt=stmt.options(selectinload(Product.category)), per_page=PER_PAGE, error_out=False,
+    )
+    # Giữ khoảng ngày trong link chuyển trang
+    filters |= {"from": start.isoformat(), "to": end.isoformat()}
+    return render_template(
+        "reports/movements.html", start=start, end=end, filters=filters, categories=list_categories(),
+        pagination=pagination,
+    )

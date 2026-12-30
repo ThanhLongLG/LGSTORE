@@ -4,7 +4,7 @@ from tests.conftest import PASSWORD
 
 ADMIN_PAGES = ["/users", "/users/new", "/activity-logs", "/categories", "/categories/new", "/products/new",
                "/suppliers", "/suppliers/new", "/warehouses", "/documents/new/adjustment",
-               "/reports/stock", "/reports/low-stock"]
+               "/reports/stock", "/reports/low-stock", "/reports/movements"]
 ADMIN_ACTIONS = ["role", "lock", "unlock", "resign", "reset-password"]
 
 

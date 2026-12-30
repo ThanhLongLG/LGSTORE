@@ -1,7 +1,11 @@
 """Báo cáo: UC-05, BR-13."""
 import re
+from datetime import date, datetime
 
 import pytest
+
+from app.extensions import db
+from app.modules.documents.models import StockMovement
 
 
 @pytest.fixture
@@ -111,3 +115,115 @@ def test_tc168_low_stock_report(admin_client, ids, make_product):
     assert summary(page) == "2 sản phẩm dưới mức tối thiểu"
     assert [row[0] for row in table(admin_client.get("/reports/low-stock?q=tra").text)] == ["Trà đá TRA01"]
     assert table(admin_client.get(f"/reports/low-stock?category={ids['sweets']}").text) == []
+
+
+# ---- Nhập xuất ----
+
+DECEMBER = "/reports/movements?from=2025-12-01&to=2025-12-31"
+
+
+@pytest.fixture
+def move(app, ids, make_document):
+    """Trả về một hàm ghi một dòng thẻ kho, vd: move("water", "import", 20, datetime(2025, 12, 5)).
+
+    Báo cáo chỉ đọc thẻ kho, nên phiếu đi kèm luôn là phiếu điều chỉnh cho gọn.
+    """
+    numbers = iter(range(1, 1000))
+
+    def _move(product, movement_type, quantity, created_at):
+        product_id = ids.get(product, product)
+        document_id = make_document(
+            f"DC-{next(numbers):04}", ids["user"], ids["warehouse"], {product_id: (quantity, None)}, status="approved")
+        with app.app_context():
+            db.session.add(StockMovement(
+                product_id=product_id, warehouse_id=ids["warehouse"], document_id=document_id, type=movement_type,
+                quantity=quantity, balance_after=100, created_by=ids["user"], created_at=created_at,
+            ))
+            db.session.commit()
+    return _move
+
+
+def test_tc169_movement_report(admin_client, ids, move, make_document):
+    """UC-05.3. Mỗi cột một tổng riêng, cột Xuất là số dương. BR-13: phiếu chờ duyệt không được tính."""
+    move("water", "import", 10, datetime(2025, 11, 20))
+    move("water", "import", 15, datetime(2025, 12, 5))
+    move("water", "import", 5, datetime(2025, 12, 6))
+    move("water", "export", -8, datetime(2025, 12, 10))
+    move("water", "adjustment", -2, datetime(2025, 12, 15))
+    move("tea", "import", 6, datetime(2025, 12, 7))
+    make_document("DC-9999", ids["user"], ids["warehouse"], {ids["water"]: (50, None)})
+
+    page = admin_client.get(DECEMBER).text
+
+    assert table(page) == [
+        ["Nước suối NUOC01", "Đồ uống", "10", "20", "8", "-2", "20 chai"],
+        ["Trà đá TRA01", "Đồ uống", "0", "6", "0", "0", "6 hộp"],
+    ]
+    assert summary(page) == "2 sản phẩm có biến động Từ 01/12/2025 đến 31/12/2025"
+
+
+def test_tc170_movement_report_period_edges(admin_client, move):
+    """Tính trọn ngày đầu và ngày cuối: 23:59 ngày cuối còn trong kỳ, 0:00 hôm sau thì không."""
+    move("water", "import", 1, datetime(2025, 11, 30, 23, 59))
+    move("water", "import", 10, datetime(2025, 12, 1))
+    move("water", "import", 5, datetime(2025, 12, 31, 23, 59))
+    move("water", "import", 7, datetime(2026, 1, 1))
+
+    assert table(admin_client.get(DECEMBER).text) == [
+        ["Nước suối NUOC01", "Đồ uống", "1", "15", "0", "0", "16 chai"],
+    ]
+
+
+def test_tc171_movement_report_skips_idle_products(admin_client, move):
+    """Không có biến động trong kỳ thì không hiện. Tăng rồi giảm bằng nhau vẫn là có biến động."""
+    move("water", "import", 10, datetime(2025, 11, 20))
+    move("tea", "import", 10, datetime(2026, 1, 5))
+    move("cake", "adjustment", 3, datetime(2025, 12, 1))
+    move("cake", "adjustment", -3, datetime(2025, 12, 1))
+
+    assert table(admin_client.get(DECEMBER).text) == [
+        ["Bánh quy BANH01", "Bánh kẹo", "0", "0", "0", "0", "0 hộp"],
+    ]
+    assert "Không có sản phẩm nào nhập, xuất" in admin_client.get("/reports/movements?from=2025-10-01&to=2025-10-31").text
+
+
+def test_tc172_filter_movement_report(admin_client, ids, move):
+    """UC-05.7. Không chọn ngày, hoặc ngày sai định dạng, thì xem từ đầu tháng này đến hôm nay."""
+    move("water", "import", 10, datetime(2025, 12, 5))
+    move("cake", "import", 4, datetime(2025, 12, 5))
+    move("tea", "import", 6, datetime.now())
+
+    def codes(url):
+        return [row[0].split()[-1] for row in table(admin_client.get(url).text)]
+
+    assert codes(DECEMBER + "&q=nuoc") == ["NUOC01"]
+    assert codes(DECEMBER + f"&category={ids['sweets']}") == ["BANH01"]
+    for url in ["/reports/movements", "/reports/movements?from=abc&to=2025-13-45", "/reports/movements?to=9999-12-31"]:
+        assert codes(url) == ["TRA01"]
+    assert f'value="{date.today().replace(day=1)}"' in admin_client.get("/reports/movements").text
+
+
+def test_tc173_movement_report_wrong_period(admin_client, move):
+    move("water", "import", 10, datetime(2025, 12, 5))
+    page = admin_client.get("/reports/movements?from=2025-12-31&to=2025-12-01").text
+    assert "Ngày bắt đầu phải trước hoặc trùng ngày kết thúc" in page
+    assert table(page) == []
+    assert 'value="2025-12-31"' in page     # giữ lại ngày đã chọn để sửa
+
+
+def test_tc174_movement_report_pages(admin_client, ids, move, make_product, count_queries):
+    """Sang trang vẫn giữ khoảng ngày. Nhiều dòng thì số câu truy vấn không tăng."""
+    def add(number):
+        move(make_product(f"SP{number:02}", ids["drinks"]), "import", 1, datetime(2025, 12, 5))
+
+    add(0)
+    with count_queries() as few:
+        admin_client.get(DECEMBER)
+    for number in range(1, 25):
+        add(number)
+    with count_queries() as many:
+        first = admin_client.get(DECEMBER).text
+
+    assert (len(table(first)), len(many)) == (20, len(few))
+    link = re.search(r'href="([^"]*page=2[^"]*)"', first)[1].replace("&amp;", "&")
+    assert [row[0].split()[-1] for row in table(admin_client.get(link).text)] == ["SP20", "SP21", "SP22", "SP23", "SP24"]
