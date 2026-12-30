@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "orders/_status.html" import status_tag %}
+{% set active_page = 'report' %}
+{% set page_title = 'Báo cáo đơn hàng' %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/list.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/report.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="card list" aria-labelledby="title-report">
+  <div class="card__head">
+    <h1 class="card__title" id="title-report">{{ page_title }}</h1>
+    {% include 'reports/_tabs.html' %}
+  </div>
+
+  {% include 'reports/_filters.html' %}
+
+  {% if error %}
+  <p class="flash flash--error" role="alert">{{ error }}</p>
+  {% elif rows %}
+  <p class="report-sum">
+    {% for label, value in totals.items() %}
+    <span>{{ label }}: <b>{{ value|money }}</b></span>
+    {% endfor %}
+    <span>(không tính đơn đã hủy)</span>
+  </p>
+  <div class="list__scroll">
+    <table class="list-table report-table">
+      <thead>
+        <tr>
+          <th scope="col">Loại đơn</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col">Số đơn</th>
+          <th scope="col">Tổng tiền</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        {% set order_type, status, count, value = row %}
+        <tr>
+          <td>{{ types[order_type] }}</td>
+          <td>{{ status_tag(row, statuses) }}</td>
+          <td>{{ count }}</td>
+          <td><b>{{ value|money }}</b></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="list__empty">Không có đơn hàng nào được tạo trong khoảng này.</p>
+  {% endif %}
+</section>
+{% endblock %}

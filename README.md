@@ -31,7 +31,7 @@ Currently in **phase 1 (MVP)**.
 | Warehouses, suppliers | ✅ Done |
 | Purchase and sales orders: create, edit, approve, cancel, print | ✅ Done |
 | Stock-in, stock-out and adjustment vouchers: approve, cancel, print; stock movements | ✅ Done |
-| Reports | ⏳ Not started |
+| Reports (admin only): stock, low stock, stock movements, orders; filters by product, category and date | ✅ Done |
 | API for the online store (phase 2) | ⏳ Not started |
 
 Scope and roadmap (in Vietnamese): [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md).

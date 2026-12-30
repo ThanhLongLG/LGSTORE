@@ -60,6 +60,9 @@ def Create_app(config_class=Config):
     from app.modules.stock_movements import stock_movements_bp
     app.register_blueprint(stock_movements_bp)
 
+    from app.modules.reports import reports_bp
+    app.register_blueprint(reports_bp)
+
     @app.get("/")
     @login_required
     def home():

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+{% set active_page = 'report' %}
+{% set page_title = 'Báo cáo nhập xuất' %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/list.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/report.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="card list" aria-labelledby="title-report">
+  <div class="card__head">
+    <h1 class="card__title" id="title-report">{{ page_title }}</h1>
+    {% include 'reports/_tabs.html' %}
+  </div>
+
+  {% include 'reports/_filters.html' %}
+
+  {% if error %}
+  <p class="flash flash--error" role="alert">{{ error }}</p>
+  {% elif pagination.items %}
+  <p class="report-sum">
+    <span><b>{{ pagination.total }}</b> sản phẩm có biến động</span>
+    <span>Từ <b>{{ start.strftime('%d/%m/%Y') }}</b> đến <b>{{ end.strftime('%d/%m/%Y') }}</b></span>
+  </p>
+  <div class="list__scroll">
+    <table class="list-table report-table">
+      <thead>
+        <tr>
+          <th scope="col">Sản phẩm</th>
+          <th scope="col">Danh mục</th>
+          <th scope="col">Tồn đầu kỳ</th>
+          <th scope="col">Nhập</th>
+          <th scope="col">Xuất</th>
+          <th scope="col">Điều chỉnh</th>
+          <th scope="col">Tồn cuối kỳ</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for product, opening, imported, exported, adjusted, closing in pagination.items %}
+        <tr>
+          <td><a class="link" href="{{ url_for('stock_movements.index', product=product.id) }}">{{ product.name }}</a><small>{{ product.code }}{{ '' if product.is_active else ' · ngừng kinh doanh' }}</small></td>
+          <td>{{ product.category.name }}</td>
+          <td>{{ opening }}</td>
+          <td>{{ imported }}</td>
+          <td>{{ exported }}</td>
+          <td>{{ '%+d'|format(adjusted) if adjusted else 0 }}</td>
+          <td><b>{{ closing }} {{ product.unit }}</b></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ render_pagination(pagination, filters) }}
+  {% else %}
+  <p class="list__empty">Không có sản phẩm nào nhập, xuất hoặc điều chỉnh trong khoảng này.</p>
+  {% endif %}
+</section>
+{% endblock %}

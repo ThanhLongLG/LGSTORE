@@ -62,7 +62,7 @@
   {'no': '04', 'href': '/warehouses', 'icon': 'warehouse', 'label': 'Kho hàng', 'en': 'Warehouse', 'meta': '5 khu · 800 PL', 'admin': true},
   {'no': '05', 'href': '/suppliers', 'icon': 'truck', 'label': 'Nhà cung cấp', 'en': 'Supplier', 'meta': '42 đối tác', 'admin': true},
   {'no': '06', 'href': '/orders', 'icon': 'clipboard', 'label': 'Đơn hàng', 'en': 'Orders · PO / SO', 'meta': '37 đang xử lý', 'hot': true},
-  {'no': '07', 'href': '/reports', 'icon': 'chart', 'label': 'Báo cáo', 'en': 'Report', 'meta': 'Tuần 49 / 2026'}
+  {'no': '07', 'href': '/reports', 'icon': 'chart', 'label': 'Báo cáo', 'en': 'Report', 'meta': 'Tuần 49 / 2026', 'admin': true}
 ] %}
 
 {% set cap_used = zones|sum(attribute='used') %}
@@ -91,9 +91,11 @@
       <a class="btn btn--ghost" href="/stock-movements">
         <span>Xem biến động kho →</span>
       </a>
+      {% if current_user.is_admin %}
       <a class="btn btn--ghost" href="/reports">
-        <span>Báo cáo tuần</span>
+        <span>Báo cáo</span>
       </a>
+      {% endif %}
     </div>
     <p class="dash-bar__meta mono" aria-label="Thông tin phiên làm việc">
       <span>{{ warehouse.code }}</span><i aria-hidden="true">·</i><span>02 Tối</span><i aria-hidden="true">·</i><span>05.12.26</span><i aria-hidden="true">·</i><span>#339</span>

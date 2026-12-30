@@ -1,0 +1,6 @@
+{# Chuyển giữa các loại báo cáo. Trang nào đang mở thì tô đậm #}
+<nav class="list__actions" aria-label="Loại báo cáo">
+  {% for endpoint, label in [('reports.stock', 'Tồn kho'), ('reports.low_stock', 'Sắp hết'), ('reports.movements', 'Nhập xuất'), ('reports.orders', 'Đơn hàng')] %}
+  <a class="btn {{ 'btn--primary' if request.endpoint == endpoint else 'btn--ghost' }}" href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
