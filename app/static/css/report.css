@@ -1,0 +1,6 @@
+/* Trang báo cáo (dùng kèm list.css) */
+.report-sum { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 0 0 12px; font-size: 14.5px; color: var(--ink-2); }
+.report-sum b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* Hai cột đầu là chữ, các cột sau là số nên căn phải cho dễ so sánh */
+.report-table :is(th, td):nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; }

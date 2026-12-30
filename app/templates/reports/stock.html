@@ -1,0 +1,90 @@
+{# Dùng cho cả báo cáo tồn kho và báo cáo hàng sắp hết (low_only = True) #}
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+{% set active_page = 'report' %}
+{% set page_title = 'Báo cáo hàng sắp hết' if low_only else 'Báo cáo tồn kho' %}
+
+{% block page_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/list.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/report.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="card list" aria-labelledby="title-report">
+  <div class="card__head">
+    <h1 class="card__title" id="title-report">{{ page_title }}</h1>
+    {% include 'reports/_tabs.html' %}
+  </div>
+
+  <form class="list__filters" action="{{ url_for(request.endpoint) }}" method="get" role="search" autocomplete="off">
+    <div class="field list__search">
+      <label class="field__label" for="filter-q">Tìm kiếm</label>
+      <div class="field__control">
+        <input class="field__input" id="filter-q" name="q" type="search" value="{{ filters.q }}" placeholder="Mã hoặc tên sản phẩm">
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="filter-category">Danh mục</label>
+      <select class="quick-select" id="filter-category" name="category" data-csel>
+        <option value="">Tất cả</option>
+        {% for category in categories %}
+        <option value="{{ category.id }}"{% if filters.category == category.id %} selected{% endif %}>{{ category.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="list__buttons">
+      <button class="btn btn--primary" type="submit">Lọc</button>
+      {% if filters %}<a class="btn btn--ghost" href="{{ url_for(request.endpoint) }}">Xóa lọc</a>{% endif %}
+    </div>
+  </form>
+
+  {% if pagination.items %}
+  <p class="report-sum">
+    <span><b>{{ pagination.total }}</b> sản phẩm{{ ' dưới mức tối thiểu' if low_only }}</span>
+    {% if not low_only %}<span>Tổng giá trị theo giá bán: <b>{{ total_value|money }}</b></span>{% endif %}
+  </p>
+  <div class="list__scroll">
+    <table class="list-table report-table">
+      <thead>
+        <tr>
+          <th scope="col">Sản phẩm</th>
+          <th scope="col">Danh mục</th>
+          <th scope="col">Tồn kho</th>
+          {% if low_only %}
+          <th scope="col">Tối thiểu</th>
+          <th scope="col">Còn thiếu</th>
+          {% else %}
+          <th scope="col">Giá bán</th>
+          <th scope="col">Giá trị theo giá bán</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for product, quantity in pagination.items %}
+        <tr>
+          <td><a class="link" href="{{ url_for('products.detail', product_id=product.id) }}">{{ product.name }}</a><small>{{ product.code }}{{ '' if product.is_active else ' · ngừng kinh doanh' }}</small></td>
+          <td>{{ product.category.name }}</td>
+          {% if low_only %}
+          <td>{% if quantity %}{{ quantity }} {{ product.unit }}{% else %}<span class="tag tag--danger">Hết hàng</span>{% endif %}</td>
+          <td>{{ product.min_stock }} {{ product.unit }}</td>
+          <td><b>{{ product.min_stock - quantity }} {{ product.unit }}</b></td>
+          {% else %}
+          <td><b>{{ quantity }} {{ product.unit }}</b></td>
+          <td>{{ product.price|money }}</td>
+          <td>{{ (quantity * product.price)|money }}</td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ render_pagination(pagination, filters) }}
+  {% elif filters %}
+  <p class="list__empty">Không có sản phẩm nào khớp với bộ lọc.</p>
+  {% else %}
+  <p class="list__empty">{{ 'Không có sản phẩm nào dưới mức tối thiểu.' if low_only else 'Chưa có sản phẩm nào.' }}</p>
+  {% endif %}
+</section>
+{% endblock %}
