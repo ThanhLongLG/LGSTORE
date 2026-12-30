@@ -6,6 +6,7 @@ from datetime import timedelta
 
 from app.extensions import db
 from app.modules.documents.models import StockMovement
+from app.modules.orders.models import Order, OrderLine
 from app.modules.products.models import Product
 from app.modules.warehouses.models import Stock
 
@@ -50,6 +51,20 @@ def movement_report(start, end):
     )
     return stmt
 
+def order_report(start, end):
+    """UC-05.6: mỗi dòng gồm (loại đơn, trạng thái, số đơn, tổng tiền)."""
+    stmt = (
+        db.select(
+            Order.type,
+            Order.status,
+            db.func.count(Order.id.distinct()).label("count"),
+            db.func.sum(OrderLine.quantity * OrderLine.unit_price).label("value")
+        )
+        .join(OrderLine, Order.id == OrderLine.order_id)
+        .where(Order.created_at >= start , Order.created_at < end + timedelta(days=1))
+        .group_by(Order.type, Order.status)
+    )
+    return stmt
 
 def total_value(stmt):
     """Tổng giá trị tồn theo giá bán của MỌI dòng trong báo cáo tồn kho, không chỉ của trang đang xem."""

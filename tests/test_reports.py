@@ -227,3 +227,47 @@ def test_tc174_movement_report_pages(admin_client, ids, move, make_product, coun
     assert (len(table(first)), len(many)) == (20, len(few))
     link = re.search(r'href="([^"]*page=2[^"]*)"', first)[1].replace("&amp;", "&")
     assert [row[0].split()[-1] for row in table(admin_client.get(link).text)] == ["SP20", "SP21", "SP22", "SP23", "SP24"]
+
+
+# ---- Đơn hàng ----
+
+ORDERS = "/reports/orders?from=2025-12-01&to=2025-12-31"
+
+
+def test_tc175_order_report(admin_client, ids, make_order, make_supplier):
+    """UC-05.6. Đơn có nhiều dòng hàng chỉ đếm một lần. Tiền tính theo giá lúc đặt, đơn hủy không cộng vào tổng."""
+    user, water, tea, cake = ids["user"], ids["water"], ids["tea"], ids["cake"]
+    day, buy = datetime(2025, 12, 5), {"supplier_id": make_supplier("Lavie", "0123456789")}
+    make_order("DB-0001", user, {water: (1, 7000)}, created_at=day, status="cancelled")
+    make_order("DB-0002", user, {water: (2, 6000), tea: (1, 4000)}, created_at=day)
+    make_order("DM-0001", user, {water: (10, 4000), tea: (5, 2000), cake: (1, 15000)}, created_at=day,
+               status="completed", **buy)
+    make_order("DM-0002", user, {cake: (2, 15000)}, created_at=day, status="completed", **buy)
+    make_order("DM-0003", user, {cake: (1, 15000)}, created_at=day, status="approved", **buy)
+
+    page = admin_client.get(ORDERS).text
+
+    assert table(page) == [
+        ["Đơn mua", "Đã duyệt", "1", "15.000 đ"],
+        ["Đơn mua", "Hoàn thành", "2", "95.000 đ"],
+        ["Đơn bán", "Chờ duyệt", "1", "16.000 đ"],
+        ["Đơn bán", "Đã hủy", "1", "7.000 đ"],
+    ]
+    assert summary(page) == "Đơn mua: 110.000 đ Đơn bán: 16.000 đ (không tính đơn đã hủy)"
+
+
+def test_tc176_order_report_period(admin_client, ids, make_order):
+    """Tính theo ngày tạo đơn, trọn ngày đầu và ngày cuối. Không chọn ngày thì xem tháng này."""
+    days = [datetime(2025, 11, 30, 23, 59), datetime(2025, 12, 1), datetime(2025, 12, 31, 23, 59), datetime(2026, 1, 1)]
+    for number, day in enumerate(days):
+        make_order(f"DB-{number:04}", ids["user"], {ids["water"]: (1, 10 ** number * 1000)}, created_at=day)
+    make_order("DB-0009", ids["user"], {ids["water"]: (1, 9000)})
+
+    assert table(admin_client.get(ORDERS).text) == [["Đơn bán", "Chờ duyệt", "2", "110.000 đ"]]
+    assert table(admin_client.get("/reports/orders").text) == [["Đơn bán", "Chờ duyệt", "1", "9.000 đ"]]
+
+
+def test_tc177_order_report_empty_or_wrong_period(admin_client):
+    assert "Không có đơn hàng nào được tạo" in admin_client.get(ORDERS).text
+    page = admin_client.get("/reports/orders?from=2025-12-31&to=2025-12-01").text
+    assert "Ngày bắt đầu phải trước hoặc trùng ngày kết thúc" in page

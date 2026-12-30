@@ -1,5 +1,7 @@
-{# Form lọc dùng chung cho mọi báo cáo (UC-05.7). Có start, end thì hiện thêm hai ô chọn ngày #}
+{# Form lọc dùng chung cho mọi báo cáo (UC-05.7). Có categories thì hiện ô tìm sản phẩm và danh mục,
+   có start, end thì hiện hai ô chọn ngày #}
 <form class="list__filters" action="{{ url_for(request.endpoint) }}" method="get" role="search" autocomplete="off">
+  {% if categories is defined %}
   <div class="field list__search">
     <label class="field__label" for="filter-q">Tìm kiếm</label>
     <div class="field__control">
@@ -16,6 +18,7 @@
       {% endfor %}
     </select>
   </div>
+  {% endif %}
 
   {% if start is defined %}
   {% for name, label, value in [('from', 'Từ ngày', start), ('to', 'Đến ngày', end)] %}
