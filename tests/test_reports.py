@@ -4,9 +4,6 @@ from datetime import date, datetime
 
 import pytest
 
-from app.extensions import db
-from app.modules.documents.models import StockMovement
-
 
 @pytest.fixture
 def ids(make_user, make_category, make_product, make_warehouse, make_stock):
@@ -123,23 +120,10 @@ DECEMBER = "/reports/movements?from=2025-12-01&to=2025-12-31"
 
 
 @pytest.fixture
-def move(app, ids, make_document):
-    """Trả về một hàm ghi một dòng thẻ kho, vd: move("water", "import", 20, datetime(2025, 12, 5)).
-
-    Báo cáo chỉ đọc thẻ kho, nên phiếu đi kèm luôn là phiếu điều chỉnh cho gọn.
-    """
-    numbers = iter(range(1, 1000))
-
+def move(ids, make_movement):
+    """Trả về một hàm ghi một dòng thẻ kho, vd: move("water", "import", 20, datetime(2025, 12, 5))."""
     def _move(product, movement_type, quantity, created_at):
-        product_id = ids.get(product, product)
-        document_id = make_document(
-            f"DC-{next(numbers):04}", ids["user"], ids["warehouse"], {product_id: (quantity, None)}, status="approved")
-        with app.app_context():
-            db.session.add(StockMovement(
-                product_id=product_id, warehouse_id=ids["warehouse"], document_id=document_id, type=movement_type,
-                quantity=quantity, balance_after=100, created_by=ids["user"], created_at=created_at,
-            ))
-            db.session.commit()
+        make_movement(ids.get(product, product), ids["user"], ids["warehouse"], movement_type, quantity, created_at)
     return _move
 
 

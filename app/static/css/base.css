@@ -77,10 +77,6 @@
   --danger: #E5481A;
   --danger-soft: #FCECE7;
 
-  --rack-on: #0B0B0B;
-  --rack-high: #E5481A;
-  --rack-off: #E2E2DF;
-  --rack-steel: #999994;
 
   /* Họa tiết vạch mã kho (CSS barcode mảnh) */
   --barcode: repeating-linear-gradient(
@@ -183,10 +179,6 @@
   --danger: #E05A32;
   --danger-soft: rgb(224 90 50 / .14);
 
-  --rack-on: #D8D8D2;
-  --rack-high: #E05A32;
-  --rack-off: #272725;
-  --rack-steel: #42423E;
 
   --shadow-sm: 0 6px 18px -6px rgb(0 0 0 / .38), 0 1px 3px rgb(0 0 0 / .24);
   --shadow-md: 0 14px 30px -10px rgb(0 0 0 / .52), 0 2px 6px rgb(0 0 0 / .3);

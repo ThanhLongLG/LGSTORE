@@ -325,8 +325,6 @@
     if (!wrap) return;
     var btn = wrap.querySelector('[data-notif-toggle]');
     var pop = wrap.querySelector('.notif-pop');
-    var dot = wrap.querySelector('[data-notif-dot]');
-    var markBtn = wrap.querySelector('[data-notif-mark-read]');
     if (!btn || !pop) return;
 
     function close() {
@@ -340,36 +338,6 @@
       var nextOpen = pop.hidden;
       pop.hidden = !nextOpen;
       btn.setAttribute('aria-expanded', String(nextOpen));
-    });
-
-    if (markBtn) {
-      markBtn.addEventListener('click', function () {
-        if (dot) dot.hidden = true;
-        close();
-        toast('Đã đánh dấu toàn bộ cảnh báo ca trực là đã xem.', 'ok');
-      });
-    }
-
-    wrap.querySelectorAll('[data-notif-goto]').forEach(function (link) {
-      link.addEventListener('click', function (e) {
-        var target = document.getElementById('todo-h');
-        if (target) {
-          e.preventDefault();
-          close();
-          window.dispatchEvent(new CustomEvent('kho:goto-alert', { detail: { tab: link.dataset.notifGoto } }));
-        }
-      });
-    });
-
-    wrap.querySelectorAll('[data-notif-zone]').forEach(function (link) {
-      link.addEventListener('click', function (e) {
-        var target = document.getElementById('racks-h');
-        if (target) {
-          e.preventDefault();
-          close();
-          window.dispatchEvent(new CustomEvent('kho:filter-zone', { detail: { zone: link.dataset.notifZone, scroll: true } }));
-        }
-      });
     });
 
     document.addEventListener('click', function (e) {
