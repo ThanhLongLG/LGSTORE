@@ -20,6 +20,7 @@ flask routes                           # liệt kê route
 flask db migrate -m "mô tả"            # sinh migration sau khi sửa model
 flask db upgrade                       # áp dụng migration vào DB
 flask auth create-admin                # tạo tài khoản admin (hỏi username, email, họ tên, mật khẩu)
+flask seed-demo                        # thêm dữ liệu mẫu 45 ngày (chỉ dùng khi phát triển; xem app/seed.py)
 
 pytest                                 # chạy toàn bộ test (cần TEST_DATABASE_URL)
 pytest tests/test_auth.py              # chạy một file
@@ -85,7 +86,7 @@ Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database 
 - Test chạy trên PostgreSQL, không dùng SQLite, vì code cần `translate()` và `SELECT ... FOR UPDATE`. `conftest.py` dừng ngay nếu tên database không kết thúc bằng `_test`. Bảng được tạo bằng `db.create_all()` nên test **không** kiểm tra file migration.
 - `TestConfig` (`app/config.py`) tắt CSRF, vì vậy test không phát hiện được form thiếu `csrf_token`; phải thử trên trình duyệt.
 - Fixture dùng chung trong `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`, `make_category`, `make_product`, `make_supplier`, `make_warehouse` (test không chạy migration nên phải tự tạo `WH-01`), `make_stock`, `make_order`, `make_document` (ghi thẳng phiếu vào database, nên phiếu `approved` tạo ở đây **không** làm đổi tồn kho), `count_queries` (đếm câu SQL, chống N+1). Dữ liệu bị xóa sau mỗi test.
-- Tên hàm: `test_tcXX_<mô tả tiếng Anh>`. Đã dùng TC-01 đến TC-177; test mới đánh số tiếp từ TC-178. Trang GET chỉ dành cho admin thì thêm đường dẫn vào `ADMIN_PAGES` (`tests/test_auth.py`).
+- Tên hàm: `test_tcXX_<mô tả tiếng Anh>`. Đã dùng TC-01 đến TC-179; test mới đánh số tiếp từ TC-180. Trang GET chỉ dành cho admin thì thêm đường dẫn vào `ADMIN_PAGES` (`tests/test_auth.py`).
 - Viết xong nên thử làm hỏng code để chắc chắn test báo đỏ, rồi trả code lại như cũ.
 
 ## Phần chưa hoàn thiện

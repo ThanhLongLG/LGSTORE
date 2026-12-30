@@ -20,6 +20,7 @@ flask routes                           # list routes
 flask db migrate -m "description"      # generate a migration after changing a model
 flask db upgrade                       # apply migrations to the database
 flask auth create-admin                # create an admin account (asks for username, email, full name, password)
+flask seed-demo                        # add 45 days of sample data (development only; see app/seed.py)
 
 pytest                                 # run all tests (needs TEST_DATABASE_URL)
 pytest tests/test_auth.py              # run one file
@@ -85,7 +86,7 @@ Before the first run: copy `.env.example` to `.env` and create the PostgreSQL da
 - Tests run on PostgreSQL, not SQLite, because the code needs `translate()` and `SELECT ... FOR UPDATE`. `conftest.py` stops immediately if the database name does not end in `_test`. Tables are created with `db.create_all()`, so the tests do **not** check migration files.
 - `TestConfig` (`app/config.py`) disables CSRF, so tests cannot catch a form that is missing `csrf_token`; check that in a browser.
 - Shared fixtures in `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`, `make_category`, `make_product`, `make_supplier`, `make_warehouse` (tests do not run migrations, so `WH-01` does not exist until created), `make_stock`, `make_order`, `make_document` (writes the voucher directly, so an `approved` one does **not** change stock), `count_queries` (counts SQL queries, to catch N+1). Data is wiped after each test.
-- Function names: `test_tcXX_<English description>`. TC-01 to TC-177 are taken; number new tests from TC-178. For admin-only GET pages, add the path to `ADMIN_PAGES` (`tests/test_auth.py`).
+- Function names: `test_tcXX_<English description>`. TC-01 to TC-179 are taken; number new tests from TC-180. For admin-only GET pages, add the path to `ADMIN_PAGES` (`tests/test_auth.py`).
 - After writing a test, break the code on purpose to confirm the test fails, then restore the code.
 
 ## Not finished yet

@@ -101,6 +101,8 @@ flask auth create-admin
 
 `create-admin` prompts for a username, email, full name and password (at least 8 characters).
 
+Optional, for development only: `flask seed-demo` adds 45 days of sample products, orders and vouchers. It keeps existing data, but there is no command to remove the sample data afterwards.
+
 ### 5. Run the app
 
 ```powershell

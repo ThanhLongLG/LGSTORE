@@ -63,6 +63,9 @@ def Create_app(config_class=Config):
     from app.modules.reports import reports_bp
     app.register_blueprint(reports_bp)
 
+    from app.seed import seed_demo
+    app.cli.add_command(seed_demo)
+
     @app.get("/")
     @login_required
     def home():

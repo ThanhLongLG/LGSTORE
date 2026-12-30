@@ -99,6 +99,8 @@ flask auth create-admin
 
 Lệnh `create-admin` sẽ hỏi tên đăng nhập, email, họ tên và mật khẩu (tối thiểu 8 ký tự).
 
+Tùy chọn, chỉ dùng khi phát triển: `flask seed-demo` thêm sản phẩm, đơn và phiếu mẫu trong 45 ngày. Dữ liệu đang có được giữ nguyên, nhưng không có lệnh xóa riêng dữ liệu mẫu.
+
 ### 5. Chạy ứng dụng
 
 ```powershell
