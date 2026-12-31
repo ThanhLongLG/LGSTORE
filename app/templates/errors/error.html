@@ -1,0 +1,30 @@
+{# Trang lỗi chung cho 400, 404, 405, 500. Trang đứng riêng, không kế thừa base.html, vì base.html cần
+   database (chuông hàng sắp hết), mà lỗi 500 có thể do chính database hỏng.
+   Cần truyền: code, title, message. Có thêm ref (mã lỗi để tìm trong log) nếu là lỗi 500. #}
+<!doctype html>
+<html lang="vi">
+<head>
+  <title>{{ title }} · KHO.CTRL</title>
+  {% include 'partials/head.html' %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/error.css') }}">
+  <script src="{{ url_for('static', filename='js/base.js') }}"></script>
+</head>
+<body>
+  {% include 'partials/icons.html' %}
+
+  <main class="error-page">
+    <header class="error-page__top">
+      {% include 'partials/brand.html' %}
+      {% include 'partials/theme_toggle.html' %}
+    </header>
+
+    <section class="card" aria-labelledby="error-title">
+      <p class="card__code">Lỗi {{ code }}</p>
+      <h1 class="card__title" id="error-title">{{ title }}</h1>
+      <p class="error-page__text">{{ message }}</p>
+      {% if ref %}<p class="error-page__text">Mã lỗi: <b class="mono">{{ ref }}</b></p>{% endif %}
+      <a class="btn btn--primary" href="/">Về trang tổng quan</a>
+    </section>
+  </main>
+</body>
+</html>
