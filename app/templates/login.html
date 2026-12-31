@@ -60,7 +60,7 @@
       <section aria-labelledby="title-login">
         <h1 id="title-login">Đăng nhập kho</h1>
         <p class="gate__lead">Dùng mã nhân viên hoặc email công việc.</p>
-        <form class="form" action="{{ url_for('auth.login') }}" method="post" novalidate data-auth-form="login">
+        <form class="form" action="{{ url_for('auth.login', next=request.args.get('next')) }}" method="post" novalidate data-auth-form="login">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           {% if error %}<p class="form__status form__status--error" role="alert">{{ error }}</p>{% endif %}
           {# "Vui lòng đăng nhập để tiếp tục" do Flask-Login để lại khi khách mở trang cần đăng nhập #}

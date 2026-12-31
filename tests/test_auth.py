@@ -1,3 +1,6 @@
+import html
+import re
+
 import pytest
 
 from tests.conftest import PASSWORD
@@ -64,3 +67,47 @@ def test_tc08_locked_account_cannot_login(client, make_user):
     response = client.post("/login", data={"identity": "lan", "password": PASSWORD})
     assert response.status_code == 401
     assert "Tài khoản đã bị khóa." in response.text
+
+
+# ---- Quay lại trang đang mở sau khi đăng nhập (?next=) ----
+
+@pytest.mark.parametrize("url, safe", [
+    ("/", True),
+    ("/orders?type=sales", True),
+    ("/products?q=nước mắm", True),
+    (None, False),
+    ("", False),
+    ("orders", False),
+    ("https://evil.com", False),
+    ("javascript:alert(1)", False),
+    ("//evil.com", False),
+    ("///evil.com", False),
+    ("/\\evil.com", False),
+    ("/\t/evil.com", False),    # trình duyệt bỏ dấu tab, còn lại //evil.com
+    ("/\n/evil.com", False),
+])
+def test_tc186_only_paths_inside_the_app_are_safe(url, safe):
+    from app.modules.auth.routes import is_safe_next
+
+    assert is_safe_next(url) is safe
+
+
+def test_tc187_login_returns_to_the_requested_page(client, make_user):
+    make_user("lan")
+    login_page = client.get("/orders?type=sales").location
+
+    # Gõ sai mật khẩu một lần thì form vẫn phải giữ next
+    page = client.post(login_page, data={"identity": "lan", "password": "sai-mat-khau"}).text
+    action = re.search(r'<form class="form" action="([^"]*)"', page)[1]
+    response = client.post(html.unescape(action), data={"identity": "lan", "password": PASSWORD})
+
+    assert response.location == "/orders?type=sales"
+
+
+@pytest.mark.parametrize("query", ["", "?next=", "?next=https://evil.com", "?next=//evil.com", "?next=/%09/evil.com"])
+def test_tc188_login_ignores_unsafe_next(client, make_user, query):
+    make_user("lan")
+
+    response = client.post(f"/login{query}", data={"identity": "lan", "password": PASSWORD})
+
+    assert response.location == "/"

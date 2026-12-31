@@ -6,6 +6,14 @@ from app.extensions import db
 from app.modules.auth import auth_bp
 from app.modules.auth.models import User
 
+def is_safe_next(url):
+    """Chỉ cho quay lại trang trong app, chặn link dẫn sang trang khác (open redirect)."""
+    if not url:
+        return False
+    if not url.isprintable():
+        return False
+    return url.startswith("/") and not url.startswith(("//", "/\\"))
+    
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
@@ -33,6 +41,9 @@ def login():
         error = "Tài khoản đã bị khóa. Liên hệ quản trị viên."
     else:
         login_user(user, remember=remember)
+        next_url = request.args.get("next")
+        if is_safe_next(next_url):
+            return redirect(next_url)
         return redirect(url_for("home"))
 
     return render_template("login.html", error=error, identity=identity), 401
