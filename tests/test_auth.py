@@ -111,3 +111,11 @@ def test_tc188_login_ignores_unsafe_next(client, make_user, query):
     response = client.post(f"/login{query}", data={"identity": "lan", "password": PASSWORD})
 
     assert response.location == "/"
+
+
+def test_tc189_post_after_logout_does_not_become_next(client):
+    # Trang chỉ nhận POST mà thành next thì đăng nhập xong sẽ gặp lỗi 405
+    response = client.post("/documents/5/approve")
+
+    assert response.location == "/login"
+    assert "Vui lòng đăng nhập để tiếp tục." in client.get("/login").text
