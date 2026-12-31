@@ -112,10 +112,12 @@ def test_tc184_flow_chart(admin_client, ids, make_product, make_movement):
     place = (make_product("SP1", ids["drinks"]), ids["user"], ids["warehouse"])
     for days_ago, movement_type, quantity in [
         (14, "import", 500), (13, "import", 20), (3, "import", 7), (3, "import", 5), (3, "export", -4),
-        (3, "adjustment", -1), (2, "adjustment", 9), (0, "export", -6),
+        (3, "adjustment", -1), (2, "adjustment", 9), (0, "export", -4),
     ]:
         make_movement(*place, movement_type, quantity, today - timedelta(days=days_ago))
-    make_movement(*place, "export", -2, today - timedelta(days=3) + timedelta(hours=23, minutes=59))
+    # Phút cuối ngày vẫn thuộc ngày đó, kể cả hôm nay
+    for days_ago in (3, 0):
+        make_movement(*place, "export", -2, today - timedelta(days=days_ago) + timedelta(hours=23, minutes=59))
 
     page = admin_client.get("/").text
     flow = json.loads(re.search(r"data-flow-json>(.*?)</script>", page, re.DOTALL)[1])
