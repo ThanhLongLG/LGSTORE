@@ -1,0 +1,16 @@
+/* Trang lỗi 400, 404, 405, 500 */
+.error-page {
+  display: grid; align-content: center; gap: 20px;
+  width: min(480px, 100% - 32px);
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 24px 0;
+}
+.error-page__top { display: flex; align-items: center; justify-content: space-between; }
+.error-page__text { margin-top: 12px; }
+.error-page .btn { margin-top: 20px; }
+
+@media (max-width: 640px) {
+  .error-page .btn { width: 100%; }
+}

@@ -5,7 +5,7 @@ from flask_login import current_user, login_required
 from app.config import Config
 from app.extensions import db, migrate, login_manager, csrf
 from app.formatting import format_money
-
+from app.errors import register_error_pages
 
 def Create_app(config_class=Config):
     app = Flask(__name__)
@@ -82,5 +82,7 @@ def Create_app(config_class=Config):
     def forbidden(error):
         # NFR-02: abort(403) ở bất kỳ đâu trong app đều hiện trang này
         return render_template("errors/403.html"), 403
+    
+    register_error_pages(app)
 
     return app
