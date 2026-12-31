@@ -23,7 +23,7 @@ Currently in **phase 1 (MVP)**.
 |---|---|
 | Staff login (email or username), two roles: `admin` / `staff` | ✅ Done |
 | Admin account creation via `flask auth create-admin` | ✅ Done |
-| UI: dashboard (sample data), login page, light/dark theme | ✅ Done |
+| UI: dashboard, login page, light/dark theme | ✅ Done |
 | Remove sign-up and forgot-password forms from the login page (admins create accounts) | ✅ Done |
 | Staff and accounts: add staff (creates the account), roles, lock, resign, password reset | ✅ Done |
 | Activity log (admin only) | ✅ Done |

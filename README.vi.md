@@ -21,7 +21,7 @@ Dự án chỉ làm phần **kho**. Web bán hàng là hệ thống riêng, sẽ
 |---|---|
 | Đăng nhập nhân viên (email hoặc username), 2 vai trò `admin` / `staff` | ✅ Xong |
 | Tạo tài khoản admin bằng lệnh `flask auth create-admin` | ✅ Xong |
-| Giao diện: trang tổng quan (dữ liệu mẫu), trang đăng nhập, sáng/tối | ✅ Xong |
+| Giao diện: trang tổng quan, trang đăng nhập, sáng/tối | ✅ Xong |
 | Gỡ form đăng ký, quên mật khẩu ở trang đăng nhập (tài khoản do admin tạo) | ✅ Xong |
 | Nhân viên và tài khoản: thêm nhân viên (tạo luôn tài khoản), phân quyền, khóa, cho nghỉ việc, đặt lại mật khẩu | ✅ Xong |
 | Nhật ký hoạt động (chỉ admin xem) | ✅ Xong |
