@@ -12,7 +12,7 @@
 
   <button class="cmdk-trigger" type="button" data-cmdk-open aria-label="Mở bảng lệnh và tìm kiếm nhanh (Ctrl+K)" aria-keyshortcuts="Control+K Meta+K">
     <svg class="icon icon--sm cmdk-trigger__icon" aria-hidden="true"><use href="#i-search"/></svg>
-    <span class="cmdk-trigger__text">Tìm SKU, mã phiếu, khu kệ…</span>
+    <span class="cmdk-trigger__text">Tìm sản phẩm, mã phiếu…</span>
     <span class="cmdk-trigger__kbd mono" aria-hidden="true">Ctrl K</span>
   </button>
 
@@ -20,12 +20,12 @@
     <span data-clock-text>T7 · 05.12.2026 · 08:56</span>
   </span>
 
-  {# Chuông thông báo: GĐ1 chỉ cảnh báo hàng sắp hết (chưa có lô / hạn dùng, xem GĐ3).
-     Dữ liệu đang là mẫu, sau này truyền từ route. #}
+  {# Chuông thông báo: GĐ1 chỉ cảnh báo hàng sắp hết. stock_alerts có sẵn ở mọi trang, xem add_stock_alerts #}
+  {% if stock_alerts %}
   <div class="notif-wrap" data-notif-wrap>
-    <button class="icon-btn notif-btn" type="button" data-notif-toggle aria-expanded="false" aria-controls="topbar-notif" aria-label="Cảnh báo tồn kho">
+    <button class="icon-btn notif-btn" type="button" data-notif-toggle aria-expanded="false" aria-controls="topbar-notif" aria-label="Hàng sắp hết: {{ stock_alerts.total }} mặt hàng">
       <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
-      <span class="notif-btn__dot" data-notif-dot aria-hidden="true"></span>
+      {% if stock_alerts.total %}<span class="notif-btn__dot" aria-hidden="true"></span>{% endif %}
     </button>
 
     <div class="notif-pop" id="topbar-notif" role="region" aria-label="Thông báo cảnh báo kho" hidden>
@@ -34,33 +34,31 @@
           <p class="card__code">WH-01 · Alerts</p>
           <strong class="notif-pop__title">Hàng sắp hết</strong>
         </div>
-        <span class="tag tag--danger mono" data-notif-count>2 khẩn</span>
+        <span class="tag {{ 'tag--danger' if stock_alerts.total else 'tag--neutral' }} mono">{{ stock_alerts.total }} mặt hàng</span>
       </div>
-      <ul class="notif-pop__list" data-notif-list>
+      <ul class="notif-pop__list">
+        {% for it in stock_alerts.rows %}
         <li>
-          <a class="notif-item" href="#todo-h" data-notif-goto="low">
-            <span class="notif-item__dot notif-item__dot--danger"></span>
+          <a class="notif-item" href="{{ url_for('products.detail', product_id=it.id) }}">
+            <span class="notif-item__dot notif-item__dot--{{ 'warn' if it.quantity else 'danger' }}"></span>
             <span class="notif-item__body">
-              <b>Khăn giấy rút 3 lớp hết tồn</b>
-              <small class="mono">SKU-VS-0203 · Tối thiểu 30 gói</small>
+              <b>{{ it.name }} {{ 'còn ' ~ it.quantity ~ ' ' ~ it.unit if it.quantity else 'đã hết hàng' }}</b>
+              <small class="mono">{{ it.code }} · Tối thiểu {{ it.min_stock }} {{ it.unit }}</small>
             </span>
           </a>
         </li>
-        <li>
-          <a class="notif-item" href="#todo-h" data-notif-goto="low">
-            <span class="notif-item__dot notif-item__dot--danger"></span>
-            <span class="notif-item__body">
-              <b>Nước rửa chén 750ml còn 9 chai</b>
-              <small class="mono">SKU-DG-0311 · Tối thiểu 40 chai</small>
-            </span>
-          </a>
-        </li>
+        {% else %}
+        <li class="notif-item">Không có mặt hàng nào sắp hết.</li>
+        {% endfor %}
       </ul>
+      {% if stock_alerts.total and current_user.is_admin %}
       <div class="notif-pop__foot">
-        <button class="link" type="button" data-notif-mark-read>Đánh dấu đã xem</button>
+        <a class="link" href="{{ url_for('reports.low_stock') }}">Xem tất cả</a>
       </div>
+      {% endif %}
     </div>
   </div>
+  {% endif %}
 
   {% include 'partials/theme_toggle.html' %}
 

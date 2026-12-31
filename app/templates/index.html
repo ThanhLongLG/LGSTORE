@@ -6,100 +6,49 @@
 {% block page_js %}<script src="{{ url_for('static', filename='js/index.js') }}" defer></script>{% endblock %}
 
 {% block content %}
-{# ===== DỮ LIỆU MẪU =====
-   Backend truyền biến cùng tên từ route thì khối tương ứng tự bị bỏ qua. #}
-{% if low_stock is not defined %}{% set low_stock = [
-  {'sku': 'SKU-VS-0203', 'name': 'Khăn giấy rút 3 lớp', 'qty': 0,  'min': 30, 'unit': 'gói'},
-  {'sku': 'SKU-DG-0311', 'name': 'Nước rửa chén 750ml', 'qty': 9,  'min': 40, 'unit': 'chai'},
-  {'sku': 'SKU-TP-0142', 'name': 'Sữa tươi tiệt trùng 1L', 'qty': 12, 'min': 80, 'unit': 'thùng'},
-  {'sku': 'SKU-GV-0087', 'name': 'Gạo ST25 túi 5kg', 'qty': 18, 'min': 60, 'unit': 'túi'},
-  {'sku': 'SKU-BK-0056', 'name': 'Bánh quy bơ hộp 400g', 'qty': 22, 'min': 50, 'unit': 'hộp'}
-] %}{% endif %}
-{% if movements is not defined %}{% set movements = [
-  {'code': 'SM-2612-0418', 'ref': 'PO-0091', 'type': 'in',  'product': 'Gạo ST25 túi 5kg', 'sku': 'SKU-GV-0087', 'loc': 'A-02', 'qty': 240, 'time': '05/12 20:41'},
-  {'code': 'SM-2612-0417', 'ref': 'SO-1520', 'type': 'out', 'product': 'Sữa tươi tiệt trùng 1L', 'sku': 'SKU-TP-0142', 'loc': 'B-01', 'qty': -36, 'time': '05/12 19:58'},
-  {'code': 'SM-2612-0416', 'ref': 'SO-1519', 'type': 'out', 'product': 'Nước rửa chén 750ml', 'sku': 'SKU-DG-0311', 'loc': 'C-04', 'qty': -24, 'time': '05/12 18:12'},
-  {'code': 'SM-2612-0415', 'ref': 'KK-0012', 'type': 'adj', 'product': 'Bánh quy bơ hộp 400g', 'sku': 'SKU-BK-0056', 'loc': 'A-07', 'qty': -3, 'time': '05/12 17:30'},
-  {'code': 'SM-2612-0414', 'ref': 'PO-0090', 'type': 'in',  'product': 'Phô mai lát 200g', 'sku': 'SKU-TP-0198', 'loc': 'B-03', 'qty': 120, 'time': '05/12 15:05'},
-  {'code': 'SM-2612-0413', 'ref': 'SO-1517', 'type': 'out', 'product': 'Khăn giấy rút 3 lớp', 'sku': 'SKU-VS-0203', 'loc': 'D-01', 'qty': -48, 'time': '05/12 11:47'},
-  {'code': 'SM-2612-0412', 'ref': 'PO-0089', 'type': 'in',  'product': 'Nước cam ép 1L', 'sku': 'SKU-DU-0019', 'loc': 'B-02', 'qty': 180, 'time': '05/12 09:20'},
-  {'code': 'SM-2612-0411', 'ref': 'KK-0011', 'type': 'adj', 'product': 'Xúc xích tiệt trùng 500g', 'sku': 'SKU-TP-0077', 'loc': 'B-04', 'qty': 6, 'time': '04/12 21:55'}
-] %}{% endif %}
-{% if warehouse is not defined %}{% set warehouse = {'code': 'WH-01', 'name': 'Kho chính'} %}{% endif %}
-{% if zones is not defined %}{% set zones = [
-  {'code': 'A', 'name': 'Hàng khô', 'racks': 'A01–A08', 'used': 182, 'total': 240},
-  {'code': 'B', 'name': 'Kho mát 2–8°C', 'racks': 'B01–B04', 'used': 141, 'total': 160},
-  {'code': 'C', 'name': 'Hoá phẩm', 'racks': 'C01–C06', 'used': 96, 'total': 200},
-  {'code': 'D', 'name': 'Xuất hàng', 'racks': 'D01–D02', 'used': 38, 'total': 80},
-  {'code': 'E', 'name': 'Chờ kiểm QC', 'racks': 'E01–E03', 'used': 45, 'total': 120}
-] %}{% endif %}
-{% if flow is not defined %}{% set flow = [
-  {'day': 'CN', 'date': '22/11', 'in': 110, 'out': 150},
-  {'day': 'T2', 'date': '23/11', 'in': 420, 'out': 360},
-  {'day': 'T3', 'date': '24/11', 'in': 380, 'out': 410},
-  {'day': 'T4', 'date': '25/11', 'in': 510, 'out': 450},
-  {'day': 'T5', 'date': '26/11', 'in': 460, 'out': 500},
-  {'day': 'T6', 'date': '27/11', 'in': 530, 'out': 470},
-  {'day': 'T7', 'date': '28/11', 'in': 300, 'out': 390},
-  {'day': 'CN', 'date': '29/11', 'in': 95, 'out': 140},
-  {'day': 'T2', 'date': '30/11', 'in': 480, 'out': 520},
-  {'day': 'T3', 'date': '01/12', 'in': 610, 'out': 540},
-  {'day': 'T4', 'date': '02/12', 'in': 520, 'out': 600},
-  {'day': 'T5', 'date': '03/12', 'in': 560, 'out': 580},
-  {'day': 'T6', 'date': '04/12', 'in': 590, 'out': 610},
-  {'day': 'T7', 'date': '05/12', 'in': 340, 'out': 420}
-] %}{% endif %}
-
+{# key: tên ngắn mà index.js và index.css dùng #}
 {% set mv_types = {
-  'in':  {'label': 'Nhập', 'icon': 'in'},
-  'out': {'label': 'Xuất', 'icon': 'out'},
-  'adj': {'label': 'Điều chỉnh', 'icon': 'adjust'}
+  'import':     {'key': 'in',  'label': 'Nhập', 'icon': 'in'},
+  'export':     {'key': 'out', 'label': 'Xuất', 'icon': 'out'},
+  'adjustment': {'key': 'adj', 'label': 'Điều chỉnh', 'icon': 'adjust'}
 } %}
+{% macro num(n) %}{{ '{:,}'.format(n|int).replace(',', '.') }}{% endmacro %}
+{% set orders_total = stats.purchases + stats.sales %}
 {% set shortcuts = [
-  {'no': '01', 'href': '/categories', 'icon': 'tag', 'label': 'Danh mục', 'en': 'Category', 'meta': '18 nhóm hàng', 'admin': true},
-  {'no': '02', 'href': '/products', 'icon': 'box', 'label': 'Sản phẩm', 'en': 'Products', 'meta': '1.284 SKU'},
-  {'no': '03', 'href': '/stock-movements', 'icon': 'swap', 'label': 'Biến động kho', 'en': 'Stock Movement', 'meta': '26 phiếu hôm nay'},
-  {'no': '04', 'href': '/warehouses', 'icon': 'warehouse', 'label': 'Kho hàng', 'en': 'Warehouse', 'meta': '5 khu · 800 PL', 'admin': true},
-  {'no': '05', 'href': '/suppliers', 'icon': 'truck', 'label': 'Nhà cung cấp', 'en': 'Supplier', 'meta': '42 đối tác', 'admin': true},
-  {'no': '06', 'href': '/orders', 'icon': 'clipboard', 'label': 'Đơn hàng', 'en': 'Orders · PO / SO', 'meta': '37 đang xử lý', 'hot': true},
-  {'no': '07', 'href': '/reports', 'icon': 'chart', 'label': 'Báo cáo', 'en': 'Report', 'meta': 'Tuần 49 / 2026', 'admin': true}
+  {'no': '01', 'href': '/categories', 'icon': 'tag', 'label': 'Danh mục', 'en': 'Category', 'meta': num(stats.categories) ~ ' danh mục', 'admin': true},
+  {'no': '02', 'href': '/products', 'icon': 'box', 'label': 'Sản phẩm', 'en': 'Products', 'meta': num(stats.products) ~ ' đang bán'},
+  {'no': '03', 'href': '/stock-movements', 'icon': 'swap', 'label': 'Biến động kho', 'en': 'Stock Movement', 'meta': num(stats.movements_today) ~ ' dòng hôm nay'},
+  {'no': '04', 'href': '/warehouses', 'icon': 'warehouse', 'label': 'Kho hàng', 'en': 'Warehouse', 'meta': 'WH-01', 'admin': true},
+  {'no': '05', 'href': '/suppliers', 'icon': 'truck', 'label': 'Nhà cung cấp', 'en': 'Supplier', 'meta': num(stats.suppliers) ~ ' đang hợp tác', 'admin': true},
+  {'no': '06', 'href': '/orders', 'icon': 'clipboard', 'label': 'Đơn hàng', 'en': 'Orders', 'meta': num(orders_total) ~ ' đang xử lý', 'hot': true},
+  {'no': '07', 'href': '/reports', 'icon': 'chart', 'label': 'Báo cáo', 'en': 'Report', 'meta': '4 loại báo cáo', 'admin': true}
 ] %}
-
-{% set cap_used = zones|sum(attribute='used') %}
-{% set cap_total = zones|sum(attribute='total') %}
-{% set cap_pct = (cap_used / cap_total * 100)|round|int %}
 {% set flow_in = flow|sum(attribute='in') %}
 {% set flow_out = flow|sum(attribute='out') %}
 {% set flow_net = flow_in - flow_out %}
-{% macro num(n) %}{{ '{:,}'.format(n|int).replace(',', '.') }}{% endmacro %}
-{% set ns = namespace(fullest=zones[0], peak=1) %}
-{% for z in zones %}{% if z.used / z.total > ns.fullest.used / ns.fullest.total %}{% set ns.fullest = z %}{% endif %}{% endfor %}
-{% for f in flow %}{% set ns.peak = [ns.peak, f.in, f.out]|max %}{% endfor %}
-{% set top = (ns.peak / 200)|round(0, 'ceil')|int * 200 %}
 
-{# BR-27: chỉ Manager (admin) được lập phiếu điều chỉnh; JS đọc data-can-adjust để ẩn lựa chọn này.
-   Đây chỉ là lớp giao diện, route lập phiếu (UC-01) vẫn phải tự kiểm tra quyền. #}
-<div class="dash" data-wh-code="{{ warehouse.code }}" data-can-adjust="{{ 'true' if current_user.is_authenticated and current_user.role == 'admin' else 'false' }}">
+<div class="dash" data-wh-code="WH-01" data-import-url="{{ url_for('documents.create_import') }}" data-purchase-url="{{ url_for('orders.create', order_type='purchase') }}">
 
-  <!-- ===== §00 THANH THAO TÁC & PHIÊN CA TRỰC ===== -->
-  <header class="dash-bar" aria-label="Thao tác nhanh và phiên làm việc">
-    <h1 class="sr-only" id="page-h">Bảng điều khiển kho {{ warehouse.name }}</h1>
+  <!-- ===== §00 THANH THAO TÁC ===== -->
+  <header class="dash-bar" aria-label="Thao tác nhanh">
+    <h1 class="sr-only" id="page-h">Tổng quan kho</h1>
     <div class="dash-bar__actions">
-      <button class="btn btn--primary" type="button" data-open-quick-voucher>
-        <span>+ Lập phiếu</span>
-      </button>
-      <a class="btn btn--ghost" href="/stock-movements">
-        <span>Xem biến động kho →</span>
+      <a class="btn btn--primary" href="{{ url_for('documents.create_import') }}">
+        <span>+ Phiếu nhập</span>
+      </a>
+      {# BR-24: phiếu xuất lập từ đơn bán đã duyệt, nên mở danh sách các đơn đó để chọn #}
+      <a class="btn btn--ghost" href="{{ url_for('orders.index', type='sales', status='approved') }}">
+        <span>Phiếu xuất</span>
       </a>
       {% if current_user.is_admin %}
+      <a class="btn btn--ghost" href="{{ url_for('documents.create_adjustment') }}">
+        <span>Phiếu điều chỉnh</span>
+      </a>
       <a class="btn btn--ghost" href="/reports">
         <span>Báo cáo</span>
       </a>
       {% endif %}
     </div>
-    <p class="dash-bar__meta mono" aria-label="Thông tin phiên làm việc">
-      <span>{{ warehouse.code }}</span><i aria-hidden="true">·</i><span>02 Tối</span><i aria-hidden="true">·</i><span>05.12.26</span><i aria-hidden="true">·</i><span>#339</span>
-    </p>
   </header>
 
   <!-- ===== §01 CHỈ SỐ CHÍNH (KPI) ===== -->
@@ -109,56 +58,53 @@
         <span class="kpi__code mono">K-01</span>
         <h2 class="kpi__label">Tổng sản phẩm</h2>
       </header>
-      <p class="kpi__value">1.284 <small>SKU</small></p>
-      <p class="kpi__foot">18 danh mục · <b>+36</b> SKU / 30 ngày</p>
+      <p class="kpi__value">{{ num(stats.products) }}</p>
+      <p class="kpi__foot">{{ num(stats.categories) }} danh mục · <b>+{{ num(stats.new_products) }}</b> trong 30 ngày</p>
     </article>
 
-    <article class="kpi kpi--hero" data-kpi-jump="racks" tabindex="0" role="button" aria-label="Tổng tồn kho 48.215 đơn vị — nhấn để xem sơ đồ kệ kho">
+    <article class="kpi kpi--hero" data-kpi-jump="flow" tabindex="0" role="button" aria-label="Tổng tồn kho {{ num(stats.stock) }} đơn vị, nhấn để xem biểu đồ nhập xuất">
       <header class="kpi__head">
         <span class="kpi__code mono">K-02</span>
         <h2 class="kpi__label">Tổng tồn kho</h2>
-        <span class="delta">↑ 3,2%</span>
+        {% if stock_percent is not none %}
+        <span class="delta" title="So với 7 ngày trước">{{ '↓' if stock_percent < 0 else '↑' }} {{ ('%.1f'|format(stock_percent|abs)).replace('.', ',') }}%</span>
+        {% endif %}
       </header>
-      <div class="kpi__hero-row">
-        <div>
-          <p class="kpi__value">48.215</p>
-          <p class="kpi__unit">đơn vị</p>
-        </div>
-        <div class="mini-bars" aria-hidden="true">
-          {% for h in [34, 38, 33, 46, 43, 55, 84] %}<span style="--h: {{ h }}%"></span>{% endfor %}
-        </div>
+      <div>
+        <p class="kpi__value">{{ num(stats.stock) }}</p>
+        <p class="kpi__unit">đơn vị</p>
       </div>
-      <p class="kpi__specs mono" aria-label="Quy đổi">
-        {{ cap_used }} pallet · {{ zones|length }} khu lưu trữ · 1 kho vận hành
-      </p>
+      <p class="kpi__specs mono">7 ngày qua: {{ '+' if stats.week_change > 0 else '−' if stats.week_change < 0 }}{{ num(stats.week_change|abs) }} đơn vị</p>
     </article>
 
-    <article class="kpi kpi--action" data-kpi-jump="moves" tabindex="0" role="button" aria-label="Đơn đang xử lý: 37 phiếu — nhấn để chuyển tới bảng giao dịch">
+    <a class="kpi kpi--action" href="{{ url_for('orders.index') }}">
       <header class="kpi__head">
         <span class="kpi__code mono">K-03</span>
         <h2 class="kpi__label">Đơn đang xử lý</h2>
       </header>
-      <p class="kpi__value">37 <small>phiếu</small></p>
+      <p class="kpi__value">{{ num(orders_total) }} <small>đơn</small></p>
+      {% if orders_total %}
       <div class="kpi-split" aria-hidden="true">
-        <span class="kpi-split__po" style="--w: 32.4%"></span>
-        <span class="kpi-split__so" style="--w: 67.6%"></span>
+        <span class="kpi-split__po" style="--w: {{ (stats.purchases / orders_total * 100)|round(1) }}%"></span>
+        <span class="kpi-split__so" style="--w: {{ (stats.sales / orders_total * 100)|round(1) }}%"></span>
       </div>
-      <p class="kpi__foot">12 nhập (PO) · <b>25</b> xuất (SO)</p>
-    </article>
+      {% endif %}
+      <p class="kpi__foot">{{ num(stats.purchases) }} đơn mua · <b>{{ num(stats.sales) }}</b> đơn bán</p>
+    </a>
 
-    <article class="kpi kpi--warn kpi--action" data-kpi-jump="low" tabindex="0" role="button" aria-label="Hàng sắp hết: 14 SKU — nhấn để mở tab cảnh báo sắp hết">
+    <article class="kpi kpi--action{% if stock_alerts.total %} kpi--warn{% endif %}" data-kpi-jump="low" tabindex="0" role="button" aria-label="Hàng sắp hết: {{ stock_alerts.total }} mặt hàng, nhấn để xem">
       <header class="kpi__head">
         <span class="kpi__code mono">K-04</span>
         <h2 class="kpi__label">Hàng sắp hết</h2>
       </header>
-      <p class="kpi__value">14 <small>SKU</small></p>
-      <p class="kpi__foot">Dưới tối thiểu · <b>3</b> đã hết</p>
+      <p class="kpi__value">{{ num(stock_alerts.total) }} <small>mặt hàng</small></p>
+      <p class="kpi__foot">Dưới tối thiểu · <b>{{ num(stock_alerts.out) }}</b> đã hết</p>
     </article>
   </section>
 
   <!-- ===== §02 + §03: BIỂU ĐỒ NHẬP/XUẤT & CẢNH BÁO KHO ===== -->
   <div class="bento-row">
-    <section class="card card--flow" aria-labelledby="flow-h" data-flow>
+    <section class="card card--flow" id="flow-card" aria-labelledby="flow-h" data-flow>
       <header class="card__head">
         <div>
           <p class="card__code">§02 · Inbound / Outbound</p>
@@ -215,99 +161,60 @@
           <h2 class="card__title" id="todo-h">Cảnh báo kho</h2>
         </div>
         {# GĐ1 chỉ cảnh báo sắp hết hàng; cảnh báo hạn dùng theo lô làm ở GĐ3 #}
-        <span class="tag tag--neutral mono">Sắp hết (14)</span>
+        <span class="tag tag--neutral mono">Sắp hết ({{ stock_alerts.total }})</span>
       </header>
 
       <div class="alert-panel" id="panel-low">
+        {% if stock_alerts.rows %}
         <ul class="todo__list">
-          {% for it in low_stock %}
-            {% set ratio = (it.qty / it.min) if it.min else 0 %}
+          {% for it in stock_alerts.rows %}
+            {% set ratio = it.quantity / it.min_stock %}
             <li
-              class="todo-item todo-item--interactive{% if it.qty == 0 %} is-out{% elif ratio < 0.25 %} is-critical{% endif %}"
-              style="--p: {{ '%.3f'|format(ratio if ratio < 1 else 1) }}"
+              class="todo-item todo-item--interactive{% if it.quantity == 0 %} is-out{% elif ratio < 0.25 %} is-critical{% endif %}"
+              style="--p: {{ '%.3f'|format(ratio) }}"
               tabindex="0"
               role="button"
               data-alert-item="low"
-              data-sku="{{ it.sku }}"
+              data-sku="{{ it.code }}"
               data-name="{{ it.name }}"
-              data-qty="{{ it.qty }}"
-              data-min="{{ it.min }}"
-              data-unit="{{ it.unit }}">
+              data-qty="{{ it.quantity }}"
+              data-min="{{ it.min_stock }}"
+              data-unit="{{ it.unit }}"
+              data-url="{{ url_for('products.detail', product_id=it.id) }}">
               <div class="todo__row">
-                <span class="todo__name">{{ it.name }}<small class="mono">{{ it.sku }}</small></span>
+                <span class="todo__name">{{ it.name }}<small class="mono">{{ it.code }}</small></span>
                 <span class="todo__val">
-                  {% if it.qty == 0 %}
+                  {% if it.quantity == 0 %}
                     <b class="tag tag--danger">Hết hàng</b>
                   {% else %}
-                    <b class="tag {{ 'tag--danger' if ratio < 0.25 else 'tag--neutral' }}">Còn {{ it.qty }} {{ it.unit }}</b>
+                    <b class="tag {{ 'tag--danger' if ratio < 0.25 else 'tag--neutral' }}">Còn {{ it.quantity }} {{ it.unit }}</b>
                   {% endif %}
-                  <small>tối thiểu {{ it.min }}</small>
+                  <small>tối thiểu {{ it.min_stock }}</small>
                 </span>
               </div>
               <div class="todo__meter" aria-hidden="true"><span></span></div>
             </li>
           {% endfor %}
         </ul>
-        <a class="link-arrow todo__more" href="/products">
-          <span>Xem đủ 14 mặt hàng</span>
+        {% if current_user.is_admin %}
+        <a class="link-arrow todo__more" href="{{ url_for('reports.low_stock') }}">
+          <span>Xem báo cáo hàng sắp hết</span>
           <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
         </a>
+        {% endif %}
+        {% else %}
+        <p class="moves__empty">Không có mặt hàng nào sắp hết.</p>
+        {% endif %}
       </div>
     </section>
   </div>
 
-  <!-- ===== §04 SƠ ĐỒ KỆ & CÔNG SUẤT KHO ===== -->
-  <section class="card card--racks" id="racks-card" aria-labelledby="racks-h">
-    <header class="card__head">
-      <div>
-        <p class="card__code">§04 · Warehouse capacity</p>
-        <h2 class="card__title" id="racks-h">Sơ đồ kệ &amp; công suất kho {{ warehouse.code }}</h2>
-      </div>
-      <div class="cap-pills">
-        <span class="tag tag--solid mono">{{ cap_used }}/{{ cap_total }} pallet ({{ cap_pct }}%)</span>
-        <span class="cap-pills__free">Còn trống <b>{{ cap_total - cap_used }}</b> vị trí</span>
-      </div>
-    </header>
-
-    <div class="racks-stage" data-racks-stage>
-      <div class="racks" role="group" aria-label="Các khu trong kho. Chọn một khu để lọc giao dịch của khu đó.">
-        {% for z in zones %}
-          {% set pct = (z.used / z.total * 100)|round|int %}
-          <button
-            class="rack{% if pct >= 85 %} rack--high{% endif %}"
-            type="button"
-            data-zone="{{ z.code }}"
-            data-zone-name="{{ z.name }}"
-            data-racks="{{ z.racks }}"
-            data-used="{{ z.used }}"
-            data-total="{{ z.total }}"
-            data-pct="{{ pct }}"
-            data-info="Khu {{ z.code }} ({{ z.name }}): kệ {{ z.racks }}, còn {{ z.total - z.used }} chỗ trống."
-            aria-pressed="false">
-            <span class="rack__top">
-              <b class="rack__code">{{ z.code }}</b>
-              <span class="rack__name" title="{{ z.name }}">{{ z.name }}</span>
-            </span>
-            <span class="rack__count mono">{{ z.used }}/{{ z.total }} · {{ pct }}%{% if pct >= 85 %} · <em>sắp đầy</em>{% endif %}</span>
-            <span class="rack__bar" aria-hidden="true"><span style="width: {{ pct if pct <= 100 else 100 }}%"></span></span>
-          </button>
-        {% endfor %}
-      </div>
-      <div class="rack-tip" data-rack-tip hidden></div>
-    </div>
-
-    <p class="zone-note" data-zone-bar hidden>
-      <span data-zone-note aria-live="polite"></span>
-      <button class="link" type="button" data-zone-clear hidden>Bỏ chọn khu</button>
-    </p>
-  </section>
-
-  <!-- ===== §05 GIAO DỊCH GẦN ĐÂY ===== -->
+  <!-- ===== §04 GIAO DỊCH GẦN ĐÂY ===== -->
   <section class="card card--moves" id="moves-card" aria-labelledby="moves-h" data-moves>
     <header class="card__head">
       <div>
-        <p class="card__code">§05 · Stock movement</p>
-        <h2 class="card__title" id="moves-h">Giao dịch kho gần đây<span class="moves__zone" data-moves-zone></span></h2>
+        <p class="card__code">§04 · Stock movement</p>
+        <h2 class="card__title" id="moves-h">Giao dịch kho gần đây</h2>
       </div>
       <div class="seg" role="group" aria-label="Lọc theo loại giao dịch">
         <button class="seg__btn" type="button" data-type="all" aria-pressed="true">Tất cả</button>
@@ -320,13 +227,13 @@
     <div class="moves-bar">
       <div class="moves-search">
         <svg class="icon icon--sm moves-search__icon" aria-hidden="true"><use href="#i-search"/></svg>
-        <label class="sr-only" for="moves-search-input">Lọc nhanh giao dịch theo tên hàng, mã SKU, mã phiếu hoặc kệ</label>
+        <label class="sr-only" for="moves-search-input">Lọc nhanh giao dịch theo tên hàng, mã sản phẩm hoặc mã phiếu</label>
         <input
           class="moves-search__input"
           id="moves-search-input"
           type="search"
           autocomplete="off"
-          placeholder="Lọc SKU, tên sản phẩm, mã phiếu, vị trí…"
+          placeholder="Lọc mã, tên sản phẩm, mã phiếu…"
           data-moves-search>
         <button class="moves-search__clear" type="button" data-moves-search-clear hidden aria-label="Xoá từ khóa lọc">
           <svg class="icon icon--sm" aria-hidden="true"><use href="#i-close"/></svg>
@@ -336,12 +243,12 @@
       <div class="moves-chips" data-moves-chips></div>
 
       <div class="moves-tools">
-        <span class="moves-count mono" data-moves-count>{{ movements|length }} phiếu</span>
+        <span class="moves-count mono" data-moves-count>{{ movements|length }} dòng</span>
         <button class="tool-btn" type="button" data-density-toggle aria-pressed="false" title="Chuyển mật độ dòng bảng Gọn / Thoáng">
           <svg class="icon icon--sm" aria-hidden="true"><use href="#i-layers"/></svg>
           <span data-density-label>Gọn</span>
         </button>
-        <button class="tool-btn" type="button" data-export-csv title="Xuất danh sách phiếu đang lọc ra CSV">
+        <button class="tool-btn" type="button" data-export-csv title="Xuất các dòng đang lọc ra CSV">
           <svg class="icon icon--sm" aria-hidden="true"><use href="#i-download"/></svg>
           <span>Xuất CSV</span>
         </button>
@@ -364,12 +271,6 @@
               <svg class="icon th-sort__icon" aria-hidden="true"><use href="#i-sort"/></svg>
             </button>
           </th>
-          <th scope="col" class="c-loc" aria-sort="none">
-            <button class="th-sort" type="button" data-sort="loc">
-              <span>Vị trí</span>
-              <svg class="icon th-sort__icon" aria-hidden="true"><use href="#i-sort"/></svg>
-            </button>
-          </th>
           <th scope="col">Mã phiếu</th>
           <th scope="col" class="num" aria-sort="descending">
             <button class="th-sort th-sort--num is-sorted" type="button" data-sort="order">
@@ -381,59 +282,61 @@
         <tbody data-moves-tbody>
           {% for m in movements %}
             {% set t = mv_types[m.type] %}
+            {% set order = m.document.order %}
+            {% set time = m.created_at.strftime('%d/%m %H:%M') %}
             <tr
               tabindex="0"
               data-order="{{ loop.revindex }}"
-              data-type="{{ m.type }}"
-              data-zone="{{ m.loc[0] }}"
-              data-code="{{ m.code }}"
-              data-ref="{{ m.ref }}"
-              data-product="{{ m.product }}"
-              data-sku="{{ m.sku }}"
-              data-loc="{{ m.loc }}"
-              data-qty="{{ m.qty }}"
-              data-time="{{ m.time }}"
-              data-wh="{{ warehouse.code }}">
-              <td class="c-name"><b>{{ m.product }}</b><small class="mono">{{ m.sku }}</small></td>
+              data-type="{{ t.key }}"
+              data-code="{{ m.document.code }}"
+              data-ref="{{ order.code if order else '' }}"
+              data-product="{{ m.product.name }}"
+              data-sku="{{ m.product.code }}"
+              data-qty="{{ m.quantity }}"
+              data-balance="{{ m.balance_after }} {{ m.product.unit }}"
+              data-by="{{ m.creator.full_name }}"
+              data-time="{{ time }}"
+              data-url="{{ url_for('documents.detail', document_id=m.document_id) }}">
+              <td class="c-name"><b>{{ m.product.name }}</b><small class="mono">{{ m.product.code }}</small></td>
               <td class="c-type">
-                <span class="mv mv--{{ m.type }}">
-                  <svg class="icon" aria-hidden="true"><use href="#i-{{ t.icon }}"/></svg>{{ t.label }}<span class="mv__loc"> · {{ m.loc }}</span>
+                <span class="mv mv--{{ t.key }}">
+                  <svg class="icon" aria-hidden="true"><use href="#i-{{ t.icon }}"/></svg>{{ t.label }}
                 </span>
               </td>
-              <td class="c-qty num mono"><b class="qty--{{ m.type }}">{% if m.qty > 0 %}+{{ m.qty }}{% else %}−{{ m.qty|abs }}{% endif %}</b></td>
-              <td class="c-loc mono"><span class="loc-pill">{{ warehouse.code }} · <b>{{ m.loc }}</b></span></td>
-              <td class="c-code mono">{{ m.code }}<small>{{ m.ref }}</small></td>
-              <td class="c-time num mono">{{ m.time }}</td>
+              <td class="c-qty num mono"><b class="qty--{{ t.key }}">{{ '+' if m.quantity > 0 else '−' }}{{ m.quantity|abs }}</b></td>
+              <td class="c-code mono">{{ m.document.code }}{% if order %}<small>{{ order.code }}</small>{% endif %}</td>
+              <td class="c-time num mono">{{ time }}</td>
             </tr>
           {% endfor %}
         </tbody>
       </table>
-      <p class="moves__empty" data-moves-empty hidden>Không có giao dịch nào khớp bộ lọc. <button class="link" type="button" data-moves-reset>Đặt lại toàn bộ bộ lọc</button></p>
+      <p class="moves__empty" data-moves-empty{% if movements %} hidden{% endif %}>
+        {%- if movements %}Không có giao dịch nào khớp bộ lọc. <button class="link" type="button" data-moves-reset>Đặt lại bộ lọc</button>
+        {%- else %}Chưa có giao dịch nào.{% endif %}</p>
     </div>
 
     <div class="card__foot moves-foot">
       <a class="link-arrow" href="/stock-movements">
-        <span>Xem tất cả phiếu biến động</span>
+        <span>Xem tất cả biến động kho</span>
         <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
       </a>
-      <span class="moves-foot__hint">Nhấn vào một dòng để mở phiếu đối chiếu chi tiết</span>
+      <span class="moves-foot__hint">Nhấn vào một dòng để xem chi tiết</span>
     </div>
   </section>
 
-  <!-- ===== §06 LỐI TẮT PHÂN HỆ ===== -->
+  <!-- ===== §05 LỐI TẮT PHÂN HỆ ===== -->
   <nav class="card card--shortcuts" aria-labelledby="sc-title">
     <header class="card__head">
       <div>
-        <p class="card__code">§06 · Modules</p>
+        <p class="card__code">§05 · Modules</p>
         <h2 class="card__title" id="sc-title">Lối tắt phân hệ</h2>
       </div>
-      <span class="shortcuts__hint">7 phân hệ nghiệp vụ kho</span>
     </header>
     <div class="shortcuts">
       <div class="tile tile--intro">
         <span class="card__code">WH-01 · Modules</span>
         <strong class="tile__name">Điều hướng nhanh</strong>
-        <p>7 phân hệ nghiệp vụ chính của kho. Chọn một ô hoặc nhấn <b class="mono">Ctrl K</b> để mở nhanh.</p>
+        <p>Chọn một ô hoặc nhấn <b class="mono">Ctrl K</b> để mở nhanh.</p>
       </div>
       {% for s in shortcuts if current_user.is_admin or not s.admin %}
         <a class="tile{% if s.hot %} tile--hot{% endif %}" href="{{ s.href }}">
@@ -456,12 +359,12 @@
 
 </div>
 
-<!-- ===== NGĂN KÉO ĐỐI CHIẾU VẬN ĐƠN & GHI PHIẾU NHANH (SLIDE-OVER INSPECTOR) ===== -->
+<!-- ===== NGĂN KÉO XEM CHI TIẾT ===== -->
 <div class="drawer-scrim" data-drawer-close hidden></div>
 <aside class="drawer" id="kho-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
   <header class="drawer__head">
     <div class="drawer__meta">
-      <p class="card__code" data-drawer-eyebrow>WH-01 · Inspector</p>
+      <p class="card__code" data-drawer-eyebrow>WH-01</p>
       <h2 class="drawer__title" id="drawer-title" data-drawer-title>Chi tiết phiếu kho</h2>
     </div>
     <button class="icon-btn" type="button" data-drawer-close aria-label="Đóng ngăn chi tiết">

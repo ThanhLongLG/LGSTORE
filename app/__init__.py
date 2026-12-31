@@ -1,7 +1,7 @@
 import os
 
 from flask import Flask, render_template
-from flask_login import login_required
+from flask_login import current_user, login_required
 from app.config import Config
 from app.extensions import db, migrate, login_manager, csrf
 from app.formatting import format_money
@@ -63,12 +63,21 @@ def Create_app(config_class=Config):
     from app.modules.reports import reports_bp
     app.register_blueprint(reports_bp)
 
+    from app.seed import seed_demo
+    app.cli.add_command(seed_demo)
+
+    from app.modules.dashboard import services as dashboard
+
+    @app.context_processor
+    def add_stock_alerts():
+        # Chuông trên thanh đầu trang có ở mọi trang, nên mọi template đều cần biến này
+        return {"stock_alerts": dashboard.low_stock_alerts()} if current_user.is_authenticated else {}
+
     @app.get("/")
     @login_required
     def home():
-        # Trang tổng quan: chỉ render giao diện với dữ liệu mẫu (khai báo trong template).
-        return render_template("index.html", active_page="dashboard", page_title="Tổng quan")
-    
+        return render_template("index.html", **dashboard.overview())
+
     @app.errorhandler(403)
     def forbidden(error):
         # NFR-02: abort(403) ở bất kỳ đâu trong app đều hiện trang này

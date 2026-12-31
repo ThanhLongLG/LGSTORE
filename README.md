@@ -23,7 +23,7 @@ Currently in **phase 1 (MVP)**.
 |---|---|
 | Staff login (email or username), two roles: `admin` / `staff` | ✅ Done |
 | Admin account creation via `flask auth create-admin` | ✅ Done |
-| UI: dashboard (sample data), login page, light/dark theme | ✅ Done |
+| UI: dashboard, login page, light/dark theme | ✅ Done |
 | Remove sign-up and forgot-password forms from the login page (admins create accounts) | ✅ Done |
 | Staff and accounts: add staff (creates the account), roles, lock, resign, password reset | ✅ Done |
 | Activity log (admin only) | ✅ Done |
@@ -100,6 +100,8 @@ flask auth create-admin
 ```
 
 `create-admin` prompts for a username, email, full name and password (at least 8 characters).
+
+Optional, for development only: `flask seed-demo` adds 45 days of sample products, orders and vouchers. It keeps existing data, but there is no command to remove the sample data afterwards.
 
 ### 5. Run the app
 

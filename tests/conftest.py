@@ -9,7 +9,7 @@ from app.config import TestConfig
 from app.extensions import db
 from app.modules.auth.models import User
 from app.modules.categories.models import Category
-from app.modules.documents.models import StockDocument, StockDocumentLine
+from app.modules.documents.models import StockDocument, StockDocumentLine, StockMovement
 from app.modules.orders.models import Order, OrderLine
 from app.modules.products.models import Product
 from app.modules.suppliers.models import Supplier
@@ -211,6 +211,29 @@ def make_document(app):
             db.session.commit()
             return document.id
     return _make_document
+
+
+@pytest.fixture
+def make_movement(app, make_document):
+    """Trả về một hàm ghi một dòng thẻ kho kèm phiếu đã duyệt của nó, vd:
+    make_movement(product_id, user_id, warehouse_id, "import", 20, datetime(2025, 12, 5)).
+
+    Không làm đổi bảng stocks. Phiếu luôn là phiếu điều chỉnh, trừ khi có supplier_id hoặc sales_order_id.
+    """
+    numbers = iter(range(1, 1000))
+
+    def _make_movement(product_id, user_id, warehouse_id, movement_type, quantity, created_at=None, **fields):
+        document_id = make_document(
+            f"PK-{next(numbers):04}", user_id, warehouse_id, {product_id: (abs(quantity), None)},
+            status="approved", **fields)
+        with app.app_context():
+            db.session.add(StockMovement(
+                product_id=product_id, warehouse_id=warehouse_id, document_id=document_id, type=movement_type,
+                quantity=quantity, balance_after=100, created_by=user_id, created_at=created_at,
+            ))
+            db.session.commit()
+        return document_id
+    return _make_movement
 
 
 @pytest.fixture

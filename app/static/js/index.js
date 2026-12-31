@@ -1,13 +1,10 @@
 /* =====================================================================
    index.js · Trang tổng quan KHO.CTRL
-   1. Drill-down thẻ KPI, điều hướng cảnh báo & đồng bộ sự kiện toàn cục
-   2. Sơ đồ kệ tương tác + Tooltip công suất trực tiếp theo từng khu
-   3. Bảng giao dịch: lọc đa chiều (Khu + Loại + Từ khóa không dấu),
-      chip bộ lọc, sắp xếp cột, mật độ dòng Gọn/Thoáng & xuất CSV chuẩn UTF-8
-   4. Ngăn kéo trượt Waybill Inspector (Xem chi tiết phiếu, xử lý cảnh báo,
-      ghi phiếu biến động nhanh thêm trực tiếp vào bảng)
-   5. Biểu đồ SVG đa chế độ (Đường vùng Spline / Cột đôi) + bật/tắt chuỗi
-   6. Đăng ký dữ liệu kho động vào Command Palette (Ctrl+K)
+   1. Bảng giao dịch: lọc theo loại và từ khóa không dấu, sắp xếp cột, mật độ dòng, xuất CSV
+   2. Ngăn kéo xem chi tiết một giao dịch hoặc một mặt hàng sắp hết
+   3. Thẻ KPI cuộn tới phần tương ứng
+   4. Biểu đồ SVG nhập xuất (đường / cột), bật tắt từng chuỗi
+   5. Thêm lệnh vào bảng lệnh (Ctrl+K)
    ===================================================================== */
 (function () {
   'use strict';
@@ -40,25 +37,18 @@
     flashCard(card);
   }
 
-  /* ---------- 2. BẢNG GIAO DỊCH, SƠ ĐỒ KỆ, BỘ LỌC & XUẤT CSV (§04 + §05) ---------- */
+  /* ---------- 1. BẢNG GIAO DỊCH, BỘ LỌC & XUẤT CSV (§04) ---------- */
   var movesSec = $('[data-moves]');
   var tbody = $('[data-moves-tbody]', movesSec);
   var tableEl = $('[data-moves-table]', movesSec);
-  var racksWrap = $('.racks');
-  var racksStage = $('[data-racks-stage]');
-  var rackTip = $('[data-rack-tip]');
-  var zoneNote = $('[data-zone-note]');
-  var zoneClearBtn = $('[data-zone-clear]');
-  var defaultZoneNote = zoneNote ? zoneNote.textContent : '';
 
   var MV_META = {
-    in:  { label: 'Nhập', icon: 'in', refPrefix: 'PO-' },
-    out: { label: 'Xuất', icon: 'out', refPrefix: 'SO-' },
-    adj: { label: 'Điều chỉnh', icon: 'adjust', refPrefix: 'KK-' }
+    in:  { label: 'Nhập', icon: 'in' },
+    out: { label: 'Xuất', icon: 'out' },
+    adj: { label: 'Điều chỉnh', icon: 'adjust' }
   };
 
   var filterState = {
-    zone: null,
     type: 'all',
     query: '',
     sortKey: 'order',
@@ -69,31 +59,20 @@
     return tbody ? $$('tr', tbody) : [];
   }
 
-  function countZoneMoves(zoneCode) {
-    var c = 0;
-    getRows().forEach(function (r) { if (r.dataset.zone === zoneCode) c++; });
-    return c;
-  }
-
   function applyMovesFilter() {
     if (!movesSec || !tbody) return;
     var rows = getRows();
-    var rackBtns = $$('.rack');
     var typeBtns = $$('button[data-type]', movesSec);
     var searchInput = $('[data-moves-search]', movesSec);
     var searchClear = $('[data-moves-search-clear]', movesSec);
     var chipsBox = $('[data-moves-chips]', movesSec);
     var countEl = $('[data-moves-count]', movesSec);
     var emptyEl = $('[data-moves-empty]', movesSec);
-    var zoneTitleEl = $('[data-moves-zone]', movesSec);
 
     var qNorm = ui.normalizeVN(filterState.query);
-    var shown = 0, inZone = 0;
-    var info = defaultZoneNote;
+    var shown = 0;
 
     rows.forEach(function (r) {
-      var matchZone = !filterState.zone || r.dataset.zone === filterState.zone;
-      if (matchZone) inZone++;
       var matchType = filterState.type === 'all' || r.dataset.type === filterState.type;
       var matchQuery = true;
       if (qNorm) {
@@ -101,49 +80,31 @@
           (r.dataset.product || '') + ' ' +
           (r.dataset.sku || '') + ' ' +
           (r.dataset.code || '') + ' ' +
-          (r.dataset.ref || '') + ' ' +
-          (r.dataset.loc || '')
+          (r.dataset.ref || '')
         );
         matchQuery = qNorm.split(/\s+/).every(function (tok) { return hay.indexOf(tok) > -1; });
       }
-      var ok = matchZone && matchType && matchQuery;
+      var ok = matchType && matchQuery;
       r.hidden = !ok;
       if (ok) shown++;
-    });
-
-    rackBtns.forEach(function (b) {
-      var on = b.dataset.zone === filterState.zone;
-      b.setAttribute('aria-pressed', String(on));
-      if (on) {
-        info = b.dataset.info + (inZone ? ' Có ' + inZone + ' giao dịch gần đây ở bảng bên dưới.' : ' Chưa có giao dịch gần đây.');
-      }
     });
 
     typeBtns.forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.type === filterState.type));
     });
 
-    var zoneBar = $('[data-zone-bar]');
-    if (racksWrap) racksWrap.classList.toggle('has-pick', !!filterState.zone);
-    if (zoneBar) zoneBar.hidden = !filterState.zone;
-    if (zoneNote) zoneNote.textContent = info;
-    if (zoneClearBtn) zoneClearBtn.hidden = !filterState.zone;
-    if (zoneTitleEl) zoneTitleEl.textContent = filterState.zone ? ' · Khu ' + filterState.zone : '';
     if (searchClear) searchClear.hidden = !filterState.query;
     if (searchInput && searchInput.value !== filterState.query) searchInput.value = filterState.query;
     if (countEl) {
       countEl.textContent = shown === rows.length
-        ? rows.length + ' phiếu'
-        : shown + '/' + rows.length + ' phiếu';
+        ? rows.length + ' dòng'
+        : shown + '/' + rows.length + ' dòng';
     }
     if (emptyEl) emptyEl.hidden = shown > 0;
 
     // Vẽ chip bộ lọc đang bật
     if (chipsBox) {
       var chipsHtml = '';
-      if (filterState.zone) {
-        chipsHtml += '<button class="filter-chip" type="button" data-chip-clear="zone"><span>Khu ' + ui.escapeHtml(filterState.zone) + '</span><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>';
-      }
       if (filterState.type !== 'all') {
         var tLabel = (MV_META[filterState.type] && MV_META[filterState.type].label) || filterState.type;
         chipsHtml += '<button class="filter-chip" type="button" data-chip-clear="type"><span>Loại: ' + ui.escapeHtml(tLabel) + '</span><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>';
@@ -195,7 +156,7 @@
       ui.toast('Không có dòng giao dịch nào để xuất CSV.', 'warn');
       return;
     }
-    var lines = [['Mã phiếu', 'Tham chiếu', 'Nghiệp vụ', 'Sản phẩm', 'Mã SKU', 'Kho', 'Vị trí', 'Số lượng', 'Thời điểm']];
+    var lines = [['Mã phiếu', 'Mã đơn', 'Loại', 'Sản phẩm', 'Mã sản phẩm', 'Số lượng', 'Tồn sau đó', 'Thời điểm']];
     visible.forEach(function (r) {
       var t = (MV_META[r.dataset.type] && MV_META[r.dataset.type].label) || r.dataset.type;
       lines.push([
@@ -204,9 +165,8 @@
         t,
         r.dataset.product || '',
         r.dataset.sku || '',
-        r.dataset.wh || whCode,
-        r.dataset.loc || '',
         r.dataset.qty || '0',
+        r.dataset.balance || '',
         r.dataset.time || ''
       ]);
     });
@@ -221,73 +181,12 @@
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = 'kho-ctrl-giao-dich' + (filterState.zone ? '-khu-' + filterState.zone : '') + '.csv';
+    a.download = 'kho-ctrl-giao-dich.csv';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(url); }, 400);
-    ui.toast('Đã xuất ' + visible.length + ' phiếu giao dịch ra file CSV.', 'ok');
-  }
-
-  /* Khởi tạo tương tác Sơ đồ kệ + Tooltip công suất */
-  if (racksWrap) {
-    var rackBtns = $$('.rack', racksWrap);
-
-    function showRackTip(btn) {
-      if (!rackTip || !racksStage || window.innerWidth < 768) return;
-      var z = btn.dataset.zone;
-      var name = btn.dataset.zoneName || '';
-      var racks = btn.dataset.racks || '';
-      var used = +btn.dataset.used || 0;
-      var total = +btn.dataset.total || 1;
-      var pct = +btn.dataset.pct || Math.round((used / total) * 100);
-      var free = Math.max(0, total - used);
-      var mCount = countZoneMoves(z);
-
-      rackTip.innerHTML =
-        '<div class="rack-tip__head"><span>Khu ' + ui.escapeHtml(z) + ' · ' + ui.escapeHtml(name) + '</span><span class="mono">' + pct + '%</span></div>' +
-        '<div class="rack-tip__bar' + (pct >= 85 ? ' is-high' : '') + '"><span style="width:' + Math.min(100, pct) + '%"></span></div>' +
-        '<div class="rack-tip__row"><span>Dãy kệ</span><b>' + ui.escapeHtml(racks) + '</b></div>' +
-        '<div class="rack-tip__row"><span>Đã xếp / Tổng</span><b>' + used + '/' + total + ' PL</b></div>' +
-        '<div class="rack-tip__row"><span>Vị trí trống</span><b>' + free + ' ô</b></div>' +
-        '<div class="rack-tip__row"><span>Phiếu gần đây</span><b>' + mCount + ' phiếu</b></div>';
-      rackTip.hidden = false;
-
-      var stageRect = racksStage.getBoundingClientRect();
-      var btnRect = btn.getBoundingClientRect();
-      var tipW = rackTip.offsetWidth || 224;
-      var cx = (btnRect.left - stageRect.left) + btnRect.width / 2;
-      var clampedX = Math.max(tipW / 2 + 8, Math.min(stageRect.width - tipW / 2 - 8, cx));
-      var topY = btnRect.top - stageRect.top;
-      rackTip.style.left = clampedX + 'px';
-      rackTip.style.top = topY + 'px';
-    }
-
-    function hideRackTip() {
-      if (rackTip) rackTip.hidden = true;
-    }
-
-    rackBtns.forEach(function (b) {
-      b.addEventListener('click', function () {
-        filterState.zone = filterState.zone === b.dataset.zone ? null : b.dataset.zone;
-        applyMovesFilter();
-      });
-      b.addEventListener('pointerenter', function (e) {
-        if (e.pointerType === 'mouse') showRackTip(b);
-      });
-      b.addEventListener('pointerleave', hideRackTip);
-      b.addEventListener('focus', function () { showRackTip(b); });
-      b.addEventListener('blur', hideRackTip);
-    });
-  }
-
-  if (zoneClearBtn) {
-    zoneClearBtn.addEventListener('click', function () {
-      filterState.zone = null;
-      applyMovesFilter();
-      var firstRack = $('.rack');
-      if (firstRack) firstRack.focus();
-    });
+    ui.toast('Đã xuất ' + visible.length + ' dòng ra file CSV.', 'ok');
   }
 
   if (movesSec) {
@@ -320,8 +219,7 @@
         var chip = e.target.closest('[data-chip-clear]');
         if (!chip) return;
         var kind = chip.dataset.chipClear;
-        if (kind === 'zone') filterState.zone = null;
-        else if (kind === 'type') filterState.type = 'all';
+        if (kind === 'type') filterState.type = 'all';
         else if (kind === 'query') filterState.query = '';
         applyMovesFilter();
       });
@@ -330,7 +228,6 @@
     var resetBtn = $('[data-moves-reset]', movesSec);
     if (resetBtn) {
       resetBtn.addEventListener('click', function () {
-        filterState.zone = null;
         filterState.type = 'all';
         filterState.query = '';
         applyMovesFilter();
@@ -368,7 +265,7 @@
     if (exportBtn) exportBtn.addEventListener('click', exportVisibleCsv);
   }
 
-  /* ---------- 3. NGĂN KÉO ĐỐI CHIẾU VẬN ĐƠN & GHI PHIẾU NHANH (DRAWER) ---------- */
+  /* ---------- 2. NGĂN KÉO XEM CHI TIẾT (DRAWER) ---------- */
   var drawer = document.getElementById('kho-drawer');
   var drawerScrim = $('.drawer-scrim');
   var drawerEyebrow = $('[data-drawer-eyebrow]', drawer);
@@ -382,7 +279,7 @@
     var wasHidden = drawer.hidden;
     if (wasHidden) drawerLastFocus = document.activeElement;
 
-    if (drawerEyebrow) drawerEyebrow.textContent = opts.eyebrow || (whCode + ' · Inspector');
+    if (drawerEyebrow) drawerEyebrow.textContent = opts.eyebrow || whCode;
     if (drawerTitle) drawerTitle.textContent = opts.title || 'Chi tiết phiếu kho';
     if (drawerBody) drawerBody.innerHTML = opts.bodyHtml || '';
     if (drawerFoot) drawerFoot.innerHTML = opts.footHtml || '';
@@ -459,7 +356,6 @@
     var meta = MV_META[d.type] || MV_META.in;
     var qtyNum = parseInt(d.qty || '0', 10);
     var qtyStr = (qtyNum > 0 ? '+' : '−') + fmt.format(Math.abs(qtyNum));
-    var zoneCode = (d.loc || 'A')[0];
 
     var bodyHtml =
       '<div class="wb-ticket">' +
@@ -475,31 +371,25 @@
           '<button class="copy-pill" type="button" data-copy-val="' + ui.escapeHtml(d.code) + '" data-copy-lbl="mã phiếu">' +
             '<span>' + ui.escapeHtml(d.code) + '</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>' +
           '</button>' +
-          '<button class="copy-pill" type="button" data-copy-val="' + ui.escapeHtml(d.sku) + '" data-copy-lbl="mã SKU">' +
+          '<button class="copy-pill" type="button" data-copy-val="' + ui.escapeHtml(d.sku) + '" data-copy-lbl="mã sản phẩm">' +
             '<span>' + ui.escapeHtml(d.sku) + '</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>' +
           '</button>' +
         '</div>' +
       '</div>' +
       '<dl class="wb-grid">' +
-        '<div><dt>Chứng từ gốc</dt><dd class="mono">' + ui.escapeHtml(d.ref) + '</dd></div>' +
-        '<div><dt>Vị trí kệ</dt><dd class="mono">' + ui.escapeHtml(d.wh || whCode) + ' · ' + ui.escapeHtml(d.loc) + '</dd></div>' +
-        '<div><dt>Thời điểm ghi sổ</dt><dd class="mono">' + ui.escapeHtml(d.time) + '</dd></div>' +
-        '<div><dt>Nhân sự xác nhận</dt><dd class="mono">OP-01 · Ca 02</dd></div>' +
-      '</dl>' +
-      '<div class="wb-steps">' +
-        '<p class="wb-steps__head">Luồng xử lý phiếu</p>' +
-        '<div class="wb-step"><span class="wb-step__dot"></span><div><b>Lập phiếu theo chứng từ ' + ui.escapeHtml(d.ref) + '</b><small>Phiếu ở trạng thái Chờ duyệt, chưa đổi tồn kho</small></div></div>' +
-        '<div class="wb-step"><span class="wb-step__dot"></span><div><b>Quản lý kho duyệt phiếu</b><small>Tồn kho chỉ thay đổi khi phiếu được duyệt</small></div></div>' +
-        '<div class="wb-step"><span class="wb-step__dot"></span><div><b>Ghi biến động kho ' + ui.escapeHtml(d.code) + '</b><small>' + qtyStr + ' đơn vị tại kệ ' + ui.escapeHtml(d.loc) + ' (' + ui.escapeHtml(d.wh || whCode) + '); chỉ xem, không sửa</small></div></div>' +
-      '</div>';
+        '<div><dt>Theo đơn</dt><dd class="mono">' + ui.escapeHtml(d.ref || 'Không có') + '</dd></div>' +
+        '<div><dt>Tồn sau đó</dt><dd class="mono">' + ui.escapeHtml(d.balance) + '</dd></div>' +
+        '<div><dt>Thời điểm duyệt</dt><dd class="mono">' + ui.escapeHtml(d.time) + '</dd></div>' +
+        '<div><dt>Người duyệt</dt><dd>' + ui.escapeHtml(d.by) + '</dd></div>' +
+      '</dl>';
 
     var footHtml =
-      '<button class="btn btn--ghost" type="button" data-drawer-filter-zone="' + ui.escapeHtml(zoneCode) + '">Lọc riêng Khu ' + ui.escapeHtml(zoneCode) + '</button>' +
-      '<button class="btn btn--primary" type="button" data-drawer-close-btn>Đóng</button>';
+      '<button class="btn btn--ghost" type="button" data-drawer-close-btn>Đóng</button>' +
+      '<a class="btn btn--primary" href="' + ui.escapeHtml(d.url) + '">Mở phiếu</a>';
 
     openDrawer({
-      eyebrow: (d.wh || whCode) + ' · Phiếu ' + d.code,
-      title: 'Đối chiếu biến động kho',
+      eyebrow: whCode + ' · Phiếu ' + d.code,
+      title: 'Chi tiết biến động kho',
       bodyHtml: bodyHtml,
       footHtml: footHtml,
       onMount: function (rootEl) {
@@ -508,17 +398,6 @@
             ui.copyText(btn.dataset.copyVal, btn.dataset.copyLbl);
           });
         });
-        var fz = $('[data-drawer-filter-zone]', rootEl);
-        if (fz) {
-          fz.addEventListener('click', function () {
-            var z = fz.dataset.drawerFilterZone;
-            closeDrawer(false);
-            filterState.zone = z;
-            applyMovesFilter();
-            scrollToCard(document.getElementById('moves-card'));
-            ui.toast('Đang lọc bảng giao dịch theo Khu ' + z + '.', 'ok');
-          });
-        }
         var cb = $('[data-drawer-close-btn]', rootEl);
         if (cb) cb.addEventListener('click', function () { closeDrawer(true); });
       }
@@ -527,197 +406,46 @@
 
   function openAlertDrawer(itemEl) {
     if (!itemEl) return;
-    var kind = itemEl.dataset.alertItem;
-    var sku = itemEl.dataset.sku || '';
-    var name = itemEl.dataset.name || '';
-
-    if (kind === 'low') {
-      var qty = parseInt(itemEl.dataset.qty || '0', 10);
-      var min = parseInt(itemEl.dataset.min || '0', 10);
-      var unit = itemEl.dataset.unit || 'đơn vị';
-      var suggest = Math.max(min - qty, Math.ceil(min * 0.5));
-
-      openDrawer({
-        eyebrow: 'Cảnh báo định mức tồn · ' + sku,
-        title: name,
-        bodyHtml:
-          '<div class="wb-ticket">' +
-            '<div class="wb-ticket__top">' +
-              '<span class="tag ' + (qty === 0 ? 'tag--danger' : 'tag--warn') + '">' + (qty === 0 ? 'Đã hết hàng trong kho' : 'Chạm ngưỡng tối thiểu') + '</span>' +
-              '<span class="wb-ticket__barcode" aria-hidden="true"></span>' +
-            '</div>' +
-            '<div class="wb-ticket__main">' +
-              '<strong class="wb-ticket__name">Tồn hiện tại: ' + qty + ' ' + ui.escapeHtml(unit) + '</strong>' +
-              '<span class="wb-ticket__qty mono qty--in">+' + suggest + '</span>' +
-            '</div>' +
-            '<div class="copy-row">' +
-              '<button class="copy-pill" type="button" data-copy-val="' + ui.escapeHtml(sku) + '" data-copy-lbl="mã SKU">' +
-                '<span>' + ui.escapeHtml(sku) + '</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>' +
-              '</button>' +
-            '</div>' +
-          '</div>' +
-          '<dl class="wb-grid">' +
-            '<div><dt>Định mức tối thiểu</dt><dd class="mono">' + min + ' ' + ui.escapeHtml(unit) + '</dd></div>' +
-            '<div><dt>Đề xuất nhập bù</dt><dd class="mono">+' + suggest + ' ' + ui.escapeHtml(unit) + '</dd></div>' +
-            '<div><dt>Kho áp dụng</dt><dd class="mono">' + ui.escapeHtml(whCode) + '</dd></div>' +
-            '<div><dt>Mức ưu tiên</dt><dd>' + (qty === 0 ? 'Khẩn cấp (P1)' : 'Trong ca (P2)') + '</dd></div>' +
-          '</dl>',
-        footHtml:
-          '<button class="btn btn--ghost" type="button" data-drawer-close-btn>Để sau</button>' +
-          '<button class="btn btn--primary" type="button" data-alert-create-po>' +
-            '<svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"/></svg>' +
-            '<span>Lập phiếu nhập bù</span>' +
-          '</button>',
-        onMount: function (rootEl) {
-          $$('[data-copy-val]', rootEl).forEach(function (b) {
-            b.addEventListener('click', function () { ui.copyText(b.dataset.copyVal, b.dataset.copyLbl); });
-          });
-          var cb = $('[data-drawer-close-btn]', rootEl);
-          if (cb) cb.addEventListener('click', function () { closeDrawer(true); });
-          var poBtn = $('[data-alert-create-po]', rootEl);
-          if (poBtn) {
-            poBtn.addEventListener('click', function () {
-              openQuickVoucherDrawer({
-                type: 'in',
-                product: name,
-                sku: sku,
-                qty: suggest
-              });
-            });
-          }
-        }
-      });
-    }
-  }
-
-  /* Lập phiếu kho.
-     BR-03: tồn kho chỉ đổi khi phiếu được duyệt, nên form này KHÔNG thêm dòng vào bảng
-     biến động. Khi làm UC-01, form sẽ gửi lên route lập phiếu và phiếu lưu ở trạng thái
-     "Chờ duyệt"; hiện chưa có backend nên chỉ kiểm tra dữ liệu rồi báo chưa lưu.
-     BR-27: chỉ Manager (admin) được lập phiếu điều chỉnh (data-can-adjust do server truyền). */
-  var canAdjust = !!(dashEl && dashEl.dataset.canAdjust === 'true');
-
-  function openQuickVoucherDrawer(prefill) {
-    var pf = prefill || {};
-    var initType = pf.type || 'in';
-    if (initType === 'adj' && !canAdjust) initType = 'in';
-    var locs = ['A-02', 'A-05', 'B-01', 'B-02', 'C-04', 'D-01', 'E-01'];
+    var d = itemEl.dataset;
+    var qty = parseInt(d.qty || '0', 10);
+    var min = parseInt(d.min || '0', 10);
+    var unit = ui.escapeHtml(d.unit);
+    var sku = ui.escapeHtml(d.sku);
 
     openDrawer({
-      eyebrow: whCode + ' · Phiếu mới',
-      title: 'Lập phiếu kho',
+      eyebrow: 'Hàng sắp hết · ' + d.sku,
+      title: d.name,
       bodyHtml:
-        '<form class="quick-form" id="quick-voucher-form" novalidate>' +
-          '<div class="field">' +
-            '<label class="field__label" for="qv-type">Loại phiếu</label>' +
-            '<select class="quick-select" id="qv-type" name="type">' +
-              '<option value="in" data-icon="i-in"' + (initType === 'in' ? ' selected' : '') + '>Phiếu nhập (+)</option>' +
-              '<option value="out" data-icon="i-out"' + (initType === 'out' ? ' selected' : '') + '>Phiếu xuất (−)</option>' +
-              (canAdjust
-                ? '<option value="adj" data-icon="i-adjust"' + (initType === 'adj' ? ' selected' : '') + '>Phiếu điều chỉnh (±)</option>'
-                : '') +
-            '</select>' +
+        '<div class="wb-ticket">' +
+          '<div class="wb-ticket__top">' +
+            '<span class="tag tag--danger">' + (qty === 0 ? 'Đã hết hàng' : 'Dưới mức tối thiểu') + '</span>' +
+            '<span class="wb-ticket__barcode" aria-hidden="true"></span>' +
           '</div>' +
-          '<div class="field">' +
-            '<label class="field__label" for="qv-product">Tên sản phẩm</label>' +
-            '<div class="field__control"><input class="field__input" id="qv-product" name="product" type="text" data-drawer-autofocus placeholder="Ví dụ: Gạo ST25 túi 5kg" value="' + ui.escapeHtml(pf.product || '') + '" required></div>' +
+          '<div class="wb-ticket__main">' +
+            '<strong class="wb-ticket__name">Tồn hiện tại: ' + fmt.format(qty) + ' ' + unit + '</strong>' +
           '</div>' +
-          '<div class="quick-form__row">' +
-            '<div class="field">' +
-              '<label class="field__label" for="qv-sku">Mã SKU</label>' +
-              '<div class="field__control"><input class="field__input mono" id="qv-sku" name="sku" type="text" placeholder="SKU-TP-0142" value="' + ui.escapeHtml(pf.sku || '') + '" required></div>' +
-            '</div>' +
-            '<div class="field">' +
-              '<label class="field__label" for="qv-loc">Vị trí kệ</label>' +
-              '<select class="quick-select mono" id="qv-loc" name="loc">' +
-                locs.map(function (loc) {
-                  return '<option value="' + loc + '"' + (pf.loc === loc ? ' selected' : '') + '>' + loc + '</option>';
-                }).join('') +
-              '</select>' +
-            '</div>' +
+          '<div class="copy-row">' +
+            '<button class="copy-pill" type="button" data-copy-val="' + sku + '" data-copy-lbl="mã sản phẩm">' +
+              '<span>' + sku + '</span><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>' +
+            '</button>' +
           '</div>' +
-          '<div class="quick-form__row">' +
-            '<div class="field">' +
-              '<label class="field__label" for="qv-qty" data-qv-qty-label>Số lượng</label>' +
-              '<div class="field__control"><input class="field__input mono" id="qv-qty" name="qty" type="number" step="1" value="' + ui.escapeHtml(pf.qty || '') + '" required></div>' +
-            '</div>' +
-            '<div class="field" data-qv-ref-field>' +
-              '<label class="field__label" for="qv-ref">Đơn mua / đơn bán</label>' +
-              '<div class="field__control"><input class="field__input mono" id="qv-ref" name="ref" type="text" placeholder="PO-0091 / SO-1520" value="' + ui.escapeHtml(pf.ref || '') + '"></div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="field" data-qv-reason-field hidden>' +
-            '<label class="field__label" for="qv-reason">Lý do điều chỉnh</label>' +
-            '<div class="field__control"><input class="field__input" id="qv-reason" name="reason" type="text" placeholder="Ví dụ: hàng hỏng khi kiểm kê"></div>' +
-          '</div>' +
-          '<p class="field__msg" data-qv-hint></p>' +
-          '<p class="field__msg" data-qv-err></p>' +
-        '</form>',
+        '</div>' +
+        '<dl class="wb-grid">' +
+          '<div><dt>Mức tối thiểu</dt><dd class="mono">' + fmt.format(min) + ' ' + unit + '</dd></div>' +
+          '<div><dt>Còn thiếu</dt><dd class="mono">' + fmt.format(min - qty) + ' ' + unit + '</dd></div>' +
+        '</dl>',
       footHtml:
-        '<button class="btn btn--ghost" type="button" data-drawer-close-btn>Huỷ</button>' +
-        '<button class="btn btn--primary" type="submit" form="quick-voucher-form">' +
-          '<svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>' +
-          '<span>Lưu phiếu (chờ duyệt)</span>' +
-        '</button>',
+        '<a class="btn btn--ghost" href="' + ui.escapeHtml(d.url) + '">Xem sản phẩm</a>' +
+        '<a class="btn btn--primary" href="' + ui.escapeHtml(dashEl.dataset.purchaseUrl) + '">Tạo đơn mua</a>',
       onMount: function (rootEl) {
-        var form = $('#quick-voucher-form', rootEl);
-        var typeSel = $('#qv-type', rootEl);
-        var qtyInp = $('#qv-qty', rootEl);
-        var refField = $('[data-qv-ref-field]', rootEl);
-        var reasonField = $('[data-qv-reason-field]', rootEl);
-        var qtyLabel = $('[data-qv-qty-label]', rootEl);
-        var hintEl = $('[data-qv-hint]', rootEl);
-        var errEl = $('[data-qv-err]', rootEl);
-        var cb = $('[data-drawer-close-btn]', rootEl);
-        if (cb) cb.addEventListener('click', function () { closeDrawer(true); });
-
-        $$('select.quick-select', rootEl).forEach(ui.enhanceSelect);
-
-        // Đổi loại phiếu thì đổi các ô theo quy tắc của loại đó
-        function syncType() {
-          var t = typeSel.value;
-          var isAdj = t === 'adj';
-          refField.hidden = isAdj;
-          reasonField.hidden = !isAdj;
-          // BR-27: điều chỉnh nhập số dương để tăng, số âm để giảm
-          qtyInp.min = isAdj ? '' : '1';
-          qtyLabel.textContent = isAdj ? 'Số lượng (+ tăng / − giảm)' : 'Số lượng';
-          hintEl.textContent = t === 'out'
-            ? 'Phiếu xuất lập theo đơn bán đã duyệt và xuất đủ số lượng trên đơn (BR-24).'
-            : t === 'in'
-              ? 'Có đơn mua đã duyệt thì ghi mã đơn; không có thì để trống.'
-              : '';
-        }
-        typeSel.addEventListener('change', syncType);
-        syncType();
-
-        form.addEventListener('submit', function (e) {
-          e.preventDefault();
-          var type = typeSel.value;
-          var prod = form.product.value.trim();
-          var sku = form.sku.value.trim();
-          var qty = parseInt(form.qty.value, 10);
-          var ref = form.ref.value.trim();
-          var reason = form.reason.value.trim();
-          var msg = '';
-
-          if (type === 'adj' && !canAdjust) msg = 'Chỉ quản lý kho được lập phiếu điều chỉnh.';
-          else if (!prod || !sku) msg = 'Nhập đủ tên sản phẩm và mã SKU.';
-          else if (!qty) msg = 'Số lượng phải khác 0.';
-          else if (type !== 'adj' && qty < 0) msg = 'Số lượng phải lớn hơn 0.';
-          else if (type === 'out' && !ref) msg = 'Phiếu xuất phải ghi mã đơn bán.';
-          else if (type === 'adj' && !reason) msg = 'Phiếu điều chỉnh bắt buộc ghi lý do.';
-          errEl.textContent = msg;
-          if (msg) return;
-
-          closeDrawer(true);
-          ui.toast('Chưa lưu: chức năng lập phiếu đang phát triển. Phiếu sẽ ở trạng thái Chờ duyệt, tồn kho chỉ đổi khi được duyệt.', 'warn');
+        $$('[data-copy-val]', rootEl).forEach(function (b) {
+          b.addEventListener('click', function () { ui.copyText(b.dataset.copyVal, b.dataset.copyLbl); });
         });
       }
     });
   }
 
-  /* Gắn sự kiện click / Enter trên bảng giao dịch & danh sách cảnh báo & nút Lập phiếu */
+  /* Gắn sự kiện click / Enter trên bảng giao dịch & danh sách cảnh báo */
   if (tbody) {
     tbody.addEventListener('click', function (e) {
       if (e.target.closest('a, button, input, label')) return;
@@ -744,18 +472,12 @@
     });
   });
 
-  $$('[data-open-quick-voucher]').forEach(function (btn) {
-    btn.addEventListener('click', function () { openQuickVoucherDrawer(); });
-  });
-
-  /* ---------- 4. DRILL-DOWN THẺ KPI & SỰ KIỆN TỪ TOPBAR ---------- */
+  /* ---------- 3. THẺ KPI CUỘN TỚI PHẦN TƯƠNG ỨNG ---------- */
   function handleJump(targetKey) {
     if (targetKey === 'low') {
       scrollToCard(document.getElementById('alerts-card'));
-    } else if (targetKey === 'moves') {
-      scrollToCard(document.getElementById('moves-card'));
-    } else if (targetKey === 'racks') {
-      scrollToCard(document.getElementById('racks-card'));
+    } else if (targetKey === 'flow') {
+      scrollToCard(document.getElementById('flow-card'));
     }
   }
 
@@ -769,18 +491,7 @@
     });
   });
 
-  window.addEventListener('kho:goto-alert', function (e) {
-    handleJump((e.detail && e.detail.tab) || 'low');
-  });
-  window.addEventListener('kho:filter-zone', function (e) {
-    var z = e.detail && e.detail.zone;
-    if (!z) return;
-    filterState.zone = z;
-    applyMovesFilter();
-    if (e.detail.scroll) scrollToCard(document.getElementById('racks-card'));
-  });
-
-  /* ---------- 5. BIỂU ĐỒ SVG ĐA CHẾ ĐỘ (ĐƯỜNG VÙNG SPLINE & CỘT ĐÔI) ---------- */
+  /* ---------- 4. BIỂU ĐỒ SVG ĐA CHẾ ĐỘ (ĐƯỜNG VÙNG SPLINE & CỘT ĐÔI) ---------- */
   var chartApi = null;
 
   function initFlowChart() {
@@ -1174,7 +885,7 @@
     };
   }
 
-  /* ---------- 6. ĐĂNG KÝ DỮ LIỆU ĐỘNG VÀO COMMAND PALETTE (Ctrl+K) ---------- */
+  /* ---------- 5. ĐĂNG KÝ DỮ LIỆU ĐỘNG VÀO COMMAND PALETTE (Ctrl+K) ---------- */
   if (window.KhoUI && window.KhoUI.registerCommands) {
     window.KhoUI.registerCommands(function () {
       var cmds = [];
@@ -1182,11 +893,11 @@
       cmds.push({
         group: 'Thao tác nhanh',
         icon: 'plus',
-        title: 'Lập phiếu kho',
-        sub: canAdjust ? 'Phiếu nhập / xuất / điều chỉnh, lưu ở trạng thái Chờ duyệt' : 'Phiếu nhập / xuất, lưu ở trạng thái Chờ duyệt',
+        title: 'Lập phiếu nhập kho',
+        sub: 'Phiếu ở trạng thái Chờ duyệt, tồn kho chỉ đổi khi được duyệt',
         tag: 'Phiếu kho',
-        keywords: 'tao phieu ghi phieu nhap xuat dieu chinh po so kk',
-        run: function () { openQuickVoucherDrawer(); }
+        keywords: 'tao lap phieu nhap kho',
+        run: function () { window.location.href = dashEl.dataset.importUrl; }
       });
 
       cmds.push({
@@ -1215,38 +926,15 @@
         });
       }
 
-      $$('.rack').forEach(function (b) {
-        var z = b.dataset.zone;
-        var name = b.dataset.zoneName || '';
-        var pct = b.dataset.pct || '';
-        cmds.push({
-          group: 'Khu lưu trữ kho',
-          icon: 'warehouse',
-          title: 'Lọc giao dịch Khu ' + z + ' — ' + name,
-          sub: 'Kệ ' + (b.dataset.racks || '') + ' · Đang lấp đầy ' + pct + '%',
-          tag: 'Khu ' + z,
-          keywords: 'khu ' + z + ' ' + name + ' ' + (b.dataset.racks || ''),
-          run: function () {
-            filterState.zone = z;
-            applyMovesFilter();
-            scrollToCard(document.getElementById('moves-card'));
-          }
-        });
-      });
-
       $$('[data-alert-item]').forEach(function (li) {
-        var isLow = li.dataset.alertItem === 'low';
-        var sku = li.dataset.sku || '';
-        var name = li.dataset.name || '';
+        var d = li.dataset;
         cmds.push({
-          group: 'Cảnh báo & SKU cần xử lý',
-          icon: isLow ? 'alert' : 'hourglass',
-          title: name + ' (' + sku + ')',
-          sub: isLow
-            ? 'Tồn ' + li.dataset.qty + '/' + li.dataset.min + ' ' + (li.dataset.unit || '') + ' — Mở đề xuất nhập bù'
-            : 'Lô ' + (li.dataset.lot || '') + ' · Còn ' + (li.dataset.days || '') + ' ngày HSD',
-          tag: isLow ? 'Sắp hết' : 'Hạn dùng',
-          keywords: sku + ' ' + name + ' ' + (li.dataset.lot || '') + ' canh bao',
+          group: 'Hàng sắp hết',
+          icon: 'alert',
+          title: d.name + ' (' + d.sku + ')',
+          sub: 'Tồn ' + d.qty + '/' + d.min + ' ' + d.unit,
+          tag: 'Sắp hết',
+          keywords: d.sku + ' ' + d.name + ' canh bao',
           run: function () { openAlertDrawer(li); }
         });
       });
@@ -1255,12 +943,12 @@
         var d = r.dataset;
         var meta = MV_META[d.type] || MV_META.in;
         cmds.push({
-          group: 'Phiếu biến động gần đây',
+          group: 'Biến động kho gần đây',
           icon: meta.icon,
           title: d.code + ' · ' + d.product,
-          sub: meta.label + ' ' + (parseInt(d.qty, 10) > 0 ? '+' + d.qty : d.qty) + ' tại kệ ' + d.loc + ' (' + d.ref + ')',
-          tag: d.loc,
-          keywords: d.code + ' ' + d.ref + ' ' + d.sku + ' ' + d.product + ' ' + d.loc,
+          sub: meta.label + ' ' + (parseInt(d.qty, 10) > 0 ? '+' + d.qty : d.qty) + (d.ref ? ' (' + d.ref + ')' : ''),
+          tag: meta.label,
+          keywords: d.code + ' ' + d.ref + ' ' + d.sku + ' ' + d.product,
           run: function () {
             scrollToCard(document.getElementById('moves-card'));
             openMovementDrawer(r);

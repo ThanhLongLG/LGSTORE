@@ -21,7 +21,7 @@ Dự án chỉ làm phần **kho**. Web bán hàng là hệ thống riêng, sẽ
 |---|---|
 | Đăng nhập nhân viên (email hoặc username), 2 vai trò `admin` / `staff` | ✅ Xong |
 | Tạo tài khoản admin bằng lệnh `flask auth create-admin` | ✅ Xong |
-| Giao diện: trang tổng quan (dữ liệu mẫu), trang đăng nhập, sáng/tối | ✅ Xong |
+| Giao diện: trang tổng quan, trang đăng nhập, sáng/tối | ✅ Xong |
 | Gỡ form đăng ký, quên mật khẩu ở trang đăng nhập (tài khoản do admin tạo) | ✅ Xong |
 | Nhân viên và tài khoản: thêm nhân viên (tạo luôn tài khoản), phân quyền, khóa, cho nghỉ việc, đặt lại mật khẩu | ✅ Xong |
 | Nhật ký hoạt động (chỉ admin xem) | ✅ Xong |
@@ -98,6 +98,8 @@ flask auth create-admin
 ```
 
 Lệnh `create-admin` sẽ hỏi tên đăng nhập, email, họ tên và mật khẩu (tối thiểu 8 ký tự).
+
+Tùy chọn, chỉ dùng khi phát triển: `flask seed-demo` thêm sản phẩm, đơn và phiếu mẫu trong 45 ngày. Dữ liệu đang có được giữ nguyên, nhưng không có lệnh xóa riêng dữ liệu mẫu.
 
 ### 5. Chạy ứng dụng
 
