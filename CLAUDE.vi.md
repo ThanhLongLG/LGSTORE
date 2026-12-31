@@ -73,7 +73,7 @@ Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database 
 
 **CSRF bật toàn cục:** mọi form POST phải có `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">`, nếu không sẽ bị lỗi 400.
 
-**Đăng nhập:** ô `identity` nhận email (so khớp chữ thường) hoặc username, nên email phải lưu dạng chữ thường. Mật khẩu được trộn với `PASSWORD_PEPPER` bằng HMAC-SHA256 rồi mới băm (scrypt), nên luôn đi qua `User.set_password` / `check_password`, không gọi thẳng `generate_password_hash`. Có 2 vai trò: `admin` và `staff`. Khóa tài khoản bằng `is_active_account = False` thay vì xóa (BR-18). Khi `must_change_password` bật, hook `require_password_change` (`before_app_request` trong `auth/routes.py`) chuyển mọi trang về `/change-password` (BR-20); route mới của module khác không cần làm gì thêm, nhưng endpoint nào phải vào được trong lúc đó thì thêm vào `ALLOWED_WHILE_MUST_CHANGE`.
+**Đăng nhập:** ô `identity` nhận email (so khớp chữ thường) hoặc username, nên email phải lưu dạng chữ thường. Mật khẩu được trộn với `PASSWORD_PEPPER` bằng HMAC-SHA256 rồi mới băm (scrypt), nên luôn đi qua `User.set_password` / `check_password`, không gọi thẳng `generate_password_hash`. Đăng nhập xong thì quay lại `?next=`, nhưng chỉ khi `is_safe_next` cho phép (chặn open redirect); địa chỉ chuyển hướng nào lấy từ request cũng phải qua hàm này. `go_to_login` (`unauthorized_handler`) chỉ đặt `next` cho request GET, vì quay lại địa chỉ chỉ nhận POST sẽ gặp lỗi 405. Có 2 vai trò: `admin` và `staff`. Khóa tài khoản bằng `is_active_account = False` thay vì xóa (BR-18). Khi `must_change_password` bật, hook `require_password_change` (`before_app_request` trong `auth/routes.py`) chuyển mọi trang về `/change-password` (BR-20); route mới của module khác không cần làm gì thêm, nhưng endpoint nào phải vào được trong lúc đó thì thêm vào `ALLOWED_WHILE_MUST_CHANGE`.
 
 **Sidebar:** link chỉ admin được vào thì thêm `'admin': true` trong `partials/sidebar.html` (ô tắt ở `index.html` cũng vậy); trang có ô tìm `?q=` thì thêm `'search': true`.
 
@@ -86,12 +86,11 @@ Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database 
 - Test chạy trên PostgreSQL, không dùng SQLite, vì code cần `translate()` và `SELECT ... FOR UPDATE`. `conftest.py` dừng ngay nếu tên database không kết thúc bằng `_test`. Bảng được tạo bằng `db.create_all()` nên test **không** kiểm tra file migration.
 - `TestConfig` (`app/config.py`) tắt CSRF, vì vậy test không phát hiện được form thiếu `csrf_token`; phải thử trên trình duyệt.
 - Fixture dùng chung trong `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`, `make_category`, `make_product`, `make_supplier`, `make_warehouse` (test không chạy migration nên phải tự tạo `WH-01`), `make_stock`, `make_order`, `make_document` (ghi thẳng phiếu vào database, nên phiếu `approved` tạo ở đây **không** làm đổi tồn kho), `make_movement` (ghi một dòng thẻ kho kèm phiếu đã duyệt, cũng không làm đổi tồn kho), `count_queries` (đếm câu SQL, chống N+1). Dữ liệu bị xóa sau mỗi test.
-- Tên hàm: `test_tcXX_<mô tả tiếng Anh>`. Đã dùng TC-01 đến TC-185; test mới đánh số tiếp từ TC-186. Trang GET chỉ dành cho admin thì thêm đường dẫn vào `ADMIN_PAGES` (`tests/test_auth.py`).
+- Tên hàm: `test_tcXX_<mô tả tiếng Anh>`. Đã dùng TC-01 đến TC-189; test mới đánh số tiếp từ TC-190. Trang GET chỉ dành cho admin thì thêm đường dẫn vào `ADMIN_PAGES` (`tests/test_auth.py`).
 - Viết xong nên thử làm hỏng code để chắc chắn test báo đỏ, rồi trả code lại như cũ.
 
 ## Phần chưa hoàn thiện
 
-- Hàm `login` luôn chuyển về `home` và bỏ qua `?next=`; khi xử lý phải chặn chuyển hướng ra ngoài site (open redirect).
 - `docs/README.md` liệt kê các file `01_` đến `12_` nhưng phần lớn chưa tồn tại; hiện có `PROJECT_OVERVIEW.md`, `02_USE_CASE.md`, `03_CLASS_DIAGRAM.md`, `04_DATABASE_ERD.md`.
 
 ## Quy tắc nghiệp vụ

@@ -73,7 +73,7 @@ Before the first run: copy `.env.example` to `.env` and create the PostgreSQL da
 
 **CSRF is enabled globally:** every POST form must include `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">`, otherwise it fails with a 400 error.
 
-**Login:** the `identity` field accepts an email (matched in lowercase) or a username, so emails must be stored in lowercase. Passwords are combined with `PASSWORD_PEPPER` using HMAC-SHA256 before hashing (scrypt), so always go through `User.set_password` / `check_password` and never call `generate_password_hash` directly. There are 2 roles: `admin` and `staff`. Lock accounts with `is_active_account = False` instead of deleting them (BR-18). While `must_change_password` is set, the `require_password_change` hook (`before_app_request` in `auth/routes.py`) redirects every page to `/change-password` (BR-20); new routes in other modules need nothing extra, but an endpoint that must stay reachable in that state has to be added to `ALLOWED_WHILE_MUST_CHANGE`.
+**Login:** the `identity` field accepts an email (matched in lowercase) or a username, so emails must be stored in lowercase. Passwords are combined with `PASSWORD_PEPPER` using HMAC-SHA256 before hashing (scrypt), so always go through `User.set_password` / `check_password` and never call `generate_password_hash` directly. After login the user returns to `?next=`, but only if `is_safe_next` accepts it (blocks open redirects); use the same check for any redirect target that comes from a request. `go_to_login` (the `unauthorized_handler`) sets `next` for GET requests only, because returning to a POST-only URL gives a 405. There are 2 roles: `admin` and `staff`. Lock accounts with `is_active_account = False` instead of deleting them (BR-18). While `must_change_password` is set, the `require_password_change` hook (`before_app_request` in `auth/routes.py`) redirects every page to `/change-password` (BR-20); new routes in other modules need nothing extra, but an endpoint that must stay reachable in that state has to be added to `ALLOWED_WHILE_MUST_CHANGE`.
 
 **Sidebar:** for admin-only links, add `'admin': true` in `partials/sidebar.html` (same for the shortcut tiles in `index.html`); for pages with a `?q=` search box, add `'search': true`.
 
@@ -86,12 +86,11 @@ Before the first run: copy `.env.example` to `.env` and create the PostgreSQL da
 - Tests run on PostgreSQL, not SQLite, because the code needs `translate()` and `SELECT ... FOR UPDATE`. `conftest.py` stops immediately if the database name does not end in `_test`. Tables are created with `db.create_all()`, so the tests do **not** check migration files.
 - `TestConfig` (`app/config.py`) disables CSRF, so tests cannot catch a form that is missing `csrf_token`; check that in a browser.
 - Shared fixtures in `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`, `make_category`, `make_product`, `make_supplier`, `make_warehouse` (tests do not run migrations, so `WH-01` does not exist until created), `make_stock`, `make_order`, `make_document` (writes the voucher directly, so an `approved` one does **not** change stock), `make_movement` (writes a stock movement and its approved voucher, also without changing stock), `count_queries` (counts SQL queries, to catch N+1). Data is wiped after each test.
-- Function names: `test_tcXX_<English description>`. TC-01 to TC-185 are taken; number new tests from TC-186. For admin-only GET pages, add the path to `ADMIN_PAGES` (`tests/test_auth.py`).
+- Function names: `test_tcXX_<English description>`. TC-01 to TC-189 are taken; number new tests from TC-190. For admin-only GET pages, add the path to `ADMIN_PAGES` (`tests/test_auth.py`).
 - After writing a test, break the code on purpose to confirm the test fails, then restore the code.
 
 ## Not finished yet
 
-- `login` always redirects to `home` and ignores `?next=`; when adding support for it, block redirects to other sites (open redirect).
 - `docs/README.md` lists files `01_` to `12_`, but most do not exist yet; the current ones are `PROJECT_OVERVIEW.md`, `02_USE_CASE.md`, `03_CLASS_DIAGRAM.md` and `04_DATABASE_ERD.md`.
 
 ## Business rules
