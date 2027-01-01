@@ -56,3 +56,13 @@ fix/<tên-lỗi>             # ví dụ: fix/user-email-validation
 ```
 
 Làm việc trên nhánh riêng, hoàn thành thì mở Pull Request vào `main`.
+
+### Kiểm tra tự động (CI)
+
+Mỗi Pull Request được GitHub Actions kiểm tra (`.github/workflows/tests.yml`). Check `test` phải xanh thì mới merge được.
+
+| Bước bị đỏ | Nguyên nhân thường gặp | Cách sửa |
+|---|---|---|
+| `flask db upgrade` | File migration bị lỗi | Chạy lại migration trên một database trống để tìm lỗi |
+| `flask db check` | Sửa model mà chưa tạo migration | `flask db migrate -m "..."`, rồi commit file mới trong `migrations/versions/` |
+| `pytest` | Có test không qua | Chạy lại đúng test đó trên máy, ví dụ `pytest -k tc13` |

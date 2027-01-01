@@ -87,7 +87,8 @@ Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database 
 
 ## Test
 
-- Test chạy trên PostgreSQL, không dùng SQLite, vì code cần `translate()` và `SELECT ... FOR UPDATE`. `conftest.py` dừng ngay nếu tên database không kết thúc bằng `_test`. Bảng được tạo bằng `db.create_all()` nên test **không** kiểm tra file migration.
+- Test chạy trên PostgreSQL, không dùng SQLite, vì code cần `translate()` và `SELECT ... FOR UPDATE`. `conftest.py` dừng ngay nếu tên database không kết thúc bằng `_test`. Bảng được tạo bằng `db.create_all()` nên test **không** kiểm tra file migration; việc đó do CI làm.
+- CI (`.github/workflows/tests.yml`) chạy ở mọi PR và mỗi lần push vào `main`: `flask db upgrade` trên database trống, `flask db check` (báo lỗi khi sửa model mà chưa có migration), rồi `pytest`. `main` chỉ nhận PR có check `test` xanh; đó là tên job, nên đổi tên job thì phải sửa cả ruleset `main` trên GitHub. Repo công khai: trong workflow chỉ dùng giá trị tạm, không đưa gì từ `.env` vào. `TZ` và `PGTZ` phải giống nhau (UTC+7), nếu không các test tính theo ngày có thể lỗi.
 - `TestConfig` (`app/config.py`) tắt CSRF, vì vậy test không phát hiện được form thiếu `csrf_token`; phải thử trên trình duyệt.
 - Fixture dùng chung trong `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`, `make_category`, `make_product`, `make_supplier`, `make_warehouse` (test không chạy migration nên phải tự tạo `WH-01`), `make_stock`, `make_order`, `make_document` (ghi thẳng phiếu vào database, nên phiếu `approved` tạo ở đây **không** làm đổi tồn kho), `make_movement` (ghi một dòng thẻ kho kèm phiếu đã duyệt, cũng không làm đổi tồn kho), `count_queries` (đếm câu SQL, chống N+1). Dữ liệu bị xóa sau mỗi test.
 - Tên hàm: `test_tcXX_<mô tả tiếng Anh>`. Đã dùng TC-01 đến TC-198; test mới đánh số tiếp từ TC-199. Trang GET chỉ dành cho admin thì thêm đường dẫn vào `ADMIN_PAGES` (`tests/test_auth.py`).
