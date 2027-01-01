@@ -39,7 +39,7 @@ Phạm vi và lộ trình chi tiết: [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OV
 - **Backend:** Python, Flask, Flask-SQLAlchemy, Flask-Migrate, Flask-Login, Flask-WTF (CSRF)
 - **Cơ sở dữ liệu:** PostgreSQL
 - **Giao diện:** Jinja2, HTML, CSS, JavaScript thuần (không React, không bước build), Three.js cho cảnh 3D ở trang đăng nhập
-- **Kiểm thử:** pytest
+- **Kiểm thử:** pytest, GitHub Actions tự chạy ở mỗi pull request
 
 ## Cài đặt
 

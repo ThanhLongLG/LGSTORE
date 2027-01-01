@@ -41,7 +41,7 @@ Scope and roadmap (in Vietnamese): [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERV
 - **Backend:** Python, Flask, Flask-SQLAlchemy, Flask-Migrate, Flask-Login, Flask-WTF (CSRF)
 - **Database:** PostgreSQL
 - **Frontend:** Jinja2, HTML, CSS, vanilla JavaScript (no React, no build step), Three.js for the 3D scene on the login page
-- **Testing:** pytest
+- **Testing:** pytest, run on every pull request with GitHub Actions
 
 ## Getting started
 
