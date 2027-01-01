@@ -13,7 +13,9 @@ class Config:
     # Cookie "Ghi nhớ đăng nhập" giữ trong 14 ngày
     REMEMBER_COOKIE_DURATION = 60 * 60 * 24 * 14
     SESSION_COOKIE_HTTPONLY = True  # JavaScript không đọc được cookie phiên
-
+    SESSION_COOKIE_SAMESITE = "Lax"
+    REMEMBER_COOKIE_SAMESITE = "Lax"
+    
 class TestConfig(Config):
     """Cấu hình khi chạy pytest."""
     TESTING = True

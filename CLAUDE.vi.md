@@ -59,6 +59,8 @@ Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database 
 
 **Trang lỗi:** `register_error_pages` (`app/errors.py`) xử lý lỗi 404, 405, form hết hạn (`CSRFError`, 400) và 500 bằng trang độc lập `errors/error.html`; lỗi 403 có trang riêng. Tiêu đề các trang này cố ý để tiếng Anh. Handler 500 hiện một mã 6 ký tự và ghi đúng mã đó vào log kèm method, đường dẫn và id người dùng, nên người dùng báo mã nào thì tìm mã đó trong terminal. Handler này không được đụng tới database, vì có thể chính database đang hỏng: nó render bằng `app.jinja_env.get_template(...)`, vì `render_template` sẽ chạy context processor `stock_alerts`, và lấy id người dùng từ `session` thay vì `current_user`. `flask run --debug` hiện trang gỡ lỗi thay cho trang 500.
 
+**Header bảo mật (NFR-08):** `register_security_headers` (`app/security.py`) gắn header vào mọi response qua `after_request`; hàm này chạy cả với trang 500 nên không được đụng tới database. CSP chặn script viết thẳng trong HTML: JavaScript phải để trong `static/js/`, không dùng `<script>` có code bên trong hay thuộc tính như `onclick` (TC-198 kiểm tra các template). `style="..."` viết trong HTML thì được phép. Muốn tải thứ gì từ tên miền khác thì phải thêm vào `CSP`. Giữ `Referrer-Policy` là `same-origin`: nếu đổi thành `no-referrer`, Flask-WTF từ chối mọi form POST khi chạy HTTPS. Cookie `session` và `remember_token` đều đặt `SameSite=Lax`. Chưa đặt HSTS và cookie `Secure` vì cần HTTPS.
+
 **Tiền và mã sản phẩm:** hiện giá bằng bộ lọc `|money`, đọc giá từ form bằng `parse_money` (`app/formatting.py`; nhận `25000` hoặc `25.000`, từ chối `25.50`). Mã sản phẩm luôn đổi thành chữ hoa trước khi so trùng và lưu (BR-05).
 
 **Trang danh sách:** lọc và phân trang bằng tham số trên URL (`db.paginate`), theo mẫu `users/index.html`; dùng lại `partials/pagination.html` và `css/list.css`. Tìm kiếm không phân biệt dấu dùng `matches()` trong `app/search.py` (dựa vào `translate()` của PostgreSQL). Trang có hiện dữ liệu từ bảng liên quan thì dùng `joinedload` để tránh N+1.
@@ -88,7 +90,7 @@ Trước khi chạy: copy `.env.example` thành `.env` và tạo sẵn database 
 - Test chạy trên PostgreSQL, không dùng SQLite, vì code cần `translate()` và `SELECT ... FOR UPDATE`. `conftest.py` dừng ngay nếu tên database không kết thúc bằng `_test`. Bảng được tạo bằng `db.create_all()` nên test **không** kiểm tra file migration.
 - `TestConfig` (`app/config.py`) tắt CSRF, vì vậy test không phát hiện được form thiếu `csrf_token`; phải thử trên trình duyệt.
 - Fixture dùng chung trong `tests/conftest.py`: `client`, `make_user`, `login`, `admin_client`, `staff_client`, `get_user`, `make_category`, `make_product`, `make_supplier`, `make_warehouse` (test không chạy migration nên phải tự tạo `WH-01`), `make_stock`, `make_order`, `make_document` (ghi thẳng phiếu vào database, nên phiếu `approved` tạo ở đây **không** làm đổi tồn kho), `make_movement` (ghi một dòng thẻ kho kèm phiếu đã duyệt, cũng không làm đổi tồn kho), `count_queries` (đếm câu SQL, chống N+1). Dữ liệu bị xóa sau mỗi test.
-- Tên hàm: `test_tcXX_<mô tả tiếng Anh>`. Đã dùng TC-01 đến TC-193; test mới đánh số tiếp từ TC-194. Trang GET chỉ dành cho admin thì thêm đường dẫn vào `ADMIN_PAGES` (`tests/test_auth.py`).
+- Tên hàm: `test_tcXX_<mô tả tiếng Anh>`. Đã dùng TC-01 đến TC-198; test mới đánh số tiếp từ TC-199. Trang GET chỉ dành cho admin thì thêm đường dẫn vào `ADMIN_PAGES` (`tests/test_auth.py`).
 - Viết xong nên thử làm hỏng code để chắc chắn test báo đỏ, rồi trả code lại như cũ.
 
 ## Phần chưa hoàn thiện
