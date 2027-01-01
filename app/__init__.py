@@ -6,6 +6,8 @@ from app.config import Config
 from app.extensions import db, migrate, login_manager, csrf
 from app.formatting import format_money
 from app.errors import register_error_pages
+from app.security import register_security_headers
+
 
 def Create_app(config_class=Config):
     app = Flask(__name__)
@@ -84,5 +86,6 @@ def Create_app(config_class=Config):
         return render_template("errors/403.html"), 403
     
     register_error_pages(app)
+    register_security_headers(app)
 
     return app
