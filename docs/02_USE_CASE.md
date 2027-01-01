@@ -714,3 +714,4 @@ end note
 | NFR-05 | Cập nhật tồn kho và ghi stock movement trong cùng một transaction; khóa dòng tồn kho (`SELECT ... FOR UPDATE`) khi duyệt mọi loại phiếu, để tồn không bị âm và `balance_after` không bị sai khi hai phiếu được duyệt cùng lúc. |
 | NFR-06 | Mọi form POST có CSRF token. |
 | NFR-07 | Giá tiền dùng kiểu `Numeric(12, 2)`, không dùng `Float`. |
+| NFR-08 | Mọi trang có header bảo mật (chặn nhúng khung, chặn script lạ); cookie đăng nhập không gửi kèm form POST từ trang web khác. |
