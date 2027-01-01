@@ -18,5 +18,5 @@ def register_security_headers(app):
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['X-Frame-Options'] = 'DENY'
         response.headers['Referrer-Policy'] = 'same-origin'
-        response.headers['Content-Security-Policy-Report-Only'] = CSP
+        response.headers['Content-Security-Policy'] = CSP
         return response
