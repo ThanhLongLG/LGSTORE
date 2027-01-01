@@ -1,0 +1,44 @@
+name: Test
+
+on: 
+  pull_request: 
+  push:
+    branches: [main]
+  
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: kho
+          POSTGRES_PASSWORD: kho
+          POSTGRES_DB: inventory_test
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -h localhost" --health-interval 5s --health-retries 10
+
+    env:
+      TZ: Asia/Ho_Chi_Minh
+      PGTZ: Asia/Ho_Chi_Minh
+      FLASK_APP: wsgi.py
+      SECRET_KEY: ci-only
+      PASSWORD_PEPPER: ci-only
+      DATABASE_URL: postgresql://kho:kho@localhost:5432/inventory_test
+      TEST_DATABASE_URL: postgresql://kho:kho@localhost:5432/inventory_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.10'
+          cache: pip
+      - run: "pip install -r requirements.txt"
+      - run: "flask db upgrade"
+      - run: "flask db check"
+      - run: "pytest"
