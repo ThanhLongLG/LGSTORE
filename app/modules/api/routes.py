@@ -11,4 +11,6 @@ def get_product(code):
             Product
         ).where(Product.code == code)
     )
+    if not product:
+        return jsonify(erro = "không tìm thấy sản phẩm"),404
     return jsonify(code=product.code, name = product.name, price = product.price, unit = product.unit)
