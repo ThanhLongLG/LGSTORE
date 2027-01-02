@@ -11,6 +11,8 @@ from app.modules.api.services import hash_key
 def create_key(name):
     """Cấp apikey cho cửa hàng."""
     name = name.strip()
+    if not name:
+        raise click.ClickException("Tên không được để trống")
     same = db.session.scalar(db.select(ApiKey).where(ApiKey.name == name))
     if same:
         raise click.ClickException("Cửa hàng đã có key.")
