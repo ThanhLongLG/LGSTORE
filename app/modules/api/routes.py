@@ -1,6 +1,14 @@
 from flask import jsonify
 from app.modules.api import api_bp
+from app.modules.products.models import Product
+from app.extensions import db
+
 
 @api_bp.get("/products/<code>")
 def get_product(code):
-    return jsonify(code=code)
+    product = db.session.scalar(
+        db.select(
+            Product
+        ).where(Product.code == code)
+    )
+    return jsonify(code=product.code, name = product.name, price = product.price, unit = product.unit)
