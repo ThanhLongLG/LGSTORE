@@ -1,6 +1,6 @@
 # Thiết kế database (ERD) – Hệ thống quản lý kho
 
-Phạm vi: **GĐ1** (xem `02_USE_CASE.md`). Bảng của GĐ3 chỉ liệt kê ở mục 9.
+Phạm vi: **GĐ1** (xem `02_USE_CASE.md`), cộng bảng `api_keys` của GĐ2. Bảng của GĐ3 chỉ liệt kê ở mục 9.
 
 Tài liệu này chuyển sơ đồ lớp (`03_CLASS_DIAGRAM.md`) thành **bảng PostgreSQL**: cột, kiểu, khóa, ràng buộc. Khi viết model SQLAlchemy và migration, lấy tài liệu này làm chuẩn.
 
@@ -53,6 +53,9 @@ erDiagram
     warehouses ||--o{ stock_movements : ""
 
     users {
+        int id PK
+    }
+    api_keys {
         int id PK
     }
     activity_logs {
@@ -156,6 +159,20 @@ Nhật ký thao tác. Chỉ thêm mới, không sửa, không xóa (BR-21, NFR-0
 Index: `ix_logs_user_time (user_id, created_at)` để xem nhật ký theo người; `ix_logs_target (target_type, target_id)` để xem lịch sử của một phiếu hay đơn.
 
 `target_type` + `target_id` không phải khóa ngoại thật (một cột không thể trỏ tới nhiều bảng). Đổi lại, nhật ký ghi được cho mọi loại đối tượng mà không phải thêm cột.
+
+### `api_keys` (GĐ2)
+
+Key cấp cho hệ thống ngoài (web bán hàng) để gọi API. Bảng đứng riêng, không có khóa ngoại.
+
+| Cột | Kiểu | Null | Mặc định | Ràng buộc / ghi chú |
+|---|---|---|---|---|
+| `id` | `serial` | | | PK |
+| `name` | `varchar(100)` | không | | `UNIQUE`; key cấp cho ai, ví dụ "Web bán hàng" |
+| `key_hash` | `varchar(64)` | không | | `UNIQUE`; SHA-256 của key, dạng hex (luôn 64 ký tự) |
+| `is_active` | `boolean` | không | `true` | `false` = đã thu hồi; không xóa dòng |
+| `created_at` | `timestamptz` | không | `now()` | |
+
+Không lưu key gốc: lộ database cũng không lấy được key, và làm mất key thì phải tạo key mới. Dùng SHA-256 chứ không dùng scrypt như mật khẩu, vì key là chuỗi ngẫu nhiên dài nên không đoán dò được, và mỗi lần gọi API đều phải băm nên cần nhanh. `UNIQUE` trên `key_hash` tạo sẵn index để tìm key.
 
 ---
 
@@ -456,7 +473,7 @@ Trong SQLAlchemy, bước 3a dùng `sqlalchemy.dialects.postgresql.insert(Stock)
 
 ## 8. Đối chiếu với code hiện tại
 
-Đã có đủ 12 bảng của GĐ1:
+Đã có đủ 12 bảng của GĐ1 và bảng `api_keys` của GĐ2:
 
 | Bảng | Model | Migration | So với ERD |
 |---|---|---|---|
@@ -468,6 +485,7 @@ Trong SQLAlchemy, bước 3a dùng `sqlalchemy.dialects.postgresql.insert(Stock)
 | `warehouses`, `stocks` | `app/modules/warehouses/models.py` | `dc7bf5cc649c` | Khớp |
 | `orders`, `order_lines` | `app/modules/orders/models.py` | `bd5b5cd2960f` | Khớp |
 | `stock_documents`, `stock_document_lines`, `stock_movements` | `app/modules/documents/models.py` | `a36a3c5d9e4a` | Khớp |
+| `api_keys` (GĐ2) | `app/modules/api/models.py` | `86efd7c87e82` | Khớp |
 
 Điểm khác ở `users`: ERD ghi `role` mặc định `'staff'` và `is_active_account` mặc định `true`, nhưng model chỉ khai báo `default=` (phía Python), database không có giá trị mặc định. Thêm người dùng qua app thì không ảnh hưởng; viết `INSERT` bằng tay thì phải ghi rõ hai cột này. Muốn khớp hẳn thì thêm `server_default` vào model và viết migration.
 

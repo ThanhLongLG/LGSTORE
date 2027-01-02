@@ -1,4 +1,4 @@
-// KHO.CTRL – ERD giai đoạn 1 (GĐ1)
+// KHO.CTRL – ERD giai đoạn 1 (GĐ1), thêm bảng api_keys của GĐ2
 // Dán toàn bộ file này vào https://dbdiagram.io để xem sơ đồ.
 // Giải thích chi tiết: docs/04_DATABASE_ERD.md
 // Nguồn: docs/02_USE_CASE.md (UC, BR, NFR) và docs/03_CLASS_DIAGRAM.md
@@ -50,6 +50,16 @@ Table activity_logs {
   }
 
   Note: 'Chỉ thêm mới, không sửa, không xóa (BR-21, NFR-03)'
+}
+
+Table api_keys {
+  id serial [pk]
+  name varchar(100) [not null, unique, note: 'Key cấp cho ai, ví dụ: Web bán hàng']
+  key_hash varchar(64) [not null, unique, note: 'SHA-256 của key, dạng hex. Không lưu key gốc']
+  is_active boolean [not null, default: true, note: 'false = đã thu hồi']
+  created_at timestamptz [not null, default: `now()`]
+
+  Note: 'GĐ2: hệ thống ngoài gọi API. Thu hồi chứ không xóa dòng'
 }
 
 // ============================================================
@@ -285,6 +295,7 @@ Ref: stock_movements.created_by > users.id [delete: restrict]
 TableGroup nguoi_dung {
   users
   activity_logs
+  api_keys
 }
 
 TableGroup danh_muc_kho {

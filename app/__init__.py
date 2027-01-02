@@ -67,6 +67,9 @@ def Create_app(config_class=Config):
 
     from app.seed import seed_demo
     app.cli.add_command(seed_demo)
+    
+    from app.modules.api import api_bp
+    app.register_blueprint(api_bp)
 
     from app.modules.dashboard import services as dashboard
 
